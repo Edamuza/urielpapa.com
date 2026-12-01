@@ -1,0 +1,149 @@
+---
+title: "How I Spotted a Fake 'Hosting Suspended' Email: 9 Phishing Clues"
+seoTitle: "How to Spot a Phishing Email: 9 Clues From a Real One"
+description: >-
+  A fake WordPress email said my hosting for urielpapa.com was suspended. The 9
+  clues that gave it away, and what to check before you click any link.
+dek: >-
+  The email used the real WordPress logo, set a 24-hour deadline and passed
+  every sender check. It was still phishing, and every clue was on the screen.
+hub: tech-and-business
+frame: guide
+takeaways:
+  - >-
+    The fake "hosting suspended" email came from info@olivoamico[.]it, an
+    Italian domain with no link to WordPress, hidden behind the display name
+    "WordpressAccount".
+  - >-
+    The "Reactivate Domain" button pointed to a second, unrelated Italian
+    website, which anyone can see by hovering over the button or long-pressing
+    it on a phone.
+  - >-
+    The email passed SPF, DKIM and DMARC, checks that only prove a message came
+    from the domain in its From address, not that the sender is who it claims
+    to be.
+  - >-
+    CISA lists urgent language and incorrect email addresses or links among the
+    main signs of phishing, and this email had both.
+  - >-
+    In the Philippines, scams can be reported to the CICC's toll-free 1326
+    hotline, which ABS-CBN reported in November 2024 runs round the clock,
+    holidays included.
+published: 2026-12-01
+related:
+  - gmail-plus-addressing
+  - google-search-poisoning-fake-claude-ads
+projects: []
+stack:
+  - wordpress
+  - astro
+faq:
+  - q: What should I do if I already clicked the link?
+    a: >-
+      Close the page without typing anything. If you entered a password, change
+      it right away on the real website, typed into the browser yourself, and
+      turn on two-factor login. If you entered card details, call your bank and
+      ask them to block the card.
+  - q: How do I check where a link really goes without opening it?
+    a: >-
+      On a computer, hover the mouse over the link or button and read the
+      address that appears at the bottom of the window. On a phone, press and
+      hold the link until a preview shows the address, then let go without
+      opening it.
+  - q: Is it dangerous just to open a phishing email?
+    a: >-
+      Reading a phishing email is usually low risk. The danger starts when you
+      click a link, open an attachment, reply, or type a password or card
+      number into the page it sends you to.
+event: {}
+syndication: []
+draft: true
+---
+
+A phishing email is a fake message that pretends to come from a company you trust, so that you click a link and hand over a password or a payment. On December 1, 2026, I received one that said my hosting for urielpapa.com had been suspended and gave me 24 hours to "reactivate" it. It was fake, and it left nine clues on the screen that anyone can learn to check before clicking.
+
+I have built WordPress sites for clients since 2023, so an email with the WordPress logo on it is exactly the kind I might act on without thinking. This post is part of my [Technology and Business](/topics/tech-and-business "Technology and Business: Uriel Papa's articles on tech for small businesses") writing, because one careless click on an email like this can cost a small business its website, its mailboxes and its customers' trust.
+
+These are the nine clues, numbered on the screenshot below:
+
+1. **The sender's address doesn't match the brand.**
+2. **The subject and the body tell different stories.**
+3. **It doesn't use your name.**
+4. **It sets a short deadline with a threat.**
+5. **Its own claim is impossible.**
+6. **The button goes somewhere else.**
+7. **It tells you to check the link, hoping you won't.**
+8. **The support address is misspelled and broken.**
+9. **The logo is real, which proves nothing.**
+
+![The fake hosting suspended email with nine numbered red markers: on the sender address, the subject line, the greeting, the 24-hour deadline, the mailbox claim, the Reactivate Domain button, the link warning, the misspelled support address and the WordPress logo](../../assets/images/content/spot-phishing-email-fake-hosting-suspended-2.jpg "The nine phishing clues, numbered on the fake hosting suspended email")
+
+*The nine clues, marked on the email itself. I blurred my own address in the To line.*
+
+## What did the fake email say?
+
+The fake email arrived at 7:24 PM on December 1, 2026, with the subject "Notice: Your hosting for urielpapa.com has been suspended." It had the WordPress logo, a clean layout and a blue "Reactivate Domain" button. The body said my domain had expired, that my website and mailboxes were "no longer reachable," and that I had 24 hours to renew before the domain would be "released and made available to third parties."
+
+![A fake email with the WordPress logo telling the owner of urielpapa.com that the domain expired, the status is suspended and it must be reactivated within 24 hours, with a blue Reactivate Domain button](../../assets/images/content/spot-phishing-email-fake-hosting-suspended-1.jpg "The fake WordPress hosting suspended email, as it arrived")
+
+*The email as it arrived. Screenshot from my junk folder, with my address blurred.*
+
+My mail provider's spam filter had already moved it to the junk folder, which is where I found it. My work address is public on this site, so I expect messages like this. A spam filter catches a lot, but not everything, and the clues below are what protect you on the day one lands in your main inbox.
+
+## Who really sent it?
+
+The sender of the fake email was `info@olivoamico[.]it`, an Italian address with no connection to WordPress. The name shown in the inbox was "WordpressAccount," and a display name is only text that anyone can type. Many phone mail apps show just the name, so tap or click it to see the full address behind it.
+
+The footer told the same story: "Questions? Write to us at `supporto@wodrpress-com`." "Supporto" is Italian for support, "wodrpress" swaps two letters, and "-com" has a hyphen where the dot should be, so that address could never receive mail. It wasn't even a working link. The "Privacy Policy" and "Unsubscribe" links in the footer pointed nowhere.
+
+WordPress.org's [alert about WordPress Security Team impersonation scams](https://wordpress.org/news/2023/12/alert-wordpress-security-team-impersonation-scams/ "WordPress.org: Alert, WordPress Security Team impersonation scams") says real emails from its security team come from a `@wordpress.org` or `@wordpress.net` domain. I can't tell from the email whether the Italian domain's owner sent it or had their account taken over. Either way, when the address and the brand don't match, nothing else in the email deserves your trust.
+
+## Why did the story fall apart?
+
+The fake email contradicted itself in three places. The subject said my hosting was suspended, but the body said my domain had expired, and those are two different services. The greeting was "Dear Customer," although a real provider knows the name on the account.
+
+The biggest giveaway was the claim that my mailboxes were "no longer reachable." The email had just reached my mailbox, and urielpapa.com was loading normally. An email that disproves itself by arriving is not a real suspension notice.
+
+The scammer also couldn't know that urielpapa.com doesn't run on WordPress. As the [colophon](/colophon "How urielpapa.com is built: the colophon") explains, the site is built with Astro, so there is no WordPress account to suspend. Generic emails like this go out in bulk, hoping a few recipients do use the brand they copied.
+
+The WordPress logo at the top was real, loaded straight from WordPress's own website. A perfect logo proves nothing, because copying a brand costs a scammer nothing, while matching the real facts of your account is much harder.
+
+## Why does phishing always set a deadline?
+
+A deadline turns a decision into a reflex. The fake email gave me 24 hours and warned that the domain would go to "third parties," which is exactly what a business owner fears most about a domain. Fear and a countdown together push people to click first and think later.
+
+The US Cybersecurity and Infrastructure Security Agency (CISA) lists "urgent or emotionally appealing language" among the [signs of phishing](https://www.cisa.gov/secure-our-world/recognize-and-report-phishing "CISA: Recognize and report phishing"), together with "incorrect email addresses or links." This email had both. The same trick works outside email too: my take on [fake Claude ads in Google results](/news/google-search-poisoning-fake-claude-ads "Poisoned Google results: fake Claude ads routed through a hacked site") shows attackers borrowing a trusted brand to rush people into a download.
+
+A real expiry doesn't need a one-day ultimatum to prove itself. Your registrar or host shows the expiry date in your account whenever you log in, so you can always check without the email. When an email says act now, that is the moment to slow down.
+
+## Where did the button really go?
+
+The "Reactivate Domain" button pointed to `hxxps://anticuspozzuoli[.]it/ausbildnei-nsatzracter`, a second Italian domain with a random-looking path and nothing to do with WordPress or my domain. I broke the address on purpose, with "hxxps" and "[.]", so nobody can click it by accident.
+
+You can see a link's real destination without opening it. On a computer, hover over the link or button and read the address at the bottom of the window. On a phone, press and hold until the preview shows the address, then let go.
+
+Under the button sat a line that sounded responsible: "Before entering your credentials, please verify that the link address matches our official domain." That sentence makes the email look security-aware, and it plants the word "credentials" so that a login page feels expected. It is a reassurance, not a check.
+
+I did not open the link, so I can't say what was behind it. A similar campaign of fake WordPress renewal emails, [described by Paubox in January 2026](https://www.paubox.com/blog/fake-wordpress-renewal-emails-target-administrators-payment-details "Paubox: Fake WordPress renewal emails target administrators' payment details"), led to a fake payment page built to collect card details and one-time codes. One hover would have told me everything I needed to know.
+
+## Does passing SPF, DKIM and DMARC make an email safe?
+
+Passing SPF, DKIM and DMARC does not make an email safe. The fake email passed all three: its headers show `spf=pass`, `dkim=pass` and `dmarc=pass`, all for the Italian sender domain. These checks answer one narrow question, which is whether the message really came from the domain in its From address.
+
+[Proofpoint's guide to SPF, DKIM and DMARC](https://www.proofpoint.com/us/threat-reference/spf-dkim-dmarc "Proofpoint: SPF, DKIM and DMARC setup guide") explains that DMARC "checks whether the domain used by SPF or DKIM matches the visible From address." This email did come from the Italian domain. It was simply lying about being WordPress.
+
+Roger Grimes of KnowBe4 [puts the limit plainly](https://blog.knowbe4.com/phishers-abusing-neglected-domains-pass-dmarc "KnowBe4: Phishers abusing legitimate but neglected domains to pass DMARC checks"): "DMARC does not tell anyone whether a particular claimed domain is malicious or not." My spam filter still flagged the email, which shows that filters look at much more than these three checks. For you, the lesson is simple: a passed check tells you who sent the email, and you still have to ask whether that sender has any reason to write to you.
+
+## What should you do with an email like this?
+
+The safest response to an email like this takes five steps, and none of them involves the link:
+
+1. **Don't click, reply or download anything.** CISA's advice is direct: "Don't reply or click on any attachment or link."
+2. **Check the account yourself.** Type your host's or registrar's address into the browser, or open its app, and log in there. If something really expired, it will show in your account.
+3. **Report it.** Mark it as phishing or spam in your mail app; WordPress.org asks people to "indicate that the email is a scam to your email provider." In the Philippines, you can also call the CICC's 1326 hotline, which [ABS-CBN reported in November 2024](https://www.abs-cbn.com/business/2024/11/10/cicc-report-scams-to-government-instead-of-ranting-on-social-media-951 "ABS-CBN News: CICC, report scams to 1326 hotline instead of ranting on social media") is "toll-free and operates round-the-clock," holidays included.
+4. **Delete it.** CISA's list ends the same way: "Delete the message."
+5. **Warn the people around you.** If you run a business, show the email to your team, since anyone with access to your domain or website could receive the same one.
+
+If you want to know which company shared or leaked your address in the first place, my guide to [Gmail plus addressing](/blog/gmail-plus-addressing "Gmail plus addressing: how to track who shares your email") shows a simple way to find out.
+
+Thinking before you click costs a few seconds. A stolen login can cost you your website.
