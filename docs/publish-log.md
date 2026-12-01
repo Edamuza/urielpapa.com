@@ -48,3 +48,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-11-28 | news | skipped | - | Weekly cap reached: 3 takes already published this week (23 to 29 Nov).
 - 2026-11-29 | news | skipped | - | Weekly cap reached: 3 takes already published this week (23 to 29 Nov).
 - 2026-11-30 | news | published | zapier-mcp-free-calls-billing |
+- 2026-12-01 | news | published | wp-rocket-flaw-exploited-update |
