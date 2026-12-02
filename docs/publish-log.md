@@ -50,3 +50,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-11-30 | news | published | zapier-mcp-free-calls-billing |
 - 2026-12-01 | news | published | wp-rocket-flaw-exploited-update |
 - 2026-12-02 | news | published | claude-projects-team-default-december-9 |
+- 2026-12-03 | news | skipped | - | Weekly cap reached: 3 takes already published this week (30 Nov to 6 Dec).
