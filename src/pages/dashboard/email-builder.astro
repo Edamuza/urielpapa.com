@@ -1,0 +1,977 @@
+---
+/**
+ * Private Email Builder: paste any text, get an email in the urielpapa.com
+ * style with the photo signature, ready to paste into Gmail. A copy of the
+ * CRM's builder (~/Downloads/CRM/app/local/web/email-builder.html), made
+ * mobile friendly. The email it produces must stay identical to the CRM's
+ * (and to local/email_html.mjs photoSignature): keep them in step.
+ * Everything runs in the browser; drafts are kept in localStorage only.
+ */
+import Layout from "@/layouts/Layout.astro";
+import { dashboardGate, dashboardSession } from "@/lib/dashboard-auth";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+
+const blocked = dashboardGate(Astro.request, "page");
+if (blocked) return blocked;
+const signedInAs = dashboardSession(Astro.request);
+---
+
+<Layout
+  title="Email builder"
+  description="Private email builder for urielpapa.com: paste text, get a styled email with the signature, ready for Gmail."
+  noindex
+>
+  <div class="eb app-layout pt-6 pb-16">
+    <header class="eb-head">
+      <p class="meta">
+        <a href="/dashboard" title="Back to the site dashboard">← Dashboard</a>
+        {signedInAs && <span> · Signed in as {signedInAs}</span>}
+      </p>
+      <h1 class="h1 mt-2">Email builder</h1>
+      <p class="max-w-read mt-2">
+        Paste any text, get an email in the urielpapa.com style with your
+        signature, ready for Gmail.
+      </p>
+    </header>
+
+    <div class="eb-tabs" role="tablist" aria-label="Builder view">
+      <button
+        type="button"
+        role="tab"
+        id="tabEdit"
+        aria-selected="true"
+        aria-controls="editPanel">Write</button
+      >
+      <button
+        type="button"
+        role="tab"
+        id="tabPreview"
+        aria-selected="false"
+        aria-controls="previewPanel">Preview</button
+      >
+    </div>
+
+    <div class="eb-grid" id="ebGrid" data-view="edit">
+      <section
+        class="eb-panel"
+        id="editPanel"
+        role="tabpanel"
+        aria-labelledby="tabEdit"
+      >
+        <div class="field">
+          <label class="label" for="subject">Subject (for you to copy)</label>
+          <input
+            type="text"
+            id="subject"
+            placeholder="Application: Full-Stack Engineer, Uriel Papa"
+          />
+        </div>
+        <div class="field">
+          <label class="label" for="headline">Headline (optional)</label>
+          <input type="text" id="headline" placeholder="Meeting confirmed." />
+        </div>
+        <div class="field">
+          <label class="label" for="greeting">Greeting</label>
+          <input type="text" id="greeting" placeholder="Hi Ana," />
+        </div>
+        <div class="field">
+          <label class="label" for="body">Your text</label>
+          <textarea
+            id="body"
+            placeholder="Paste or type anything. A blank line starts a new paragraph. Lines starting with - become a list. **bold** works, and links and emails become clickable."
+          ></textarea>
+          <p class="hint">
+            If your text starts with "Hi …," or ends with "Best regards, Uriel",
+            those are moved into the greeting and sign-off for you.
+          </p>
+        </div>
+        <div class="row field">
+          <div>
+            <label class="label" for="btnLabel">Button text (optional)</label>
+            <input type="text" id="btnLabel" placeholder="See my portfolio" />
+          </div>
+          <div>
+            <label class="label" for="btnUrl">Button link</label>
+            <input
+              type="url"
+              id="btnUrl"
+              inputmode="url"
+              placeholder="https://urielpapa.com"
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label class="label" for="signoff">Sign-off</label>
+          <input type="text" id="signoff" value="Best regards," />
+        </div>
+        <details>
+          <summary>Layout options</summary>
+          <div class="checks">
+            <label
+              ><input type="checkbox" id="optHeader" checked /> Black header bar</label
+            >
+            <label
+              ><input type="checkbox" id="optPhoto" checked /> Animated photo</label
+            >
+            <label
+              ><input type="checkbox" id="optSocial" checked /> Social icons</label
+            >
+            <label
+              ><input type="checkbox" id="optFooter" checked /> Footer line</label
+            >
+          </div>
+          <div class="field">
+            <label class="label" for="footer">Footer text</label>
+            <input
+              type="text"
+              id="footer"
+              value="Sent by Uriel Papa, Philippines."
+            />
+          </div>
+        </details>
+      </section>
+
+      <section
+        class="eb-preview"
+        id="previewPanel"
+        role="tabpanel"
+        aria-labelledby="tabPreview"
+      >
+        <div class="preview-head">
+          <span class="label">Preview</span>
+          <div class="seg" role="group" aria-label="Preview width">
+            <button type="button" id="vDesk" aria-pressed="true">Desktop</button
+            >
+            <button type="button" id="vPhone" aria-pressed="false">Phone</button
+            >
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="subject" id="subjectView">
+            <b>Subject:</b>
+            <span></span>
+          </div>
+          <iframe
+            id="preview"
+            title="Email preview"
+            sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          ></iframe>
+        </div>
+        <p class="hint">
+          "Copy for Gmail" copies the finished email. Paste it into a new Gmail
+          message. In Gmail, the photo and icons load from urielpapa.com.
+        </p>
+      </section>
+
+      <div class="actions">
+        <button class="primary" id="copyRich" type="button"
+          >Copy for Gmail</button
+        >
+        <button class="ghost" id="copyCode" type="button">Copy HTML</button>
+        <button class="ghost" id="clear" type="button">Clear</button>
+        <span class="status" id="status" role="status" aria-live="polite"
+        ></span>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .eb {
+    --ink: #0a0a0a;
+    --muted: #737373;
+    --line: #e5e5e5;
+    --card: #ffffff;
+  }
+  .eb-head {
+    margin: 0 0 20px;
+  }
+  .eb-grid {
+    display: grid;
+    grid-template-columns: minmax(320px, 440px) 1fr;
+    grid-template-areas:
+      "edit preview"
+      "actions preview";
+    align-items: start;
+    gap: 0 24px;
+  }
+  .eb-panel {
+    grid-area: edit;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    padding: 20px 20px 4px;
+    color: var(--ink);
+  }
+  .eb-preview {
+    grid-area: preview;
+    position: sticky;
+    top: 16px;
+    min-width: 0;
+  }
+  .label {
+    display: block;
+    margin: 0 0 6px;
+    font:
+      11px/1.4 "Courier New",
+      monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field {
+    margin: 0 0 16px;
+  }
+  .eb input[type="text"],
+  .eb input[type="url"],
+  .eb textarea {
+    width: 100%;
+    border: 1px solid #d4d4d4;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
+    line-height: 1.5;
+    padding: 10px 12px;
+    border-radius: 0;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .eb input:focus,
+  .eb textarea:focus {
+    border-color: var(--ink);
+  }
+  .eb textarea {
+    min-height: 240px;
+    resize: vertical;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .hint {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 6px 0 0;
+  }
+  details {
+    margin: 0 0 16px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    margin: 0 0 10px;
+    padding: 6px 0;
+  }
+  .checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin: 4px 0 18px;
+  }
+  .checks label {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 14px;
+    cursor: pointer;
+    min-height: 32px;
+  }
+  .checks input {
+    accent-color: #0a0a0a;
+    width: 18px;
+    height: 18px;
+  }
+  .actions {
+    grid-area: actions;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-top-color: var(--line);
+    padding: 12px 20px 16px;
+  }
+  .eb button {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .actions button {
+    padding: 12px 16px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    min-height: 44px;
+  }
+  .actions .primary {
+    background: var(--ink);
+    color: #fff;
+  }
+  .actions .ghost {
+    background: #fff;
+    color: var(--ink);
+  }
+  .eb button:focus-visible {
+    outline: 3px solid #737373;
+    outline-offset: 2px;
+  }
+  .status {
+    font-size: 13px;
+    color: var(--muted);
+    min-height: 18px;
+  }
+  .preview-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 0 0 10px;
+  }
+  .preview-head .label {
+    margin: 0;
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid #d4d4d4;
+  }
+  .seg button {
+    border: 0;
+    border-radius: 0;
+    padding: 8px 12px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--ink);
+    color: #fff;
+  }
+  .stage {
+    background: #f5f5f5;
+    border: 1px solid var(--line);
+  }
+  .stage.phone {
+    max-width: 390px;
+    margin: 0 auto;
+  }
+  .subject {
+    background: #fff;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 14px;
+    font-size: 14px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .subject b {
+    font-weight: 600;
+  }
+  .stage iframe {
+    display: block;
+    width: 100%;
+    height: 600px;
+    border: 0;
+    background: #f5f5f5;
+  }
+  .eb-tabs {
+    display: none;
+  }
+
+  /* Tablets and phones: one column, Write / Preview tabs, actions pinned to the bottom. */
+  @media (max-width: 900px) {
+    .eb-grid {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "edit"
+        "preview"
+        "actions";
+    }
+    .eb-grid[data-view="edit"] .eb-preview,
+    .eb-grid[data-view="preview"] .eb-panel {
+      display: none;
+    }
+    .eb-panel {
+      border-bottom: 1px solid var(--line);
+      padding: 16px 16px 4px;
+    }
+    .eb-preview {
+      position: static;
+    }
+    .eb-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      position: sticky;
+      top: 0;
+      z-index: 6;
+      gap: 4px;
+      margin: 0 0 12px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .eb-tabs button {
+      padding: 10px;
+      min-height: 40px;
+      border: 0;
+      border-radius: 4px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .eb-tabs button[aria-selected="true"] {
+      background: var(--ink);
+      color: #fff;
+    }
+    .seg {
+      display: none; /* the preview is already phone width */
+    }
+    .eb textarea {
+      min-height: 200px;
+    }
+    .actions {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      border-width: 1px 0 0;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 16px rgb(0 0 0 / 0.06);
+      display: grid;
+      grid-template-columns: 1.6fr 1.2fr 1fr;
+      gap: 8px;
+    }
+    .actions button {
+      padding: 12px 6px;
+      white-space: nowrap;
+    }
+    .actions .status {
+      grid-column: 1 / -1;
+      text-align: center;
+      min-height: 0;
+    }
+    .actions .status:empty {
+      display: none;
+    }
+    .eb {
+      padding-bottom: 120px; /* room for the fixed action bar */
+    }
+  }
+  @media (max-width: 520px) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .row > div + div {
+      margin-top: 16px;
+    }
+  }
+</style>
+
+<script>
+  const HOSTED = {
+    photo: "https://urielpapa.com/email/uriel-papa-ok.gif",
+    icon: (n: string) => "https://urielpapa.com/email/icons/" + n + ".png",
+  };
+  type Assets = typeof HOSTED;
+  const SOCIAL: [string, string, string][] = [
+    ["linkedin", "https://www.linkedin.com/in/uriel-papa/", "LinkedIn"],
+    ["x", "https://x.com/its_uriel26", "X"],
+    ["instagram", "https://www.instagram.com/its_uriel26/", "Instagram"],
+    ["facebook", "https://www.facebook.com/itsuriel26", "Facebook"],
+    ["tiktok", "https://www.tiktok.com/@its_uriel26", "TikTok"],
+    ["github", "https://github.com/Edamuza", "GitHub"],
+  ];
+  const F_BODY = "'Albert Sans',Arial,Helvetica,sans-serif";
+  const F_HEAD = "'Bricolage Grotesque',Arial,Helvetica,sans-serif";
+  const $ = <T extends HTMLElement = HTMLInputElement>(id: string) =>
+    document.getElementById(id) as T;
+  const val = (id: string) => $(id).value.trim();
+  const checked = (id: string) => $(id).checked;
+
+  function esc(s: string) {
+    return s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+  function inline(s: string) {
+    let t = esc(s);
+    t = t.replace(
+      /\*\*(.+?)\*\*/g,
+      '<strong style="font-weight:700;color:#0a0a0a;">$1</strong>'
+    );
+    t = t.replace(
+      /(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g,
+      u =>
+        '<a href="' +
+        u +
+        '" target="_blank" style="color:#0a0a0a;text-decoration:underline;"><span style="color:#0a0a0a;">' +
+        u.replace(/^https?:\/\//, "") +
+        "</span></a>"
+    );
+    t = t.replace(
+      /(^|[\s(])([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g,
+      (_m, p, e) =>
+        p +
+        '<a href="mailto:' +
+        e +
+        '" style="color:#0a0a0a;text-decoration:underline;"><span style="color:#0a0a0a;">' +
+        e +
+        "</span></a>"
+    );
+    return t;
+  }
+  const GREET =
+    /^(hi|hello|hey|dear|good (morning|afternoon|evening|day)|greetings)\b[^\n]{0,60}[,!:]?$/i;
+  const SIGN =
+    /^(best( regards)?|kind regards|regards|warm regards|thanks( again)?|thank you|cheers|sincerely|talk soon|see you( then| soon)?)[,!.]?$/i;
+
+  function parse(raw: string) {
+    const paras = raw
+      .replace(/\r/g, "")
+      .split(/\n\s*\n/)
+      .map(p => p.trim())
+      .filter(Boolean);
+    let greeting: string | null = null;
+    let signoff: string | null = null;
+    if (paras.length) {
+      const first = paras[0].split("\n");
+      if (GREET.test(first[0].trim())) {
+        greeting = first[0].trim();
+        first.shift();
+        paras[0] = first.join("\n").trim();
+        if (!paras[0]) paras.shift();
+      }
+    }
+    if (paras.length) {
+      const lastLines = paras[paras.length - 1].split("\n").map(l => l.trim());
+      const idx = lastLines.findIndex(l => SIGN.test(l));
+      if (idx !== -1 && lastLines.length - idx <= 4) {
+        signoff = lastLines[idx];
+        const keep = lastLines.slice(0, idx).join("\n").trim();
+        if (keep) paras[paras.length - 1] = keep;
+        else paras.pop();
+      }
+    }
+    return { paras, greeting, signoff };
+  }
+
+  function bodyHTML(paras: string[]) {
+    const P = "margin:0 0 16px;color:#0a0a0a;";
+    return paras
+      .map(p => {
+        const lines = p.split("\n");
+        if (lines.every(l => /^\s*([-*•]|\d+[.)])\s+/.test(l))) {
+          return lines
+            .map((l, i) => {
+              const num = l.match(/^\s*(\d+)[.)]\s+/);
+              const marker = num ? num[1] + "." : "&ndash;";
+              const txt = l.replace(/^\s*([-*•]|\d+[.)])\s+/, "");
+              return (
+                '<p style="margin:0 0 ' +
+                (i === lines.length - 1 ? "16" : "6") +
+                'px;color:#0a0a0a;">' +
+                marker +
+                "&nbsp; " +
+                inline(txt) +
+                "</p>"
+              );
+            })
+            .join("");
+        }
+        return (
+          '<p style="' + P + '">' + lines.map(inline).join("<br>") + "</p>"
+        );
+      })
+      .join("");
+  }
+
+  function buttonHTML(label: string, url: string) {
+    return (
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 28px;"><tr><td align="center" style="text-align:center;"><table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto;border-collapse:separate;"><tr><td align="center" valign="middle" bgcolor="#0a0a0a" style="background-color:#0a0a0a;border-radius:6px;padding:12px 28px;font-family:' +
+      F_BODY +
+      ';font-size:16px;line-height:24px;font-weight:700;color:#ffffff;text-align:center;white-space:nowrap;"><a href="' +
+      esc(url) +
+      '" target="_blank" style="color:#ffffff;text-decoration:none;font-weight:700;"><span style="color:#ffffff;text-decoration:none;">' +
+      esc(label) +
+      "&nbsp;&rarr;</span></a></td></tr></table></td></tr></table>"
+    );
+  }
+
+  function contactLine(
+    icon: string,
+    alt: string,
+    href: string,
+    text: string,
+    mb: number,
+    A: Assets,
+    tgt: boolean
+  ) {
+    return (
+      '<p style="margin:0 0 ' +
+      mb +
+      'px;font-size:13px;line-height:21px;color:#0a0a0a;"><img src="' +
+      A.icon(icon) +
+      '" width="15" height="15" alt="' +
+      alt +
+      '" style="border:0;vertical-align:middle;margin-right:5px;"><a href="' +
+      href +
+      '"' +
+      (tgt ? ' target="_blank"' : "") +
+      ' style="color:#0a0a0a;text-decoration:none;vertical-align:middle;"><span style="color:#0a0a0a;text-decoration:none;">' +
+      text +
+      "</span></a></p>"
+    );
+  }
+
+  type Opts = {
+    header: boolean;
+    photo: boolean;
+    social: boolean;
+    footer: boolean;
+  };
+
+  function signatureHTML(o: Opts, A: Assets) {
+    const photo = o.photo
+      ? '<td width="96" valign="middle" style="width:96px;padding:0 14px 0 0;vertical-align:middle;"><a href="https://urielpapa.com" target="_blank" style="text-decoration:none;"><img src="' +
+        A.photo +
+        '" width="96" height="120" alt="Uriel Papa" style="display:block;width:96px;height:120px;border:0;"></a></td>'
+      : "";
+    const social = o.social
+      ? '<p style="margin:0;font-size:0;line-height:0;">' +
+        SOCIAL.map(
+          (s, i) =>
+            '<a href="' +
+            s[1] +
+            '" target="_blank" style="text-decoration:none;"><img src="' +
+            A.icon(s[0]) +
+            '" width="18" height="18" alt="' +
+            s[2] +
+            '" style="border:0;' +
+            (i < SOCIAL.length - 1 ? "margin-right:6px;" : "") +
+            '"></a>'
+        ).join("") +
+        "</p>"
+      : "";
+    return (
+      '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;"><tr>' +
+      photo +
+      '<td valign="middle" style="vertical-align:middle;padding:0 0 0 14px;border-left:2px solid #0a0a0a;font-family:' +
+      F_BODY +
+      ';font-size:13px;line-height:21px;color:#0a0a0a;">' +
+      '<p style="margin:0;font-family:' +
+      F_HEAD +
+      ';font-size:17px;line-height:22px;font-weight:700;color:#0a0a0a;">Uriel Papa</p>' +
+      "<p style=\"margin:0 0 8px;font-family:'Courier New',monospace;font-size:10px;line-height:15px;letter-spacing:1px;text-transform:uppercase;color:#737373;\">Builder and Founder<br>Philippines</p>" +
+      contactLine(
+        "phone",
+        "Phone:",
+        "tel:+639300250001",
+        "+63&nbsp;930&nbsp;025&nbsp;0001",
+        0,
+        A,
+        false
+      ) +
+      contactLine(
+        "mail",
+        "Email:",
+        "mailto:work@urielpapa.com",
+        "work@urielpapa.com",
+        0,
+        A,
+        false
+      ) +
+      contactLine(
+        "globe",
+        "Web:",
+        "https://urielpapa.com",
+        "urielpapa.com",
+        o.social ? 8 : 0,
+        A,
+        true
+      ) +
+      social +
+      "</td></tr></table>"
+    );
+  }
+
+  function buildEmail(A: Assets) {
+    const parsed = parse($<HTMLTextAreaElement>("body").value);
+    const greeting = val("greeting") || parsed.greeting || "";
+    const signoff = val("signoff") || parsed.signoff || "Best regards,";
+    const headline = val("headline");
+    const btnLabel = val("btnLabel");
+    const btnUrl = val("btnUrl");
+    const o: Opts = {
+      header: checked("optHeader"),
+      photo: checked("optPhoto"),
+      social: checked("optSocial"),
+      footer: checked("optFooter"),
+    };
+    let inner = "";
+    if (headline)
+      inner +=
+        '<h1 style="margin:0 0 16px;font-family:' +
+        F_HEAD +
+        ';font-size:26px;line-height:32px;font-weight:700;color:#0a0a0a;">' +
+        esc(headline) +
+        "</h1>";
+    if (greeting)
+      inner +=
+        '<p style="margin:0 0 16px;color:#0a0a0a;">' + esc(greeting) + "</p>";
+    inner += bodyHTML(parsed.paras);
+    if (btnLabel && btnUrl) inner += buttonHTML(btnLabel, btnUrl);
+    inner +=
+      '<p style="margin:0 0 20px;color:#0a0a0a;">' + esc(signoff) + "</p>";
+    inner += signatureHTML(o, A);
+    const header = o.header
+      ? '<tr><td bgcolor="#0a0a0a" style="background-color:#0a0a0a;padding:20px 32px;font-family:' +
+        F_HEAD +
+        ';font-size:18px;line-height:24px;font-weight:700;color:#ffffff;"><a href="https://urielpapa.com" target="_blank" style="color:#ffffff;text-decoration:none;"><span style="color:#ffffff;text-decoration:none;">Uriel Papa</span></a></td></tr>'
+      : "";
+    const footer =
+      o.footer && val("footer")
+        ? '<tr><td bgcolor="#ffffff" style="background-color:#ffffff;padding:20px 32px 28px;border-top:1px solid #e5e5e5;font-family:' +
+          F_BODY +
+          ';font-size:13px;line-height:20px;color:#737373;">' +
+          esc(val("footer")) +
+          "</td></tr>"
+        : "";
+    return (
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f5f5f5" style="background-color:#f5f5f5;"><tr><td align="center" bgcolor="#f5f5f5" style="padding:32px 12px;background-color:#f5f5f5;"><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:560px;background-color:#ffffff;border:1px solid #e5e5e5;">' +
+      header +
+      '<tr><td bgcolor="#ffffff" style="background-color:#ffffff;padding:32px;font-family:' +
+      F_BODY +
+      ';font-size:16px;line-height:26px;color:#0a0a0a;">' +
+      inner +
+      "</td></tr>" +
+      footer +
+      "</table></td></tr></table>"
+    );
+  }
+
+  function fullDoc(fragment: string) {
+    const subject = val("subject");
+    return (
+      '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light">\n<meta name="supported-color-schemes" content="light">\n<title>' +
+      esc(subject || "Email") +
+      "</title>\n<!-- Suggested subject: " +
+      esc(subject) +
+      ' -->\n</head>\n<body style="margin:0;padding:0;background-color:#f5f5f5;">\n' +
+      fragment +
+      "\n</body>\n</html>\n"
+    );
+  }
+
+  // The preview is a separate document, so the site's own styles can't change how the email looks.
+  const PREVIEW_FONTS =
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap">';
+  function previewDoc(fragment: string) {
+    return (
+      '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      PREVIEW_FONTS +
+      '<base target="_blank"></head><body style="margin:0;padding:0;background-color:#f5f5f5;">' +
+      fragment +
+      "</body></html>"
+    );
+  }
+
+  function plainText() {
+    const parsed = parse($<HTMLTextAreaElement>("body").value);
+    const g = val("greeting") || parsed.greeting || "";
+    const s = val("signoff") || parsed.signoff || "Best regards,";
+    const parts: string[] = [];
+    if (g) parts.push(g);
+    parts.push(...parsed.paras.map(p => p.replace(/\*\*(.+?)\*\*/g, "$1")));
+    if (val("btnLabel") && val("btnUrl"))
+      parts.push(val("btnLabel") + ": " + val("btnUrl"));
+    parts.push(
+      s +
+        "\nUriel Papa\nBuilder and Founder · Philippines\n+63 930 025 0001\nwork@urielpapa.com\nurielpapa.com"
+    );
+    return parts.join("\n\n");
+  }
+
+  const frame = $<HTMLIFrameElement>("preview");
+  function fitFrame() {
+    const doc = frame.contentDocument;
+    if (doc?.body) frame.style.height = doc.documentElement.scrollHeight + "px";
+  }
+  frame.addEventListener("load", () => {
+    fitFrame();
+    // Fonts and images arrive after load and change the height.
+    frame.contentDocument?.fonts?.ready.then(fitFrame);
+    frame.contentDocument
+      ?.querySelectorAll("img")
+      .forEach(img => img.addEventListener("load", fitFrame));
+  });
+  window.addEventListener("resize", fitFrame);
+
+  let pending = 0;
+  function render() {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      frame.srcdoc = previewDoc(buildEmail(HOSTED));
+      const s = val("subject");
+      const sv = $<HTMLDivElement>("subjectView");
+      sv.style.display = s ? "" : "none";
+      (sv.querySelector("span") as HTMLSpanElement).textContent = s;
+      save();
+    });
+  }
+
+  const KEY = "up-email-builder";
+  const FIELDS = [
+    "subject",
+    "headline",
+    "greeting",
+    "body",
+    "btnLabel",
+    "btnUrl",
+    "signoff",
+    "footer",
+  ];
+  const CHECKS = ["optHeader", "optPhoto", "optSocial", "optFooter"];
+  function save() {
+    try {
+      const d: Record<string, string | boolean> = {};
+      FIELDS.forEach(f => (d[f] = $(f).value));
+      CHECKS.forEach(c => (d[c] = $(c).checked));
+      localStorage.setItem(KEY, JSON.stringify(d));
+    } catch {
+      /* storage full or blocked: the builder still works */
+    }
+  }
+  function load() {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!d) return;
+      FIELDS.forEach(f => {
+        if (typeof d[f] === "string") $(f).value = d[f];
+      });
+      CHECKS.forEach(c => {
+        if (typeof d[c] === "boolean") $(c).checked = d[c];
+      });
+    } catch {
+      /* ignore a broken saved draft */
+    }
+  }
+
+  let statusTimer: ReturnType<typeof setTimeout> | undefined;
+  function status(msg: string) {
+    $("status").textContent = msg;
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => ($("status").textContent = ""), 4000);
+  }
+
+  function legacyCopy(html: string | null, text?: string) {
+    const holder = document.createElement("div");
+    holder.contentEditable = "true";
+    holder.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+    if (html) holder.innerHTML = html;
+    else holder.textContent = text ?? "";
+    document.body.appendChild(holder);
+    const r = document.createRange();
+    r.selectNodeContents(holder);
+    const sel = getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+    let ok: boolean;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    sel?.removeAllRanges();
+    holder.remove();
+    return ok;
+  }
+
+  $("copyRich").addEventListener("click", async () => {
+    const html = buildEmail(HOSTED);
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([plainText()], { type: "text/plain" }),
+        }),
+      ]);
+      status("Copied. Paste it into a new Gmail message.");
+    } catch {
+      status(
+        legacyCopy(html)
+          ? "Copied. Paste it into a new Gmail message."
+          : 'Your browser blocked copying here. Use "Copy HTML" instead.'
+      );
+    }
+  });
+  $("copyCode").addEventListener("click", async () => {
+    const code = fullDoc(buildEmail(HOSTED));
+    try {
+      await navigator.clipboard.writeText(code);
+      status("HTML code copied.");
+    } catch {
+      status(
+        legacyCopy(null, code)
+          ? "HTML code copied."
+          : "Copying was blocked by the browser."
+      );
+    }
+  });
+  $("clear").addEventListener("click", () => {
+    ["subject", "headline", "greeting", "body", "btnLabel", "btnUrl"].forEach(
+      f => ($(f).value = "")
+    );
+    $("signoff").value = "Best regards,";
+    render();
+    showView("edit");
+    $("body").focus();
+    status("Cleared.");
+  });
+
+  function widthView(phone: boolean) {
+    $("stage").classList.toggle("phone", phone);
+    $("vPhone").setAttribute("aria-pressed", String(phone));
+    $("vDesk").setAttribute("aria-pressed", String(!phone));
+    requestAnimationFrame(fitFrame);
+  }
+  $("vDesk").addEventListener("click", () => widthView(false));
+  $("vPhone").addEventListener("click", () => widthView(true));
+
+  // Write / Preview tabs (only shown on narrow screens).
+  function showView(v: "edit" | "preview") {
+    $<HTMLDivElement>("ebGrid").dataset.view = v;
+    $("tabEdit").setAttribute("aria-selected", String(v === "edit"));
+    $("tabPreview").setAttribute("aria-selected", String(v === "preview"));
+    if (v === "preview") requestAnimationFrame(fitFrame);
+  }
+  $("tabEdit").addEventListener("click", () => showView("edit"));
+  $("tabPreview").addEventListener("click", () => showView("preview"));
+
+  FIELDS.concat(CHECKS).forEach(f => $(f).addEventListener("input", render));
+  CHECKS.forEach(f => $(f).addEventListener("change", render));
+
+  load();
+  if (!val("body")) {
+    $("body").value =
+      "Hi Questronix team,\n\nI'm applying for the Full-Stack Engineer role. I build with Laravel, Next.js, React and TypeScript, and I'm based in Metro Manila.\n\nMy most relevant work is an internal ERP I led and co-developed with my team: HR, CRM, project management and accounting on a Laravel API and Next.js frontend, with 115 pages, 144 data models and 5,241 automated tests, built in under 3 months.\n\nMy résumé and a cover letter are attached. Thank you for your time, and I'd be glad to talk further.\n\nBest regards,\nUriel";
+    $("headline").value = "Applying for Full-Stack Engineer.";
+    $("btnLabel").value = "See my portfolio";
+    $("btnUrl").value = "https://urielpapa.com";
+    $("signoff").value = "";
+  }
+  render();
+</script>
