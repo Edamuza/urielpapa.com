@@ -49,15 +49,16 @@ related:
 projects:
   - vite-seo-erp
   - nfc-card-platform
+  - zeke
 stack:
   - laravel
   - php
 faq:
   - q: Is Laravel Rust ready for production?
     a: >-
-      Not yet for most teams. Laravel released it as a beta on December 1,
-      2026, and its launch post says Laravel plans to call it stable after
-      about six to eight weeks of feedback. Try it on a side project or a small
+      Not yet for most teams. Laravel released Laravel Rust as a beta on
+      December 1, 2026, and says it plans to call it stable after about six to
+      eight weeks of feedback. Try it on a side project or a small
       new service first.
   - q: Does Laravel Rust replace Laravel PHP?
     a: >-
@@ -76,7 +77,7 @@ syndication: []
 draft: false
 ---
 
-Laravel Rust is a new full-stack web framework that rebuilds Laravel in Rust, with routing, database models, queues, mail, real-time events and Inertia front ends built in. Taylor Otwell, who created Laravel, [released its first beta on December 1, 2026](https://laravel.com/blog/introducing-laravel-for-rust "Introducing Laravel Rust, the launch post on the Laravel blog"). My short take: the most important part is not the 18x speed claim, it is the bet that AI agents will write most web code and need a strict compiler to keep them honest.
+Laravel Rust is a new full-stack web framework that rebuilds Laravel in Rust. Routing, database models, queues, mail, real-time events and Inertia front ends are built in. Taylor Otwell, who created Laravel, [released its first beta on December 1, 2026](https://laravel.com/blog/introducing-laravel-for-rust "Introducing Laravel Rust, the launch post on the Laravel blog"). My short take: the most important part of Laravel Rust is not the 18x speed claim. It is the bet that AI agents will write most web code and need a strict compiler to keep them honest.
 
 I write about this as part of my [Tech Stacks](/topics/tech-stacks "Tech Stacks articles on urielpapa.com") series because Laravel is the framework I know best. I led and co-developed an [ERP on a Laravel 13 API](/projects/vite-seo-erp "VITE SEO ERP: HR, payroll, CRM, projects and accounting behind one login") and an [NFC card platform in Laravel](/projects/nfc-card-platform "NFC business card platform built in Laravel"). Rust is not part of my [stack](/stack "The tools and languages Uriel Papa works with") yet, so I am reading this launch as a Laravel PHP developer, not as a Rust expert.
 
@@ -96,7 +97,7 @@ Laravel also shipped a sister framework a day later. Taylor Otwell [introduced L
 
 Taylor Otwell built Laravel Rust because he expects fewer new projects to pick PHP once AI writes most of the code. In his [letter to the Laravel community](https://laravel.com/blog/a-letter-to-the-laravel-community "Taylor Otwell's letter to the Laravel community about Laravel Rust and PHP"), he asks how many ambitious new projects in 2027 and beyond will choose PHP. Laravel was built to make writing code by hand pleasant. If people stop writing by hand, that advantage shrinks.
 
-His answer is that "programming languages are an implementation detail" of the Laravel philosophy. The letter also says he built Laravel Rust over two months, with heavy use of cloud agents, and hand-tuned every API and page of documentation himself.
+Taylor Otwell's answer is that "programming languages are an implementation detail" of the Laravel philosophy. The letter also says he built Laravel Rust over two months, with heavy use of cloud agents. He hand-tuned every API and page of documentation himself.
 
 I think this is the honest part of the launch, and the part most worth reading. It is rare for a framework author to say out loud that their own language might lose new projects. The same letter is clear that Laravel PHP stays: weekly releases continue, and both frameworks will be developed in parallel.
 
@@ -118,7 +119,7 @@ These are the guardrails I would want most, from the launch post and the [valida
 - **SQL injection blocked by design.** The `db::query!` macro turns every captured value into a bound parameter at compile time.
 - **Passwords kept out of logs.** `Password` and `PasswordHash` types stay redacted and cannot be sent in a JSON response by accident.
 
-Durable workflows are the other big addition, and they are new to Laravel itself. A flow that waits days, such as a welcome email followed by tips three days later, is one async function that runs on your queue workers. In our ERP, the payroll rules were covered by tests, and the suite grew to 5,241 of them. Laravel Rust moves part of that safety net into the compiler, which I find the most convincing argument for it.
+Durable workflows are the other big addition, and they are new to Laravel itself. A flow that waits days, such as a welcome email followed by tips three days later, is one async function. It runs on your queue workers. In our ERP, the payroll rules were covered by tests, and the full suite grew to 5,241 automated tests. Laravel Rust moves part of that safety net into the compiler, which I find the most convincing argument for it.
 
 ## Is Laravel Rust really 18x faster than Laravel PHP?
 
@@ -127,6 +128,14 @@ Laravel Rust was 18x faster than Laravel PHP at peak throughput in [Laravel's ow
 ![Chart of Laravel's benchmark on Laravel Cloud: Laravel Rust served 1,774 requests per second against 97 for Laravel PHP, used 4.2% CPU against 52.4% at a steady 50 requests per second, and woke from sleep in a median 154 ms against 712 ms, but took a median 3 minutes 1 second for a cold build against 27 seconds](../../assets/images/content/laravel-rust-vs-laravel-php-benchmark.png "Laravel Rust vs Laravel PHP in Laravel's own benchmark")
 
 *Laravel Rust runs faster and lighter, and builds slower. Numbers from Laravel's benchmark write-up of December 1, 2026; chart by me.*
+
+| Measure in Laravel's benchmark | Laravel Rust | Laravel PHP |
+| --- | --- | --- |
+| Peak throughput | 1,774 requests per second | 97 requests per second |
+| CPU at a steady 50 requests per second | 4.2% | 52.4% |
+| Median latency at 50 requests per second | 62 ms | 78 ms |
+| Median wake from sleep | 154 ms | 712 ms |
+| Median cold build on Laravel Cloud | 3 minutes 1 second | 27 seconds |
 
 Three details matter more to me than the headline:
 
