@@ -1,0 +1,177 @@
+---
+title: "Laravel Rust: My Take as a Developer Who Built on Laravel PHP"
+seoTitle: "Laravel Rust Explained: My Take as a Laravel Developer"
+description: >-
+  Laravel Rust is Laravel rebuilt in Rust for AI-written code. What it is, what
+  the 18x benchmark really shows, and whether Laravel PHP teams should switch.
+dek: >-
+  Taylor Otwell rebuilt Laravel in Rust in two months, with agents doing much
+  of the typing. I built an ERP and an NFC card platform on Laravel PHP. Here
+  is what I think the launch gets right, and where I would slow down.
+hub: tech-stacks
+frame: explainer
+takeaways:
+  - >-
+    Laravel Rust is a full-stack Rust web framework that brings Laravel's
+    routing, models, queues, mail, broadcasting and Inertia support to Rust.
+    Its first beta came out on December 1, 2026.
+  - >-
+    In Laravel's own benchmark, Laravel Rust served 1,774 requests per second
+    against 97 for Laravel PHP, but its median cold build on Laravel Cloud took
+    3 minutes 1 second against 27 seconds.
+  - >-
+    At a steady 50 requests per second, latency was close for both, while
+    Laravel Rust used 4.2% CPU against 52.4% for Laravel PHP, so the real gain
+    for most apps is a smaller server bill.
+  - >-
+    Laravel Rust checks column names, validated inputs, authorization and
+    secret values at compile time, which makes code written by AI agents safer
+    to ship.
+  - >-
+    Taylor Otwell says Laravel PHP is not entering maintenance mode, and
+    Laravel plans to call Laravel Rust stable after about six to eight weeks of
+    feedback.
+businessImpact:
+  - >-
+    An existing Laravel PHP app does not need to move. Laravel says both
+    frameworks will be developed in parallel, with weekly PHP releases.
+  - >-
+    For a busy app, the gain is cost: in Laravel's test, the Rust version used
+    less than a tenth of the CPU at the same traffic, which means fewer or smaller
+    servers.
+  - >-
+    A Rust app compiles to one binary, so it needs a server that can run your
+    own process, such as a VPS or Laravel Cloud, not a PHP shared hosting plan.
+published: 2026-12-04
+related:
+  - laravel-vs-nextjs
+  - ide-vs-ade-agentic-development-environments
+projects:
+  - vite-seo-erp
+  - nfc-card-platform
+  - zeke
+stack:
+  - laravel
+  - php
+faq:
+  - q: Is Laravel Rust ready for production?
+    a: >-
+      Not yet for most teams. Laravel released Laravel Rust as a beta on
+      December 1, 2026, and says it plans to call it stable after about six to
+      eight weeks of feedback. Try it on a side project or a small
+      new service first.
+  - q: Does Laravel Rust replace Laravel PHP?
+    a: >-
+      No. Taylor Otwell wrote that Laravel PHP is not going anywhere and is not
+      entering maintenance mode. Both frameworks will be developed in parallel,
+      and on Laravel Cloud a PHP app and a Rust app can share the same
+      database.
+  - q: Do I need to know Rust to use Laravel Rust?
+    a: >-
+      You need to read Rust well enough to review what you or an agent writes.
+      Laravel's routes, models, queues and validation will feel familiar, and
+      new apps ship with agent skills that guide coding agents, but the
+      compiler errors and the syntax are still Rust's.
+event: {}
+syndication: []
+draft: false
+---
+
+Laravel Rust is a new full-stack web framework that rebuilds Laravel in Rust. Routing, database models, queues, mail, real-time events and Inertia front ends are built in. Taylor Otwell, who created Laravel, [released its first beta on December 1, 2026](https://laravel.com/blog/introducing-laravel-for-rust "Introducing Laravel Rust, the launch post on the Laravel blog"). My short take: the most important part of Laravel Rust is not the 18x speed claim. It is the bet that AI agents will write most web code and need a strict compiler to keep them honest.
+
+I write about this as part of my [Tech Stacks](/topics/tech-stacks "Tech Stacks articles on urielpapa.com") series because Laravel is the framework I know best. I led and co-developed an [ERP on a Laravel 13 API](/projects/vite-seo-erp "VITE SEO ERP: HR, payroll, CRM, projects and accounting behind one login") and an [NFC card platform in Laravel](/projects/nfc-card-platform "NFC business card platform built in Laravel"). Rust is not part of my [stack](/stack "The tools and languages Uriel Papa works with") yet, so I am reading this launch as a Laravel PHP developer, not as a Rust expert.
+
+## What is Laravel Rust?
+
+Laravel Rust is Laravel's full-stack framework written in idiomatic Rust, not a line-by-line copy of the PHP version. The launch post lists routing, middleware, sessions, authentication, models, queues, mail, workflows and testing helpers. It says Laravel Rust is "near feature parity" with Laravel PHP, with the small gaps to close in the coming weeks.
+
+![Taylor Otwell speaking on stage at Laracon DC 2013, wearing a plaid shirt and a conference badge](../../assets/images/content/laravel-rust-first-take-1.jpg "Taylor Otwell speaking at Laracon DC 2013")
+
+*Taylor Otwell, who created Laravel in PHP fifteen years ago, says he built Laravel Rust in two months with heavy use of cloud agents. Photo: [Bill Condo](https://commons.wikimedia.org/wiki/File:Taylor_Otwell_at_Laracon_DC_2013_-_2.jpg "Bill Condo's photo on Wikimedia Commons"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
+
+The whole stack runs on [Axum](https://docs.rs/axum "Axum, the Rust web framework, on docs.rs") and [Tokio](https://tokio.rs/ "Tokio, the asynchronous runtime for Rust"), so database queries, HTTP calls, Redis, queues and WebSockets do not block each other. Your app compiles into one binary, and even the database migrations are compiled into it. You install it with the new Laravel CLI and run `laravel new example-app --rust`.
+
+Laravel also shipped a sister framework a day later. Taylor Otwell [introduced Laravel for Go on December 2](https://x.com/taylorotwell/status/2128190652580352275 "Taylor Otwell's post introducing Laravel for Go on X"), with the same features and faster compile times. In short, Laravel is now one philosophy in three languages: PHP, Rust and Go.
+
+## Why did Taylor Otwell build Laravel for Rust?
+
+Taylor Otwell built Laravel Rust because he expects fewer new projects to pick PHP once AI writes most of the code. In his [letter to the Laravel community](https://laravel.com/blog/a-letter-to-the-laravel-community "Taylor Otwell's letter to the Laravel community about Laravel Rust and PHP"), he asks how many ambitious new projects in 2027 and beyond will choose PHP. Laravel was built to make writing code by hand pleasant. If people stop writing by hand, that advantage shrinks.
+
+Taylor Otwell's answer is that "programming languages are an implementation detail" of the Laravel philosophy. The letter also says he built Laravel Rust over two months, with heavy use of cloud agents. He hand-tuned every API and page of documentation himself.
+
+I think this is the honest part of the launch, and the part most worth reading. It is rare for a framework author to say out loud that their own language might lose new projects. The same letter is clear that Laravel PHP stays: weekly releases continue, and both frameworks will be developed in parallel.
+
+For a Laravel PHP developer, the message is reassuring and a little uncomfortable at once. Your current apps are safe, but the framework's creator is placing his next bet on compiled languages.
+
+## What stands out in Laravel Rust's features?
+
+The feature that stands out most in Laravel Rust is how much it checks before the app runs. The launch post says column names, relationships, validated inputs, authorization checks and secret values are verified at compile time. A mistake that would reach production in PHP becomes a build error in Rust.
+
+![Close-up of colorful Rust code on a screen, with fn, let and match keywords](../../assets/images/content/laravel-rust-first-take-2.jpg "Rust code on a laptop screen")
+
+*Laravel Rust apps are plain Rust files: routes, models, migrations and even raw SQL are checked by the compiler. Photo: [Slashme](https://commons.wikimedia.org/wiki/File:RustCodeOnScreen.jpg "Slashme's photo on Wikimedia Commons"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
+
+These are the guardrails I would want most, from the launch post and the [validation guide](https://laravel.com/rust/docs/validation "Laravel Rust validation documentation"):
+
+- **Authorization you cannot forget.** Every input struct must say who may submit it, or the code will not compile.
+- **No mass-assignment bugs.** Only the fields declared on the input struct fill the model, so extra fields from a client are ignored.
+- **No hidden N+1 queries.** Relationships are never lazy-loaded behind the scenes; you load them up front with `with`.
+- **SQL injection blocked by design.** The `db::query!` macro turns every captured value into a bound parameter at compile time.
+- **Passwords kept out of logs.** `Password` and `PasswordHash` types stay redacted and cannot be sent in a JSON response by accident.
+
+Durable workflows are the other big addition, and they are new to Laravel itself. A flow that waits days, such as a welcome email followed by tips three days later, is one async function. It runs on your queue workers. In our ERP, the payroll rules were covered by tests, and the full suite grew to 5,241 automated tests. Laravel Rust moves part of that safety net into the compiler, which I find the most convincing argument for it.
+
+## Is Laravel Rust really 18x faster than Laravel PHP?
+
+Laravel Rust was 18x faster than Laravel PHP at peak throughput in [Laravel's own benchmark](https://laravel.com/blog/laravel-rust-benchmark "Laravel Rust: 18x the throughput of Laravel PHP, the benchmark write-up"), but the number needs context. Sam Rose ran the same simple app on the same Laravel Cloud instance size and ramped traffic to 2,000 requests per second. Laravel Rust's best clean window was 1,774 requests per second. Laravel PHP's was 97.
+
+![Chart of Laravel's benchmark on Laravel Cloud: Laravel Rust served 1,774 requests per second against 97 for Laravel PHP, used 4.2% CPU against 52.4% at a steady 50 requests per second, and woke from sleep in a median 154 ms against 712 ms, but took a median 3 minutes 1 second for a cold build against 27 seconds](../../assets/images/content/laravel-rust-vs-laravel-php-benchmark.png "Laravel Rust vs Laravel PHP in Laravel's own benchmark")
+
+*Laravel Rust runs faster and lighter, and builds slower. Numbers from Laravel's benchmark write-up of December 1, 2026; chart by me.*
+
+| Measure in Laravel's benchmark | Laravel Rust | Laravel PHP |
+| --- | --- | --- |
+| Peak throughput | 1,774 requests per second | 97 requests per second |
+| CPU at a steady 50 requests per second | 4.2% | 52.4% |
+| Median latency at 50 requests per second | 62 ms | 78 ms |
+| Median wake from sleep | 154 ms | 712 ms |
+| Median cold build on Laravel Cloud | 3 minutes 1 second | 27 seconds |
+
+Three details matter more to me than the headline:
+
+1. **Normal traffic looks similar.** At a steady 50 requests per second, median latency was 62 ms for Rust and 78 ms for PHP. The big gap was CPU: 4.2% against 52.4%.
+2. **The test app was tiny.** The database held 200 short posts and 10 authors, and the write-up warns that results for complex apps will differ.
+3. **Builds are slower.** A median cold build on Laravel Cloud took 3 minutes 1 second for Rust, against 27 seconds for PHP. Local rebuilds were fast, at a median of 1.1 seconds.
+
+Even 97 requests per second adds up to about 8.4 million requests a day, more than most small business apps will ever see. So for most of them, the honest benefit is a smaller server bill and faster wake-ups from sleep, not speed a visitor would notice.
+
+## Is Laravel Rust built for AI coding agents?
+
+Laravel Rust is openly built for AI coding agents. The launch post says every new app ships with agent skills that teach coding agents to write and test idiomatic Laravel Rust. It also says the framework assumes "humans will increasingly neither write nor manually read application code at scale."
+
+Taylor Otwell shared two Hacker News comments about the example code on X:
+
+<SocialPost platform="x" url="https://x.com/taylorotwell/status/2128207751461609806" author="Taylor Otwell" handle="taylorotwell" date="2026-12-02" text={"Love this.\n\nI knew that very few humans would ever write Laravel Rust by hand. Don't care. The code still had be very, very elegant. Call me old fashioned. 🥃"} media={[{"src":"https://pbs.twimg.com/media/HYjpS9cbkAAwM-M.jpg","alt":"Two Hacker News comments: one says that, looking at the example code for Laravel Rust, they would be quite happy to write it by hand, and a reply agrees that it looks far less intimidating than other Rust code they have seen","width":2248,"height":420}]} />
+
+I agree with the first half of that bet. I already direct coding agents against written specs, as I did to build [Zeke](/projects/zeke "Zeke, an open-source update and security center for macOS"). A strict compiler is a good partner for them, because it rejects whole classes of mistakes before a human has to look.
+
+I disagree with the second half, for now. Someone still has to read the diff before it ships, as I argued in my post on [IDEs and agentic development environments](/blog/ide-vs-ade-agentic-development-environments "IDE vs ADE: how agentic development environments change coding"). A PHP team will need to read Rust well enough to review it. The clean, Laravel-style syntax makes that easier, but it does not make it free.
+
+## Should you move your Laravel PHP app to Laravel Rust?
+
+Whether to move a Laravel PHP app to Laravel Rust depends on what the app does and who maintains it. For most teams the answer today is "not yet," because it is a beta. [Laravel's companion post](https://laravel.com/blog/laravel-rust-and-laravel-cloud-for-every-framework "Laravel Rust is here, and Laravel Cloud now runs your framework") says it plans to call Laravel Rust stable after about six to eight weeks of feedback.
+
+- **You run a working Laravel PHP app:** keep it. Laravel PHP is not entering maintenance mode, and a rewrite costs more than the servers you would save.
+- **You have one busy endpoint:** move only that part later. The benchmark post notes that on Laravel Cloud, a PHP app and a Rust app can attach to the same database in the same region.
+- **You are starting a new project after the stable release:** Laravel Rust is worth a real look, especially if agents will write most of the code.
+- **You host on PHP shared hosting:** stay on PHP. A compiled binary needs a server that runs your own process, such as a VPS or Laravel Cloud.
+- **You want faster builds:** look at Laravel for Go, which Taylor Otwell describes as almost as fast with much quicker compiles.
+
+If I were starting something like the NFC card platform again, I would test Laravel Rust for the public card pages. That part gets many short visits, and the platform already relied on rate limits and PIN-gated access. Payroll and accounting logic, like the ERP's, I would keep in Laravel PHP until the Rust version has a stable release and a track record.
+
+## Where can you learn more?
+
+- [The Laravel Rust documentation](https://laravel.com/rust/docs "Laravel Rust documentation home") - installation, routing, models, queues, workflows and testing guides.
+- [Laravel's benchmark write-up](https://laravel.com/blog/laravel-rust-benchmark "Laravel Rust benchmark against Laravel PHP, Django, Rails, Rocket, Beego and Laravel Go") - the full method, all seven frameworks tested and the latency charts.
+- [Taylor Otwell's letter to the Laravel community](https://laravel.com/blog/a-letter-to-the-laravel-community "Why Taylor Otwell built Laravel Rust, and why Laravel PHP stays") - the reasoning behind the launch, and the promise about Laravel PHP.
+- [Laravel vs Next.js: what I learned using both in one system](/blog/laravel-vs-nextjs "Laravel vs Next.js: what I learned using both in one system") - why our ERP used a Laravel API with a Next.js front end, which still holds for Laravel PHP today.
