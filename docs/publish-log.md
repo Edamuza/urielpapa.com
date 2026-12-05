@@ -53,3 +53,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-03 | news | skipped | - | Weekly cap reached: 3 takes already published this week (30 Nov to 6 Dec).
 - 2026-12-04 | news | skipped | - | Weekly cap reached: 3 takes already published this week (30 Nov to 6 Dec).
 - 2026-12-05 | news | skipped | - | Weekly cap reached: 3 takes already published this week (30 Nov to 6 Dec).
+- 2026-12-06 | news | skipped | - | Weekly cap reached: 3 takes already published this week (30 Nov to 6 Dec).
