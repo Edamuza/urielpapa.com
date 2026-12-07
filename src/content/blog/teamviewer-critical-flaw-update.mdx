@@ -1,0 +1,98 @@
+---
+title: "TeamViewer Critical Flaw Scores 10.0: Update to 15.84.7 Now"
+seoTitle: "TeamViewer 10.0 Flaw: Update to 15.84.7 Now"
+description: >-
+  TeamViewer fixed CVE-2026-125690, a critical 10.0 flaw chain in its remote
+  access apps. Which versions fix it, why new connections fail, and what to do
+  today.
+dek: >-
+  TeamViewer issued a critical bulletin on December 7 for a flaw chain scored
+  10.0 out of 10. Update every install to 15.84.7 or later, because unpatched
+  devices now refuse new connections.
+hub: tech-and-business
+frame: news-take
+takeaways:
+  - >-
+    TeamViewer's bulletin TV-2026-1017, issued December 7, 2026, fixes
+    CVE-2026-125690, a vulnerability chain with a CVSS score of 10.0, the
+    highest possible.
+  - >-
+    The fixed desktop version is 15.84.7 for Full Client, Host, QuickSupport
+    and Portable on Windows, Linux and macOS, with separate fixes for mobile
+    apps and older v15.64, v14.7 and v13.2 installs.
+  - >-
+    TeamViewer says there is no sign of exploitation, but unpatched devices now
+    accept connections only from partners that have connected to them before.
+businessImpact:
+  - >-
+    Remote staff, virtual assistants and IT helpers who use TeamViewer need to
+    update every machine, including unattended Host installs.
+  - >-
+    A support call to a new client whose TeamViewer is out of date will fail to
+    connect until that client updates.
+sourceUrl: https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/
+published: 2026-12-08
+related: []
+projects: []
+stack: []
+faq: []
+event: {}
+syndication: []
+draft: false
+---
+
+TeamViewer fixed a critical flaw chain in its remote access apps on December 7, 2026, scored 10.0 out of 10. If you or your team use TeamViewer to support clients, work remotely or reach an office PC, update every install to version 15.84.7 or later today.
+
+This take is part of my [technology and business](/topics/tech-and-business "Technology and business articles") writing. Like my take on the [WP Rocket flaw](/news/wp-rocket-flaw-exploited-update "WP Rocket flaw is being exploited: update to 3.24.2 now"), it is about one tool many small businesses run without thinking about it.
+
+## What happened?
+
+TeamViewer published [security bulletin TV-2026-1017](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/ "TeamViewer security bulletin TV-2026-1017"), titled "Critical Vulnerability Chain in TeamViewer Clients," on December 7. It covers CVE-2026-125690, with a CVSS 3.1 score of 10.0, and was reported through TeamViewer's bug bounty program. TeamViewer says: "We strongly urge all users to update immediately."
+
+![TeamViewer's headquarters in Göppingen, Germany, a beige office building with a blue TeamViewer logo, beside a railway station under a cloudy sky](../../assets/images/content/teamviewer-critical-flaw-update-1.jpg "TeamViewer's headquarters in Göppingen, Germany, a beige office building with a blue TeamViewer logo, beside a railway station under a cloudy sky")
+
+*TeamViewer's headquarters in Göppingen, Germany. Photo: [TeamViewer AG](https://commons.wikimedia.org/wiki/File:TeamViewer_AG_G%C3%B6ppingen_HQ_2021-06-03_01a.jpg "TeamViewer AG's photo on Wikimedia Commons"), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/ "Creative Commons Attribution-ShareAlike 4.0 license").*
+
+The company is withholding technical details "to reduce the risk of exploitation" and plans to publish them once users have had time to update.
+
+## Who is affected?
+
+The bulletin lists TeamViewer Remote, TeamViewer Tensor and TeamViewer ONE as affected. It says "TeamViewer DEX, TeamViewer Frontline, and TeamViewer Engage are not affected by this vulnerability."
+
+![A home office desk with two monitors, a laptop, a keyboard and a microphone arm, against a grey wall with framed posters](../../assets/images/content/teamviewer-critical-flaw-update-2.jpg "A home office desk with two monitors, a laptop, a keyboard and a microphone arm, against a grey wall with framed posters")
+
+*Remote workers and support staff often leave TeamViewer running on machines like this one. Photo: [Ted Mielczarek](https://www.flickr.com/photos/49243838@N00/49517006647 "Ted Mielczarek's photo on Flickr"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
+
+The fixed versions, from the bulletin:
+
+| App | Fixed version |
+| --- | --- |
+| Full Client, Host, QuickSupport (Windows, Linux, macOS), Portable and Windows ARM | 15.84.7 |
+| QuickSupport for Android | 15.84.325 |
+| QuickSupport for iOS | 15.84.419 |
+| Host for Android | 15.84.326 |
+| v15.64 apps for Windows 7 and 8 | 15.64.12 |
+| v14.7 apps | 14.7.48883 |
+| v13.2 apps | 13.2.36233 (Windows), 13.2.154025 (Linux), 13.2.154024 (macOS) |
+
+## How serious is it?
+
+A 10.0 score is the top of the scale, and the vector describes a network attack that needs no login and no user action. The good news: "At the time of publication, there is no indication that the vulnerability chain has been exploited."
+
+TeamViewer also added a server-side block. "Devices running an affected version will only accept connections from partners that have successfully connected to them before. New connections to these devices will only be possible once they have been updated." It adds that this "does not replace the security update."
+
+The Hacker News summed up the alert on X:
+
+<SocialPost platform="x" url="https://x.com/TheHackersNews/status/2129923347253518435" author="The Hacker News" handle="TheHackersNews" date="2026-12-07" text={"‼️ TeamViewer patches a maximum-severity (10/10) vulnerability that could let attackers remotely execute code on affected devices.\n\nTeamViewer is blocking new connections to unpatched devices and urging users to update immediately.\n\nDetails ↓ https://thehackernews.com/2026/12/teamviewer-warns-of-critical-cvss-100.html"} card={{"url":"https://thehackernews.com/2026/12/teamviewer-warns-of-critical-cvss-100.html","title":"TeamViewer Warns of Critical CVSS 10.0 Flaw That Could Allow Remote Code Execution","description":"TeamViewer patched a critical CVSS 10.0 vulnerability chain that could allow code execution over a network, with no evidence of exploitation.","domain":"thehackernews.com","image":"https://pbs.twimg.com/card_img/2129923324738514945/mHXUiX-y?format=png&name=600x600","imageAlt":"The white TeamViewer logo on a blue background, with faint icons of a hooded figure, a padlock, code brackets and a warning sign"}} />
+
+## What does it mean for small businesses and founders?
+
+In my view, the risk sits in the machines nobody looks at: the office PC with an unattended Host install, an old Windows 7 laptop, or a client's computer you set up once. The new-connection block also changes support work. If a new client's TeamViewer is out of date, your first remote session will fail until they update.
+
+## What should you do now?
+
+1. Update every TeamViewer app to the fixed version in the table above, or to the latest version, which TeamViewer recommends.
+2. Turn on automatic updates so future fixes reach all your devices.
+3. Check unattended Host installs, phones and older Windows 7 or 8 machines.
+4. If a device can't be updated yet, stop the TeamViewer apps and services on it until it can, as the bulletin recommends.
+5. Before a first session with a new client, ask them to update TeamViewer so the connection works.

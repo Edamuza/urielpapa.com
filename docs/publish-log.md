@@ -55,3 +55,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-05 | news | skipped | - | Weekly cap reached: 3 takes already published this week (30 Nov to 6 Dec).
 - 2026-12-06 | news | skipped | - | Weekly cap reached: 3 takes already published this week (30 Nov to 6 Dec).
 - 2026-12-07 | news | published | n8n-v3-stable-upgrade |
+- 2026-12-08 | news | published | teamviewer-critical-flaw-update |
