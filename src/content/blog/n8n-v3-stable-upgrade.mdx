@@ -1,0 +1,85 @@
+---
+title: "n8n 3.0 Is Now Stable: Pin 2.x Before Your Server Updates Itself"
+seoTitle: "n8n 3.0 Is Stable: What to Check Before Upgrading"
+description: >-
+  n8n 3.0 is now the stable release and Docker's latest tag points to it.
+  Removed nodes, Slack changes and a one-way upgrade mean self-hosters should
+  check first.
+dek: >-
+  n8n made version 3 its stable release, and its latest and stable Docker tags
+  now install it. The upgrade is one way, several old nodes are gone, and 1.x
+  support ends on January 31, 2027.
+hub: automation
+frame: news-take
+takeaways:
+  - >-
+    n8n says version 3.4.1 is the first stable release of n8n v3, and that as
+    of December 1, v3 is the default on n8n Cloud, Docker Hub and GitHub.
+  - >-
+    The latest and stable Docker tags now point to v3, so n8n tells anyone who
+    updates automatically to pin a 2.x version until their Migration Report is
+    clean.
+  - >-
+    Moving to 3.x is one way: going back means restoring a backup, and 1.x
+    support ends on January 31, 2027, with no direct path from 1.x to 3.x.
+businessImpact:
+  - >-
+    A self-hosted n8n server that pulls the latest image can move to v3 on its
+    own, and workflows with removed nodes will stop working.
+  - >-
+    Teams still on n8n 1.x have until January 31, 2027 to move to 2.x before
+    support ends.
+  - >-
+    n8n Cloud users are not moved between major versions automatically, so they
+    can test before they upgrade.
+sourceUrl: https://blog.n8n.io/n8n-v3-is-here/
+published: 2026-12-07
+related:
+  - n8n-messenger-instagram-chatbot
+projects: []
+stack: []
+faq: []
+event: {}
+syndication: []
+draft: false
+---
+
+n8n made version 3 its stable release, and the `latest` and `stable` Docker tags now install it. If your business runs a self-hosted n8n server that updates itself, pin a 2.x version today, because the upgrade is one way and workflows that use removed nodes stop working on 3.0.
+
+This take is part of my [automation](/topics/automation "Automation articles") writing. For background, my page on [how I use n8n](/stack/n8n "n8n: how I use it, cost and alternatives") covers its plans and self-hosting, and my note on [n8n 2.45](/releases/n8n-2-45 "n8n 2.45 release: durable scheduler by default") covers an earlier 2.x release.
+
+## What happened?
+
+On December 2, 2026, n8n's [announcement](https://blog.n8n.io/n8n-v3-is-here/ "n8n v3 is here, on the n8n blog") said: "Version 3.4.1 is the first stable release of n8n v3." It added: "As of December 1, v3 is the default version of n8n on n8n Cloud, Docker Hub and GitHub." n8n's [breaking changes page](https://docs.n8n.io/changelog/v30-breaking-changes "n8n 3.0 breaking changes, in the n8n docs") dates 3.4.1 to November 26.
+
+![A technician in a red plaid shirt crouching in front of an open server rack, working on a laptop placed on the floor](../../assets/images/content/n8n-v3-stable-upgrade-1.jpg "A technician in a red plaid shirt crouching in front of an open server rack, working on a laptop placed on the floor")
+
+*Upgrading a self-hosted tool is server work, and n8n 3.0 asks for a backup and a check first. Photo: [Derrick Coetzee from Berkeley, CA, USA](https://commons.wikimedia.org/wiki/File:Technician_with_laptop_working_on_server_rack_at_NERSC.jpg "Derrick Coetzee from Berkeley, CA, USA's photo on Wikimedia Commons"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
+
+The blog is direct about the risk: "The `latest` and `stable` tags now point to v3, so if you update automatically, pin a 2.x version until your Migration Report is clean." On n8n Cloud, "Cloud doesn't move you between major versions automatically, so you decide when to upgrade."
+
+## What changed, in plain words?
+
+n8n says the release focuses on reliability, stability and security, and it collects a year of breaking changes. The [breaking changes page](https://docs.n8n.io/changelog/v30-breaking-changes "n8n 3.0 breaking changes, in the n8n docs") lists removed nodes, including Function, Function Item, Item Lists, Cron, Interval, HTML Extract, Read PDF, the legacy OpenAI node and OpenAI Assistant. Workflows that use a removed node "fail when they run," and published ones don't activate.
+
+![A rack of Dell PowerEdge servers with blue status lights, mounted between yellow rack rails](../../assets/images/content/n8n-v3-stable-upgrade-2.jpg "A rack of Dell PowerEdge servers with blue status lights, mounted between yellow rack rails")
+
+*Small teams often run n8n on their own server, which is where the Docker tag change matters. Photo: [mikeshelby](https://www.flickr.com/photos/64891221@N00/8571068602 "mikeshelby's photo on Flickr"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
+
+Other changes can catch a working setup. The page says "n8n 3.0 requires a signing secret on the **Slack API** credential," or Slack workflows won't activate. The default `N8N_RUNNERS_TASK_TIMEOUT` "drops from `300` (5 minutes) to `60` (1 minute)," a Content Security Policy is now on by default, and installs run with `npm` or `npx n8n` are no longer supported. The blog also says "moving to 3.x is one way" and that 1.x support ends on January 31, 2027.
+
+n8n's own account posted the new Helm chart built for v3:
+
+<SocialPost platform="x" url="https://x.com/n8n_io/status/2128821659008196742" author="n8n.io" handle="n8n_io" date="2026-12-04" text={"The official n8n Helm chart 2.0 is out, built for n8n v3.\nSimpler config, clear errors before anything deploys, and a tested upgrade path from 1.x.\n👉 Find it on Artifact Hub: https://artifacthub.io/packages/helm/n8n-io/n8n"} media={[{"src":"https://pbs.twimg.com/media/HYsYBGRXcAAVNjh.jpg","alt":"Graphic titled n8n on Kubernetes, the official Helm chart rebuilt for n8n v3, with a terminal box showing the commands helm search hub n8n and helm install","width":1080,"height":1080}]} />
+
+## What does it mean for small businesses and founders?
+
+In my view, the biggest risk is not the new version but the quiet update. Many small teams and freelancers run n8n with Docker on a cheap server and let it update itself, so a lead-capture or invoicing workflow could stop on a Monday morning without anyone changing it. If you build [chatbots with n8n](/blog/n8n-messenger-instagram-chatbot "How to build an AI chatbot for Messenger and Instagram with n8n") or workflows for clients, check their servers too.
+
+## What should you do now?
+
+1. Pin your Docker image to a 2.x version instead of `latest` or `stable`.
+2. Take a full backup, since the only way back from 3.x is restoring it.
+3. On 2.39 or later, open Settings > Migration Report and fix what it lists. The page says 3.x instances from 3.5.0 on don't show the report.
+4. Add a signing secret to Slack API credentials, and test long Code node runs against the new 60-second timeout.
+5. Still on 1.x? Move to 2.x before January 31, 2027, because there is no direct path to 3.x.
