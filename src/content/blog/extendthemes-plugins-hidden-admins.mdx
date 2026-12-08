@@ -1,0 +1,98 @@
+---
+title: "Kubio and Colibri Plugins Used to Add Rogue WordPress Admins"
+seoTitle: "ExtendThemes Plugin Attack: Check Your Admins"
+description: >-
+  Attackers poisoned the notice feeds of eight ExtendThemes WordPress plugins,
+  including Kubio and Colibri, to create rogue admins. Who is affected and what
+  to check now.
+dek: >-
+  Eight ExtendThemes plugins with about 225,000 installs were used to create
+  rogue WordPress admins through their notice feeds. WordPress.org closed them,
+  and site owners should check their users and plugins now.
+hub: tech-stacks
+frame: news-take
+takeaways:
+  - >-
+    Attackers changed the promotional notice feeds of eight ExtendThemes
+    plugins, which BleepingComputer says have a combined 225,000 installs, so
+    that opening wp-admin ran malicious JavaScript.
+  - >-
+    The payload created rogue admin accounts and installed a fake plugin called
+    WP Object Cache Extension 1.1.3, credited to "CachePress Team."
+  - >-
+    WordPress.org closed Kubio, Colibri Page Builder and Mesmerize Companion on
+    December 6, 2026, "pending a full review."
+businessImpact:
+  - >-
+    Any small-business site built on Colibri, Mesmerize, One Page Express,
+    Materialis or Kubio should be checked for unknown admin accounts today.
+  - >-
+    Freelancers who built client sites with these themes should check every
+    site they still look after.
+sourceUrl: https://patchstack.com/database/wordpress/plugin/kubio/vulnerabilities
+published: 2026-12-09
+related:
+  - wp-rocket-flaw-exploited-update
+projects: []
+stack:
+  - wordpress
+faq: []
+event: {}
+syndication: []
+draft: false
+---
+
+Attackers used the notice feeds of eight ExtendThemes WordPress plugins, including Kubio, Colibri Page Builder and Mesmerize Companion, to create rogue admin accounts on sites that ran them. If any site you own or built uses one of these plugins, check its admin users and plugin list today, and deactivate the plugin until the vendor explains what happened.
+
+This take is part of my [tech stacks](/topics/tech-stacks "Tech stack articles") writing. It follows my take on the [WP Rocket flaw](/news/wp-rocket-flaw-exploited-update "WP Rocket flaw is being exploited: update to 3.24.2 now"), another WordPress plugin under attack.
+
+## What happened?
+
+According to [BleepingComputer's report of December 8](https://www.bleepingcomputer.com/news/security/extendthemes-supply-chain-attack-creates-rogue-wordpress-admins/ "ExtendThemes supply chain attack creates rogue WordPress admins, on BleepingComputer"), "the attacker modified the promotional notice feeds to execute malicious JavaScript." The plugins showed those notices inside wp-admin, so the code ran in an admin's own browser session. Security firm Wordfence found the attack, and BleepingComputer quotes it saying "an attacker who can alter a vendor notification feed can inject arbitrary web scripts into wp-admin pages."
+
+![Hands typing on a laptop showing the WordPress post editor, with a blurred colorful screen in the background](../../assets/images/content/extendthemes-plugins-hidden-admins-1.jpg "Hands typing on a laptop showing the WordPress post editor, with a blurred colorful screen in the background")
+
+*The attack ran when an admin opened the WordPress dashboard. Photo: [Archeduc - Vormingplus Halle-Vilvoorde](https://www.flickr.com/photos/26346696@N02/34063030750 "Archeduc - Vormingplus Halle-Vilvoorde's photo on Flickr"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
+
+On December 6, WordPress.org closed the plugins. The [Kubio page](https://wordpress.org/plugins/kubio/ "Kubio AI Page Builder on WordPress.org") says: "This plugin has been closed as of December 6, 2026 and is not available for download. This closure is temporary, pending a full review." [Colibri Page Builder](https://wordpress.org/plugins/colibri-page-builder/ "Colibri Page Builder on WordPress.org") and [Mesmerize Companion](https://wordpress.org/plugins/mesmerize-companion/ "Mesmerize Companion on WordPress.org") carry the same notice.
+
+Wordfence posted its warning on X:
+
+<SocialPost platform="x" url="https://x.com/wordfence/status/2130062244000174495" author="Wordfence" handle="wordfence" date="2026-12-07" text={"PSA: Supply Chain Compromise in ExtendThemes Ecosystem via Poisoned Notification Feeds\n\nhttps://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/"} card={{"url":"https://www.wordfence.com/blog/2026/12/extendthemes-supply-chain-compromise/","title":"PSA: Supply Chain Compromise in ExtendThemes Ecosystem via Poisoned Notification Feeds ExtendThemes...","description":"An ExtendThemes supply chain compromise used poisoned notification feeds to run malicious code in Kubio dashboards. See affected plugins and cleanup steps.","domain":"wordfence.com","image":"https://pbs.twimg.com/card_img/2129889472636686336/qKUEf_xp?format=png&name=600x600","imageAlt":"A red glowing warning triangle on a dark background beside the words PSA: Supply Chain Compromise in ExtendThemes Ecosystem via Poisoned Notification Feeds, with the Wordfence logo"}} />
+
+## Who is affected?
+
+BleepingComputer lists these plugin versions "and older" as affected, with a combined 225,000 installs:
+
+- Kubio AI Page Builder 2.9.5
+- Colibri Page Builder 1.0.392
+- Mesmerize Companion 1.6.179
+- One Page Express Companion 1.6.55
+- Materialis Companion 1.3.61
+- SiteLeads 1.3.0
+- iConvert Email Marketer 1.2.1
+- iConvert Promoter 1.3.0
+
+Wordfence confirmed exploitation only through Kubio, but BleepingComputer says "all of the above plugins should be treated as potentially compromised." [Patchstack's database](https://patchstack.com/database/wordpress/plugin/kubio/vulnerabilities "Kubio vulnerabilities in the Patchstack database") lists it for Kubio as a "Cross-Site Scripting to RCE via Supply Chain Compromise vulnerability" in versions up to 2.9.5.
+
+![Two women at a white table, one typing on a laptop while the other talks and smiles](../../assets/images/content/extendthemes-plugins-hidden-admins-2.jpg "Two women at a white table, one typing on a laptop while the other talks and smiles")
+
+*Freelancers and small teams who built sites on these themes should check every site they still look after. Photo: [wocintechchat.com](https://www.flickr.com/photos/136629440@N06/22543241611 "wocintechchat.com's photo on Flickr"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
+
+## How serious is it?
+
+Serious, because it is already in use. BleepingComputer says the payload created admin accounts "with randomly generated credentials" and installed a malicious plugin, "WP Object Cache Extension" version 1.1.3 by "CachePress Team." It also leaves a trace: "HTTP 404 requests to /wp-admin/x" in the access logs.
+
+The vendor released Kubio 2.9.5.1 with a remote-notification security fix, but BleepingComputer says "the vendor has not published anything about the incident" and has not confirmed that the bad notices were removed from its servers.
+
+## What does it mean for small businesses and founders?
+
+In my view, this is the worst kind of plugin problem because nobody had to click anything strange. An owner or freelancer opened the dashboard to post an update, and the site gained a new admin. Free themes like Colibri and Mesmerize are the kind often picked for quick brochure sites, so check sites you built years ago too.
+
+## What should you do now?
+
+1. In each site's Plugins screen, look for any of the eight plugins above. If you find one, deactivate it until the vendor publishes an explanation.
+2. Open the Users screen, filter by Administrator and remove any account you don't recognise. Ask your developer or host to check the users table in the database as well.
+3. Look for a plugin called WP Object Cache Extension and delete it if you didn't install it.
+4. Ask your host to search the access logs for 404 requests to /wp-admin/x.
+5. If you find anything, change every admin password, log out all sessions and update the security keys in wp-config.php.
