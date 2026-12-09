@@ -57,3 +57,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-07 | news | published | n8n-v3-stable-upgrade |
 - 2026-12-08 | news | published | teamviewer-critical-flaw-update |
 - 2026-12-09 | news | published | extendthemes-plugins-hidden-admins |
+- 2026-12-10 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
