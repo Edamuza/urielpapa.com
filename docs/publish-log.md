@@ -59,3 +59,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-09 | news | published | extendthemes-plugins-hidden-admins |
 - 2026-12-10 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
 - 2026-12-11 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
+- 2026-12-12 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
