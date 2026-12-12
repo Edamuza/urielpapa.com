@@ -8,8 +8,8 @@
 // a demo or a hackathon build never passes as client work.
 import { getEntries, getEntry, type CollectionEntry } from "astro:content";
 import { BOOK_A_CALL_HREF, RESULTS } from "@/config";
-import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
-import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import CarouselArrows from "@/components/CarouselArrows.astro";
+import CarouselDots from "@/components/CarouselDots.astro";
 import { getProjects, projectUrl } from "@/utils/content";
 
 /** The four projects Uriel picked, in his order, with a short category. */
@@ -68,7 +68,12 @@ const stats = [
 ];
 ---
 
-<section id="shipped" class="pt-10 lg:pt-12" aria-labelledby="shipped-h">
+<section
+  id="shipped"
+  class="pt-10 lg:pt-12"
+  aria-labelledby="shipped-h"
+  data-car
+>
   <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
     <div>
       <h2 id="shipped-h" class="h-display max-w-3xl">
@@ -86,28 +91,7 @@ const stats = [
       >
         See all {all.length} projects
       </a>
-      <span class="flex gap-2" data-carousel-nav hidden>
-        <button
-          type="button"
-          class="ship-nav"
-          data-carousel-prev
-          aria-controls="shipped-track"
-          aria-label="Previous projects"
-          title="Previous projects"
-        >
-          <IconArrowLeft class="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="ship-nav"
-          data-carousel-next
-          aria-controls="shipped-track"
-          aria-label="Next projects"
-          title="Next projects"
-        >
-          <IconArrowRight class="size-5" aria-hidden="true" />
-        </button>
-      </span>
+      <CarouselArrows controls="shipped-track" noun="projects" />
     </div>
   </div>
 
@@ -115,7 +99,7 @@ const stats = [
     id="shipped-track"
     class="ship-track mt-8"
     aria-label="Featured projects"
-    data-carousel
+    data-car-track
   >
     {
       cards.map(({ p, label, stack }) => (
@@ -150,6 +134,7 @@ const stats = [
       ))
     }
   </ul>
+  <CarouselDots controls="shipped-track" noun="projects" />
 
   <ul class="ship-stats mt-12">
     {
@@ -180,6 +165,7 @@ const stats = [
 
 <script>
   import { COUNT_MS, countFrame } from "@/lib/count-up.mjs";
+  import { wireCarousel } from "@/lib/carousel.mjs";
 
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -224,40 +210,11 @@ const stats = [
     }
   }
 
-  // The project carousel: a native scroll-snap row (swipe, trackpad and
-  // Shift+wheel all work), with arrow buttons that move one card at a time
-  // and grey out at either end.
-  const track = document.querySelector<HTMLElement>("[data-carousel]");
-  const nav = document.querySelector<HTMLElement>("[data-carousel-nav]");
-  const prev = document.querySelector<HTMLButtonElement>(
-    "[data-carousel-prev]"
-  );
-  const next = document.querySelector<HTMLButtonElement>(
-    "[data-carousel-next]"
-  );
-  if (track && nav && prev && next) {
-    const step = () => {
-      const first = track.firstElementChild as HTMLElement | null;
-      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-      return (first?.offsetWidth ?? track.clientWidth) + gap;
-    };
-    const update = () => {
-      const max = track.scrollWidth - track.clientWidth;
-      nav.hidden = max <= 1;
-      prev.disabled = track.scrollLeft <= 1;
-      next.disabled = track.scrollLeft >= max - 1;
-    };
-    const go = (dir: 1 | -1) =>
-      track.scrollBy({
-        left: dir * step(),
-        behavior: motion.matches ? "auto" : "smooth",
-      });
-    prev.addEventListener("click", () => go(-1));
-    next.addEventListener("click", () => go(1));
-    track.addEventListener("scroll", update, { passive: true });
-    addEventListener("resize", update);
-    update();
-  }
+  // The project carousel: arrows, dots and swiping (src/lib/carousel.mjs).
+  for (const root of document.querySelectorAll<HTMLElement>(
+    "#shipped[data-car]"
+  ))
+    wireCarousel(root);
 </script>
 
 <style>
@@ -296,26 +253,6 @@ const stats = [
     .ship-track {
       grid-auto-columns: calc((100% - 2rem) / 3);
     }
-  }
-  .ship-nav {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    color: inherit;
-    transition:
-      border-color 150ms ease,
-      opacity 150ms ease;
-  }
-  .ship-nav:hover:not(:disabled) {
-    border-color: var(--control-border);
-  }
-  .ship-nav:disabled {
-    opacity: 0.35;
-    cursor: default;
   }
   .ship-card {
     display: flex;

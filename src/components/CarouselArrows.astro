@@ -1,0 +1,73 @@
+---
+// Previous / next arrows for a homepage carousel (src/lib/carousel.mjs).
+// Shown from tablets up; phones swipe the row instead (Uriel, 13 Dec 2026).
+// Hidden until the script finds the row actually scrolls.
+import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
+import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+
+type Props = { controls: string; noun: string };
+const { controls, noun } = Astro.props;
+---
+
+<span class="car-nav" data-car-nav hidden>
+  <button
+    type="button"
+    class="car-arrow"
+    data-car-prev
+    aria-controls={controls}
+    aria-label={`Previous ${noun}`}
+    title={`Previous ${noun}`}
+  >
+    <IconArrowLeft class="size-5" aria-hidden="true" />
+  </button>
+  <button
+    type="button"
+    class="car-arrow"
+    data-car-next
+    aria-controls={controls}
+    aria-label={`Next ${noun}`}
+    title={`Next ${noun}`}
+  >
+    <IconArrowRight class="size-5" aria-hidden="true" />
+  </button>
+</span>
+
+<style>
+  .car-nav {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .car-nav[hidden] {
+    display: none;
+  }
+  @media (max-width: 47.99rem) {
+    .car-nav {
+      display: none;
+    }
+  }
+  .car-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: inherit;
+    cursor: pointer;
+    transition:
+      border-color 150ms ease,
+      opacity 150ms ease;
+  }
+  .car-arrow:hover:not(:disabled) {
+    border-color: var(--control-border);
+  }
+  .car-arrow:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .car-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+</style>

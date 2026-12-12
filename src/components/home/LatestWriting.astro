@@ -3,12 +3,13 @@
 // newest posts as cards, each with its picture on top. The picture is the
 // post's hero or first body image (postThumb); a post with neither shows its
 // own social card (/og/<slug>.png, type only, so still no stock photos).
-// Same mechanics as the Shipped carousel: a native scroll-snap row, arrows
-// that move one card at a time, nothing that moves on its own.
+// Same mechanics as the Shipped carousel (src/lib/carousel.mjs): a native
+// scroll-snap row, arrows from tablets up, three progress dots, nothing that
+// moves on its own.
 import { Image } from "astro:assets";
 import HubChip from "@/components/HubChip.astro";
-import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
-import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import CarouselArrows from "@/components/CarouselArrows.astro";
+import CarouselDots from "@/components/CarouselDots.astro";
 import {
   formatDate,
   isoDate,
@@ -24,7 +25,7 @@ const { posts } = Astro.props;
 const cards = posts.map(p => ({ p, thumb: postThumb(p) }));
 ---
 
-<section aria-labelledby="latest-h" class="min-w-0" data-writing-carousel>
+<section aria-labelledby="latest-h" class="min-w-0" data-car>
   <div class="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
     <h3 id="latest-h" class="h3">Latest writing</h3>
     <div class="flex items-center gap-4">
@@ -33,32 +34,16 @@ const cards = posts.map(p => ({ p, thumb: postThumb(p) }));
         class="font-semibold whitespace-nowrap"
         title="All of Uriel Papa's writing">All writing</a
       >
-      <span class="flex gap-2" data-nav hidden>
-        <button
-          type="button"
-          class="wr-nav"
-          data-prev
-          aria-controls="writing-track"
-          aria-label="Previous posts"
-          title="Previous posts"
-        >
-          <IconArrowLeft class="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="wr-nav"
-          data-next
-          aria-controls="writing-track"
-          aria-label="Next posts"
-          title="Next posts"
-        >
-          <IconArrowRight class="size-5" aria-hidden="true" />
-        </button>
-      </span>
+      <CarouselArrows controls="writing-track" noun="posts" />
     </div>
   </div>
 
-  <ul id="writing-track" class="wr-track" aria-label="Latest posts" data-track>
+  <ul
+    id="writing-track"
+    class="wr-track"
+    aria-label="Latest posts"
+    data-car-track
+  >
     {
       cards.map(({ p, thumb }) => (
         <li>
@@ -119,42 +104,15 @@ const cards = posts.map(p => ({ p, thumb: postThumb(p) }));
       ))
     }
   </ul>
+  <CarouselDots controls="writing-track" noun="posts" />
 </section>
 
 <script>
-  // Arrows move one card; they grey out at either end and hide when every
-  // card already fits.
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  import { wireCarousel } from "@/lib/carousel.mjs";
   for (const root of document.querySelectorAll<HTMLElement>(
-    "[data-writing-carousel]"
-  )) {
-    const track = root.querySelector<HTMLElement>("[data-track]");
-    const nav = root.querySelector<HTMLElement>("[data-nav]");
-    const prev = root.querySelector<HTMLButtonElement>("[data-prev]");
-    const next = root.querySelector<HTMLButtonElement>("[data-next]");
-    if (!track || !nav || !prev || !next) continue;
-    const step = () => {
-      const first = track.firstElementChild as HTMLElement | null;
-      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
-      return (first?.offsetWidth ?? track.clientWidth) + gap;
-    };
-    const update = () => {
-      const max = track.scrollWidth - track.clientWidth;
-      nav.hidden = max <= 1;
-      prev.disabled = track.scrollLeft <= 1;
-      next.disabled = track.scrollLeft >= max - 1;
-    };
-    const go = (dir: 1 | -1) =>
-      track.scrollBy({
-        left: dir * step(),
-        behavior: motion.matches ? "auto" : "smooth",
-      });
-    prev.addEventListener("click", () => go(-1));
-    next.addEventListener("click", () => go(1));
-    track.addEventListener("scroll", update, { passive: true });
-    addEventListener("resize", update);
-    update();
-  }
+    "[aria-labelledby='latest-h'][data-car]"
+  ))
+    wireCarousel(root);
 </script>
 
 <style>
@@ -189,26 +147,6 @@ const cards = posts.map(p => ({ p, thumb: postThumb(p) }));
     .wr-track {
       grid-auto-columns: calc((100% - 2rem) / 3);
     }
-  }
-  .wr-nav {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    color: inherit;
-    transition:
-      border-color 150ms ease,
-      opacity 150ms ease;
-  }
-  .wr-nav:hover:not(:disabled) {
-    border-color: var(--control-border);
-  }
-  .wr-nav:disabled {
-    opacity: 0.35;
-    cursor: default;
   }
   .wr-card {
     display: flex;

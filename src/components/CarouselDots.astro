@@ -1,0 +1,80 @@
+---
+// Three dots under a homepage carousel (src/lib/carousel.mjs): they show how
+// far along the row is (start, middle, end) and jump there when tapped
+// (Uriel, 13 Dec 2026). Each dot is small, but its button is a 44px-tall
+// touch target. Hidden until the script finds the row actually scrolls.
+type Props = { controls: string; noun: string };
+const { controls, noun } = Astro.props;
+const where = ["the start", "the middle", "the end"];
+---
+
+<div
+  class="car-dots"
+  data-car-dots
+  role="group"
+  aria-label={`Scroll through the ${noun}`}
+  hidden
+>
+  {
+    where.map(w => (
+      <button
+        type="button"
+        class="car-dot"
+        aria-controls={controls}
+        aria-label={`Go to ${w} of the ${noun}`}
+        title={`Go to ${w} of the ${noun}`}
+      >
+        <span aria-hidden="true" />
+      </button>
+    ))
+  }
+</div>
+
+<style>
+  .car-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
+  }
+  .car-dots[hidden] {
+    display: none;
+  }
+  .car-dot[hidden] {
+    display: none;
+  }
+  .car-dot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2.75rem;
+    cursor: pointer;
+  }
+  .car-dot span {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--border);
+    transition:
+      width 200ms ease,
+      background-color 200ms ease;
+  }
+  .car-dot:hover span {
+    background: var(--muted-foreground);
+  }
+  .car-dot[aria-current] span {
+    width: 1.25rem;
+    background: var(--foreground);
+  }
+  .car-dot:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -6px;
+    border-radius: 999px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .car-dot span {
+      transition: none;
+    }
+  }
+</style>

@@ -7,8 +7,9 @@
 //
 // The carousel never moves on its own. It is one native scroll-snap row
 // (the same pattern as the project carousel in Shipped.astro): the visitor
-// swipes it, scrolls it with the arrow keys, or clicks the arrow buttons,
-// which move one card at a time and grey out at either end.
+// swipes it, scrolls it with the arrow keys, or (from tablets up) clicks
+// the arrow buttons, which move one card at a time and grey out at either
+// end. Three dots under it show how far along it is (src/lib/carousel.mjs).
 //
 // Long recommendations show their first lines; "Read all" opens the whole
 // text in a pop-up (a native <dialog>). The full text is in the card too,
@@ -19,6 +20,8 @@ import data from "@/data/recommendations.json";
 import { SOCIALS } from "@/config";
 import IconLinkedin from "@/assets/icons/socials/linkedin.svg";
 import IconX from "@/assets/icons/IconX.svg";
+import CarouselArrows from "@/components/CarouselArrows.astro";
+import CarouselDots from "@/components/CarouselDots.astro";
 
 const photos = import.meta.glob<{ default: ImageMetadata }>(
   "@/assets/images/recommenders/*.jpg",
@@ -50,7 +53,12 @@ const LONG = 150;
 const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
 ---
 
-<section id="recommendations" class="pt-20 lg:pt-28" aria-labelledby="recs-h">
+<section
+  id="recommendations"
+  class="pt-20 lg:pt-28"
+  aria-labelledby="recs-h"
+  data-car
+>
   <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
     <div>
       <h2 id="recs-h" class="h-display max-w-3xl">
@@ -74,6 +82,7 @@ const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
           </a>
         )
       }
+      <CarouselArrows controls="recs-track" noun="recommendations" />
     </div>
   </div>
 
@@ -84,6 +93,7 @@ const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
     aria-label="LinkedIn recommendations"
     tabindex="0"
     data-recs
+    data-car-track
   >
     <ul class="recs-row">
       {
@@ -152,6 +162,7 @@ const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
       }
     </ul>
   </div>
+  <CarouselDots controls="recs-track" noun="recommendations" />
 
   <dialog class="rec-dialog" data-rec-dialog aria-labelledby="rec-dialog-name">
     <div class="rec-dialog__panel">
@@ -169,13 +180,17 @@ const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
 </section>
 
 <script>
+  import { wireCarousel } from "@/lib/carousel.mjs";
+
   const track = document.querySelector<HTMLElement>("[data-recs]");
   const dialog = document.querySelector<HTMLDialogElement>("[data-rec-dialog]");
   const body = document.querySelector<HTMLElement>("[data-rec-dialog-body]");
 
-  // The carousel is a native scroll-snap row: swipe, trackpad, arrow keys
-  // and Shift+wheel move it. No arrow buttons (Uriel, 13 Dec 2026: they
-  // didn't work properly).
+  // The carousel: arrows (tablets up), three dots and swiping.
+  for (const root of document.querySelectorAll<HTMLElement>(
+    "#recommendations[data-car]"
+  ))
+    wireCarousel(root);
 
   if (track && dialog && body) {
     // "Read all": a copy of the card, fully open, in the pop-up.
