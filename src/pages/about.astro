@@ -151,7 +151,13 @@ type EventPhoto = {
  * card with more than one photo is a small swipeable set. The photos that
  * used to sit in the About timeline strips live here now (Uriel, 11 Dec
  * 2026). */
-type EventMedia = { photos: EventPhoto[]; takeaway?: string };
+type EventLink = { href: string; label: string; title: string };
+type EventMedia = {
+  photos: EventPhoto[];
+  takeaway?: string;
+  /** External links shown under the takeaway (organizer, host). */
+  links?: EventLink[];
+};
 const pic = (
   src: string,
   width: number,
@@ -195,8 +201,42 @@ const EVENT_PHOTOS: Record<string, EventMedia> = {
         "Uriel Papa standing beside another attendee at the first App Builders PH event, in an office in Taguig",
         { position: "center 55%" }
       ),
+      pic(
+        "more-tech-4",
+        1280,
+        960,
+        "A selfie of Uriel Papa and three other attendees in a busy event hall"
+      ),
+      pic(
+        "more-tech-2",
+        1280,
+        1707,
+        "A projector screen with the Paul Graham quote “If you get growth, everything else tends to fall into place.”",
+        { position: "center 55%" }
+      ),
+      pic(
+        "more-tech-3",
+        1280,
+        1708,
+        "A projector screen reading “You can’t schedule luck. Put in the reps. Explore your options. Move fast.”",
+        { position: "center 50%" }
+      ),
     ],
-    takeaway: "A room full of Filipino builders sharing what they were making.",
+    takeaway:
+      "The first App Builders PH event, hosted by Bryl Lim: a room full of Filipino builders sharing what they were making. Two slides from the talks: Paul Graham's \u201cIf you get growth, everything else tends to fall into place,\u201d and \u201cYou can\u2019t schedule luck. Put in the reps. Explore your options. Move fast.\u201d",
+    links: [
+      {
+        href: "https://www.appbuildersph.com/",
+        label: "App Builders PH \u2197",
+        title: "App Builders PH, the community for Filipino app builders",
+      },
+      {
+        href: "https://bryllim.com/",
+        label: "Bryl Lim \u2197",
+        title:
+          "Bryl Lim, AI and software engineer and founder of App Builders PH",
+      },
+    ],
   },
   "Level-Up Leadership: Agile, Able, Adapt|2026-06": {
     photos: [
@@ -440,18 +480,26 @@ const EVENT_PHOTOS: Record<string, EventMedia> = {
     ],
     takeaway: "Four years of juggling classes and clients, finished cum laude.",
   },
-  "Visit to Microsoft's office|2026-02": {
+  "Microsoft products event by OGIS Philippines|2026-02": {
     photos: [
       pic(
         "2026-02-microsoft",
         1280,
         1707,
-        "Uriel Papa in a black blazer in front of a Microsoft sign and a gold slatted wall",
+        "Uriel Papa in a black blazer and name tag in front of the Microsoft sign at Microsoft's office in Makati, at an OGIS Philippines event",
         { position: "center 40%" }
       ),
     ],
     takeaway:
-      "Walking through Microsoft's office reminded me how far good systems can take a small team.",
+      "OGIS Philippines, a Microsoft partner, hosted this event at Microsoft's office in Makati to show new Microsoft products. Walking through that office reminded me how far good systems can take a small team.",
+    links: [
+      {
+        href: "https://ogisphilippines.com/",
+        label: "OGIS Philippines \u2197",
+        title:
+          "OGIS Philippines, a Microsoft partner for ERP, cloud, data and AI",
+      },
+    ],
   },
   "Opening our first office|2025-05": {
     photos: [
@@ -607,12 +655,6 @@ const MILESTONES: EventCard[] = [
     dateLabel: "August 2026",
   },
   {
-    name: "Visit to Microsoft's office",
-    organizer: "Microsoft, Makati",
-    date: "2026-02",
-    dateLabel: "February 2026",
-  },
-  {
     name: "Opening our first office",
     organizer: "Vercel SEO, later VITE SEO",
     date: "2025-05",
@@ -758,26 +800,6 @@ const MEETUP_PHOTOS: EventPhoto[] = [
     1707,
     "A speaker with a microphone beside a projected slide in a conference room",
     { position: "center 40%" }
-  ),
-  pic(
-    "more-tech-2",
-    1280,
-    1707,
-    "A projector screen with the Paul Graham quote “If you get growth, everything else tends to fall into place.”",
-    { position: "center 55%" }
-  ),
-  pic(
-    "more-tech-3",
-    1280,
-    1708,
-    "A projector screen reading “You can’t schedule luck. Put in the reps. Explore your options. Move fast.”",
-    { position: "center 50%" }
-  ),
-  pic(
-    "more-tech-4",
-    1280,
-    960,
-    "A selfie of Uriel Papa and three other attendees in a busy event hall"
   ),
 ];
 const GALLERIES = [
@@ -1411,6 +1433,21 @@ const FACTS: Fact[] = [
                       >
                         Read my notes
                       </a>
+                    )}
+                    {e.media?.links && (
+                      <p class="event__links">
+                        {e.media.links.map(l => (
+                          <a
+                            href={l.href}
+                            title={l.title}
+                            class="event__notes"
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            {l.label}
+                          </a>
+                        ))}
+                      </p>
                     )}
                   </li>
                 ))}
@@ -2856,6 +2893,11 @@ const FACTS: Fact[] = [
   .event__takeaway {
     margin-top: 0.5rem;
     line-height: 1.55;
+  }
+  .event__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
   }
   .event__notes {
     display: inline-flex;
