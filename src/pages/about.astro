@@ -549,6 +549,31 @@ const EVENT_PHOTOS: Record<string, EventMedia> = {
     takeaway:
       "Opening day of our first office, back when we were Vercel Digital Marketing, the agency that soon became VITE SEO. I've learned to stop and mark the small wins.",
   },
+  "Registering the business as a founder|2026": {
+    photos: [
+      pic(
+        "2025-founder-registration-3",
+        720,
+        1280,
+        "The entrance of Makati City Hall Building II, with people and parked motorbikes on the street in front",
+        { position: "center 70%" }
+      ),
+      pic(
+        "2025-founder-registration-1",
+        960,
+        1280,
+        "A government office corridor with blue waiting chairs, notice boards and people waiting"
+      ),
+      pic(
+        "2025-founder-registration-2",
+        960,
+        1280,
+        "People lining up along a service counter behind queue barriers in a government office"
+      ),
+    ],
+    takeaway:
+      "The paperwork side of founding a business: city hall, government offices and waiting in line.",
+  },
   "Our first year-end get-together|2024-12": {
     photos: [
       pic(
@@ -592,6 +617,14 @@ const MILESTONES: EventCard[] = [
     organizer: "Vercel SEO, later VITE SEO",
     date: "2025-05",
     dateLabel: "May 2025",
+  },
+  // Uriel: the registration happened in 2026; the month isn't known yet, so
+  // the card shows the year only.
+  {
+    name: "Registering the business as a founder",
+    organizer: "Makati City Hall and government offices",
+    date: "2026",
+    dateLabel: "2026",
   },
   {
     name: "Our first year-end get-together",
@@ -798,6 +831,7 @@ type StoryChapter = {
 };
 const FOUNDER_CARDS = [
   "Our first year-end get-together",
+  "Registering the business as a founder",
   "Opening our first office",
 ];
 const TODAY_CARDS = [
