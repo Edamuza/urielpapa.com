@@ -72,3 +72,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-13 | note | published | build-fails-without-link-titles |
 - 2026-12-13 | note | published | portrait-moves-with-css-not-script |
 - 2026-12-13 | note | published | how-i-build-plays-on-a-clock |
+- 2026-12-13 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
