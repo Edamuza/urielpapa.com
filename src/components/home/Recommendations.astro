@@ -19,8 +19,6 @@ import data from "@/data/recommendations.json";
 import { SOCIALS } from "@/config";
 import IconLinkedin from "@/assets/icons/socials/linkedin.svg";
 import IconX from "@/assets/icons/IconX.svg";
-import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
-import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 
 const photos = import.meta.glob<{ default: ImageMetadata }>(
   "@/assets/images/recommenders/*.jpg",
@@ -76,28 +74,6 @@ const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
           </a>
         )
       }
-      <span class="flex gap-2" data-recs-nav hidden>
-        <button
-          type="button"
-          class="recs-nav"
-          data-recs-prev
-          aria-controls="recs-track"
-          aria-label="Previous recommendations"
-          title="Previous recommendations"
-        >
-          <IconArrowLeft class="size-5" aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          class="recs-nav"
-          data-recs-next
-          aria-controls="recs-track"
-          aria-label="Next recommendations"
-          title="Next recommendations"
-        >
-          <IconArrowRight class="size-5" aria-hidden="true" />
-        </button>
-      </span>
     </div>
   </div>
 
@@ -193,41 +169,13 @@ const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
 </section>
 
 <script>
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const track = document.querySelector<HTMLElement>("[data-recs]");
   const dialog = document.querySelector<HTMLDialogElement>("[data-rec-dialog]");
   const body = document.querySelector<HTMLElement>("[data-rec-dialog-body]");
 
-  // The carousel: a native scroll-snap row (swipe, trackpad, arrow keys and
-  // Shift+wheel all work), with arrow buttons that move one card at a time
-  // and grey out at either end. Nothing moves unless the visitor moves it.
-  const row = track?.querySelector<HTMLElement>(".recs-row");
-  const nav = document.querySelector<HTMLElement>("[data-recs-nav]");
-  const prev = document.querySelector<HTMLButtonElement>("[data-recs-prev]");
-  const next = document.querySelector<HTMLButtonElement>("[data-recs-next]");
-  if (track && row && nav && prev && next) {
-    const step = () => {
-      const first = row.firstElementChild as HTMLElement | null;
-      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-      return (first?.offsetWidth ?? track.clientWidth) + gap;
-    };
-    const update = () => {
-      const max = track.scrollWidth - track.clientWidth;
-      nav.hidden = max <= 1;
-      prev.disabled = track.scrollLeft <= 1;
-      next.disabled = track.scrollLeft >= max - 1;
-    };
-    const go = (dir: 1 | -1) =>
-      track.scrollBy({
-        left: dir * step(),
-        behavior: motion.matches ? "auto" : "smooth",
-      });
-    prev.addEventListener("click", () => go(-1));
-    next.addEventListener("click", () => go(1));
-    track.addEventListener("scroll", update, { passive: true });
-    addEventListener("resize", update);
-    update();
-  }
+  // The carousel is a native scroll-snap row: swipe, trackpad, arrow keys
+  // and Shift+wheel move it. No arrow buttons (Uriel, 13 Dec 2026: they
+  // didn't work properly).
 
   if (track && dialog && body) {
     // "Read all": a copy of the card, fully open, in the pop-up.
@@ -312,28 +260,6 @@ const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
       grid-auto-columns: calc((100% - 2rem) / 3);
     }
   }
-  /* Same arrows as the project carousel, at a 44px touch target. */
-  .recs-nav {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    color: inherit;
-    transition:
-      border-color 150ms ease,
-      opacity 150ms ease;
-  }
-  .recs-nav:hover:not(:disabled) {
-    border-color: var(--control-border);
-  }
-  .recs-nav:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
   /* The card: person at the top, the words in the middle, how they know
      Uriel at the bottom. Cards in the row share one height. */
   .rec-card {

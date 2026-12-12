@@ -617,7 +617,9 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         for (const [side, at] of Object.entries(SIDES)) {
           const [dx, dy] = at(tw, th);
           const tag = { l: x + dx, t: y + dy, r: x + dx + tw, b: y + dy + th };
-          const spill = Math.max(0, -8 - tag.l) + Math.max(0, tag.r - (w + 8));
+          // The tag must stay on the card: the section clips at the card's
+          // edges, so a tag past them would be cut off.
+          const spill = Math.max(0, 2 - tag.l) + Math.max(0, tag.r - (w - 2));
           const cost =
             overlap(tag, text) + overlap(tag, others) * 2 + spill * 400;
           if (cost < best.cost) {
@@ -639,6 +641,13 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         [x, y]: [number, number],
         ms?: number
       ) => {
+        // A cursor working on the card stays inside it, whatever the screen
+        // width, so the arrow, the tool and my photo are never cut off at
+        // the card's edge. Cursors parked well off the card are left alone.
+        if (x > -40 && x < w + 40) {
+          x = Math.min(Math.max(x, 4), w - 22);
+          y = Math.min(Math.max(y, 4), h - 22);
+        }
         cursor.style.transition =
           ms === undefined
             ? ""
@@ -1752,8 +1761,31 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     padding-left: 0.125rem;
   }
   .hiw-cursor__name .hiw-avatar {
+    flex: none;
     width: 1rem;
     height: 1rem;
+    border-radius: 999px;
+    object-fit: cover;
+  }
+  /* Small phones: smaller cursors and tags, so they take less of the card. */
+  @media (max-width: 29.99rem) {
+    .hiw-cursor__arrow,
+    .hiw-tool {
+      width: 1rem;
+      height: 1rem;
+    }
+    .hiw-tool {
+      top: -0.5rem;
+      left: -0.5rem;
+    }
+    .hiw-cursor__name {
+      padding: 0.0625rem 0.375rem;
+      font-size: 0.6875rem;
+    }
+    .hiw-cursor__name .hiw-avatar {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
   }
 
   /* Phones and tablets: the stage names over one full-width card that stays
