@@ -348,13 +348,13 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
     // Draws a position. Everything on screen comes from this one value, so
     // the copy, column, finished copies, card and cursors can never disagree.
-    // The card and the column tint move by writing their transform
-    // directly: a --pos change on the root would restyle the whole board on
-    // every scroll frame, while a transform only recomposites.
+    // --pos is set on the card and the column tint only (the two things it
+    // moves): set on the root it restyled the whole board on every scroll
+    // frame. The CSS still decides the transform, so phones, where the card
+    // stays put (transform: none), are unaffected.
     function render(next: Position, force = false) {
-      const move = `translateX(calc(${next.pos} * (100% + var(--gap))))`;
-      card.style.transform = move;
-      if (pill) pill.style.transform = move;
+      card.style.setProperty("--pos", String(next.pos));
+      pill?.style.setProperty("--pos", String(next.pos));
       // A stage's copy shows as soon as the card starts to leave it.
       copies.forEach((el, i) => {
         const on = next.pos > i + 0.001;

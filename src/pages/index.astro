@@ -330,6 +330,7 @@ const ABBR: Record<string, string> = {
   const avatar = slot?.querySelector<HTMLElement>(".nav-avatar");
   if (portrait && slot && avatar) {
     const figure = portrait.closest("figure") ?? portrait;
+    figure.setAttribute("data-flight-figure", "");
     const ghost = document.createElement("div");
     ghost.className = "portrait-ghost";
     ghost.setAttribute("aria-hidden", "true");
@@ -345,6 +346,16 @@ const ABBR: Record<string, string> = {
     ghost.append(ghostFig);
     document.body.append(ghost);
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    // Where the browser can, the flight runs as a scroll-driven CSS
+    // animation: the compositor moves it in the same frame as the scroll, so
+    // it can't trail the page the way a scroll-event script does on phones
+    // (Chrome 115+, Safari 26+). Elsewhere, and with reduced motion, draw()
+    // below does it from the scroll event.
+    const scrollDriven = CSS.supports("animation-timeline: scroll()");
+    const sheet = document.createElement("style");
+    document.head.append(sheet);
+    const html = document.documentElement;
+    const useCss = () => scrollDriven && !motion.matches;
     // The circle's centre and width inside the copy, at full size.
     let circle = { cx: 0, cy: 0, w: 1 };
     let distance = 400;
@@ -359,6 +370,8 @@ const ABBR: Record<string, string> = {
     // How far the page scrolls before the portrait lands, measured at the
     // top of the page's layout (scroll position taken back out).
     const measure = () => {
+      // Measure with the scroll-driven animation off, so nothing is moved.
+      html.removeAttribute("data-flight");
       ghostFig.style.setProperty(
         "--photo-w",
         getComputedStyle(figure).getPropertyValue("--photo-w")
@@ -395,17 +408,71 @@ const ABBR: Record<string, string> = {
         a.top - lift,
         innerHeight
       ));
-      draw();
+      if (useCss()) build();
+      else draw();
+    };
+
+    // Smooth 0-to-1 ramp between two points of the trip.
+    const smooth = (p: number, a: number, b: number) => {
+      const t = Math.min(Math.max((p - a) / (b - a), 0), 1);
+      return t * t * (3 - 2 * t);
+    };
+    // Where the copy sits at progress p (screen px), for the keyframes and
+    // for draw().
+    const place = (p: number) => {
+      const t = smooth(p, 0, 1);
+      const k = 1 + (to.w / circle.w - 1) * t;
+      const x0 = fig.left + circle.cx;
+      const y0 = fig.top - (start + p * distance) + circle.cy;
+      const x = x0 + (to.cx - x0) * t;
+      const y = y0 + (to.cy - y0) * t;
+      return `translate(${(x - circle.cx * k).toFixed(2)}px, ${(y - circle.cy * k).toFixed(2)}px) scale(${k.toFixed(4)})`;
+    };
+
+    // Writes the flight as keyframes sampled along the scroll window, tied
+    // to the page's scroll position by animation-range (in px of scroll, so
+    // the phone's address bar showing or hiding doesn't shift it).
+    const build = () => {
+      const steps = 32;
+      const at = (f: (p: number) => string, from = 0) =>
+        Array.from({ length: steps + 1 - from }, (_, j) => {
+          const p = (j + from) / steps;
+          return `${(p * 100).toFixed(3)}% { ${f(p)} }`;
+        }).join("\n");
+      const range = `${start.toFixed(1)}px ${(start + distance).toFixed(1)}px`;
+      const run = (name: string) =>
+        `animation: ${name} linear both; animation-timeline: scroll(root block); animation-range: ${range};`;
+      sheet.textContent = `
+@keyframes pf-ghost {
+  0% { transform: ${place(0)}; opacity: 0; }
+  0.4% { transform: ${place(0.004)}; opacity: 1; }
+  ${at(p => `transform: ${place(p)}; opacity: ${(1 - smooth(p, 0.55, 0.85)).toFixed(3)}`, 1)}
+}
+@keyframes pf-caption { ${at(p => `opacity: ${(1 - smooth(p, 0, 0.2)).toFixed(3)}`)} }
+@keyframes pf-figure { 0% { opacity: 1 } 0.4%, 100% { opacity: 0 } }
+@keyframes pf-avatar { ${at(p => `opacity: ${smooth(p, 0.6, 0.95).toFixed(3)}`)} }
+@keyframes pf-name {
+  0% { transform: translateX(calc(-1 * (44px + var(--avatar-gap)))) }
+  100% { transform: none }
+}
+html[data-flight] .portrait-ghost { display: block; ${run("pf-ghost")} }
+html[data-flight] .portrait-ghost figcaption { ${run("pf-caption")} }
+html[data-flight] [data-flight-figure] { ${run("pf-figure")} }
+html[data-flight] .nav-avatar { ${run("pf-avatar")} }
+html[data-flight] .nav-name { ${run("pf-name")} }`;
+      // Clear anything draw() left inline.
+      figure.style.opacity = "";
+      ghost.removeAttribute("data-on");
+      slot.style.setProperty("--avatar-p", "1");
+      slot.style.setProperty("--avatar-on", "1");
+      html.setAttribute("data-flight", "");
     };
 
     const draw = () => {
       frame = 0;
+      if (useCss()) return;
       const p = flightProgress(scrollY, distance, start);
-      // Smooth 0-to-1 ramp between two points of the trip.
-      const ease = (a: number, b: number) => {
-        const t = Math.min(Math.max((p - a) / (b - a), 0), 1);
-        return t * t * (3 - 2 * t);
-      };
+      const ease = (a: number, b: number) => smooth(p, a, b);
       const flying = p > 0 && p < 1 && !motion.matches;
       // Reduced motion: no movement, the avatar just appears once the
       // portrait has scrolled past.
@@ -426,13 +493,7 @@ const ABBR: Record<string, string> = {
       if (!flying) return;
       // From where the figure sits now to the avatar, shrinking to the
       // avatar's width, eased so it starts and ends gently.
-      const t = ease(0, 1);
-      const k = 1 + (to.w / circle.w - 1) * t;
-      const x0 = fig.left + circle.cx;
-      const y0 = fig.top - scrollY + circle.cy;
-      const x = x0 + (to.cx - x0) * t;
-      const y = y0 + (to.cy - y0) * t;
-      ghost.style.transform = `translate(${x - circle.cx * k}px, ${y - circle.cy * k}px) scale(${k})`;
+      ghost.style.transform = place(p);
       ghost.style.opacity = String(1 - ease(0.55, 0.85));
       // The caption leaves first, before it can pass over the text below.
       if (ghostCaption) {
@@ -443,7 +504,7 @@ const ABBR: Record<string, string> = {
     addEventListener(
       "scroll",
       () => {
-        if (!frame) frame = requestAnimationFrame(draw);
+        if (!frame && !useCss()) frame = requestAnimationFrame(draw);
       },
       { passive: true }
     );
