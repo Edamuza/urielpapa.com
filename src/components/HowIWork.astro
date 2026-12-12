@@ -268,6 +268,26 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
                     <svg viewBox="0 0 16 16" class="hiw-cursor__arrow">
                       <path d="M1.5 1.2 14 6.3 8.4 8.1 6.3 14.2Z" />
                     </svg>
+                    {/* Figma-style tools, centred on the cursor's point: a
+                        crosshair to drag out a box, an I-beam to type, a
+                        closed hand to carry the card. */}
+                    <svg viewBox="0 0 16 16" class="hiw-tool hiw-tool--draw">
+                      <path d="M8 1v14M1 8h14" class="hiw-tool__halo" />
+                      <path d="M8 1v14M1 8h14" />
+                    </svg>
+                    <svg viewBox="0 0 16 16" class="hiw-tool hiw-tool--type">
+                      <path
+                        d="M5 1.5h6M5 14.5h6M8 1.5v13"
+                        class="hiw-tool__halo"
+                      />
+                      <path d="M5 1.5h6M5 14.5h6M8 1.5v13" />
+                    </svg>
+                    <svg viewBox="0 0 16 16" class="hiw-tool hiw-tool--grab">
+                      <path
+                        class="hiw-tool__fill"
+                        d="M4 7.2V5.6a1.4 1.4 0 0 1 2.8 0v1.2-2a1.4 1.4 0 0 1 2.8 0v2-1.2a1.4 1.4 0 0 1 2.8 0V10a4.8 4.8 0 0 1-4.8 4.8h-.4A4.6 4.6 0 0 1 2.6 10.2V8.6A1.4 1.4 0 0 1 4 7.2Z"
+                      />
+                    </svg>
                     <span class="hiw-cursor__name">
                       {id === "uriel" && (
                         <Avatar size={16} class="hiw-avatar" />
@@ -345,6 +365,26 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     });
     const explain = root.querySelector<HTMLElement>("[data-hiw-explain]")!;
 
+    // Each line's words as their own spans, so a line can be typed out word
+    // by word (--i is the word's place). Used again when the example changes.
+    const setWords = (el: HTMLElement, text: string) => {
+      el.replaceChildren(
+        ...text
+          .trim()
+          .split(/\s+/)
+          .flatMap((word, i) => {
+            const span = document.createElement("span");
+            span.className = "hiw-w";
+            span.style.setProperty("--i", String(i));
+            span.textContent = word;
+            return i ? [document.createTextNode(" "), span] : [span];
+          })
+      );
+    };
+    root
+      .querySelectorAll<HTMLElement>("#hiw-card [data-hiw-text]")
+      .forEach(el => setWords(el, el.textContent ?? ""));
+
     const playBtn = root.querySelector<HTMLButtonElement>("[data-hiw-play]")!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -378,10 +418,26 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         const on = next.pos > i + 0.001;
         if (el.hasAttribute("data-on") !== on) setFlag(el, "data-on", on);
       });
-      const same = shown?.stage === next.stage && shown.beat === next.beat;
+      // While the card travels to the next column, a cursor carries it; on
+      // phones, where the card stays in place, it slides out and the next
+      // stage slides in (--travel, 0 to 1).
+      const travel = next.pos % 1;
+      card.style.setProperty("--travel", String(travel));
+      const moving = travel > 0;
+      const wasMoving = (shown?.pos ?? 0) % 1 > 0;
+      const landed = shown !== null && shown.stage !== next.stage && !moving;
+      const same =
+        shown?.stage === next.stage &&
+        shown.beat === next.beat &&
+        moving === wasMoving;
       shown = next;
       if (same && !force) return;
       const { stage, beat } = next;
+      if (landed && building()) {
+        card.removeAttribute("data-enter");
+        void card.offsetWidth; // restart the slide-in
+        card.setAttribute("data-enter", "");
+      }
       root.dataset.stage = String(stage);
       if (root.dataset.hover === String(stage)) delete root.dataset.hover;
       tabs.forEach((tab, i) => {
@@ -393,14 +449,18 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         list.forEach((el, i) => setFlag(el, "data-active", i === stage));
       }
       card.setAttribute("aria-labelledby", `hiw-tab-${stage}`);
+      // Lines that appear on this beat are built, not faded in: their box
+      // is drawn, then their words are typed (only while it plays).
+      const fresh: HTMLElement[] = [];
       items.forEach((list, i) => {
         for (const item of list) {
           const mark = item.dataset.mark;
-          setFlag(
-            item,
-            "data-on",
-            i === stage && Number(item.dataset.at) <= beat
-          );
+          const on = i === stage && Number(item.dataset.at) <= beat;
+          if (on && !item.hasAttribute("data-on") && building()) {
+            fresh.push(item);
+          }
+          if (!on) item.removeAttribute("data-build");
+          setFlag(item, "data-on", on);
           setFlag(
             item,
             "data-marked",
@@ -408,15 +468,60 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
           );
         }
       });
-      placeCursors(stage, beat);
+      const timing = build(stage, beat, fresh);
+      placeCursors(stage, beat, moving, timing);
     }
 
-    // Each cursor glides to the line its owner is working on, or off the
-    // card to its own corner when they have nothing to do.
-    function placeCursors(stage: number, beat: number) {
-      const working = new Map(
-        cursorsAt(stage, beat).map(c => [c.actor, c.item])
+    // How fast a fresh line builds: its box is drawn in DRAW ms, then its
+    // words are typed in what's left of the beat (real ms, after SPEED).
+    const DRAW = 180;
+    type Build = { item: HTMLElement; step: number; words: HTMLElement[] };
+    function build(stage: number, beat: number, fresh: HTMLElement[]) {
+      const beatMs = (STAGES[stage].beats[beat] ?? 1000) / SPEED;
+      return fresh.map(item => {
+        const words = [...item.querySelectorAll<HTMLElement>(".hiw-w")];
+        const room = beatMs * 0.8 - 120 - DRAW;
+        const step = Math.min(
+          Math.max(room / Math.max(words.length, 1), 16),
+          55
+        );
+        item.style.setProperty("--draw", `${DRAW}ms`);
+        item.style.setProperty("--step", `${Math.round(step)}ms`);
+        item.removeAttribute("data-build");
+        void item.offsetWidth; // restart the build if it ran before
+        item.setAttribute("data-build", "");
+        return { item, step, words };
+      });
+    }
+    const building = () => playing();
+
+    // Each cursor goes to the line its owner is working on, or off the card
+    // to its own corner when they have nothing to do. On a line that is
+    // being built, one cursor draws its box (corner to corner) and the
+    // writer types it, moving word by word; a helping agent draws the box
+    // while the writer types. While the card travels, one agent carries it.
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const MOVERS = ["uriel", "agent1", "agent2", "agent3", "agent4"];
+    // Who carries the card out of a stage: the agents take turns, skipping
+    // anyone still busy on that stage's last beat.
+    const moverFor = (stage: number) => {
+      const busy = new Set(
+        cursorsAt(stage, STAGES[stage].beats.length - 1).map(c => c.actor)
       );
+      for (let k = 1; k <= MOVERS.length; k++) {
+        const who = MOVERS[(stage + k) % MOVERS.length];
+        if (!busy.has(who as never)) return who;
+      }
+      return MOVERS[1];
+    };
+    function placeCursors(
+      stage: number,
+      beat: number,
+      moving: boolean,
+      builds: Build[]
+    ) {
+      timers.forEach(clearTimeout);
+      timers = [];
       const w = card.offsetWidth;
       const h = card.offsetHeight;
       const away: Record<string, [number, number]> = {
@@ -435,25 +540,149 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         agent3: [0.3, 0.05],
         agent4: [0.78, 0.95],
       };
+      const box = card.getBoundingClientRect();
+      const local = (r: DOMRect, ax: number, ay: number): [number, number] => [
+        r.left - box.left + r.width * ax,
+        r.top - box.top + r.height * ay,
+      ];
+      const move = (
+        cursor: HTMLElement,
+        [x, y]: [number, number],
+        ms?: number
+      ) => {
+        cursor.style.transition =
+          ms === undefined
+            ? ""
+            : `transform ${ms}ms linear, opacity 200ms ease-out`;
+        cursor.style.transform = `translate(${x}px, ${y}px)`;
+      };
+      const later = (ms: number, fn: () => void) =>
+        timers.push(setTimeout(fn, ms));
+      // Which tool the cursor shows: none (the arrow), "draw", "type" or
+      // "grab".
+      const tool = (cursor: HTMLElement, name?: "draw" | "type" | "grab") =>
+        name
+          ? cursor.setAttribute("data-tool", name)
+          : cursor.removeAttribute("data-tool");
+
+      const working = new Map(
+        moving ? [] : cursorsAt(stage, beat).map(c => [c.actor, c.item])
+      );
+      // The agent carrying the card holds it by its title.
+      const mover = moving ? moverFor(stage) : null;
+      // Who builds which fresh line: the drawer draws, the writer types.
+      const plan = new Map<string, { role: "draw" | "type"; b: Build }>();
+      for (const b of builds) {
+        const n = items[stage].indexOf(b.item);
+        const line = STAGES[stage].items[n];
+        if (!line) continue;
+        // Lines nobody on the team writes (the client's words, the context
+        // the card brings) are put on the board by whoever carried the card
+        // in: me on the first stage.
+        const by = line.by ?? (stage === 0 ? "uriel" : moverFor(stage - 1));
+        if (plan.has(by)) continue;
+        const drawer = line.crew?.[0] ?? by;
+        plan.set(drawer, { role: "draw", b });
+        if (drawer !== by) plan.set(by, { role: "type", b });
+        else plan.set(`${by}:type`, { role: "type", b });
+      }
+
+      // Near the end of a stage's last beat, the agent who will carry the
+      // card reaches for it, so the hand is already on it when it moves.
+      const last = STAGES[stage].beats.length - 1;
+      const next = moverFor(stage);
+      if (!moving && beat === last && stage < STAGES.length - 1) {
+        const ms = ((STAGES[stage].beats[beat] ?? 1000) / SPEED) * 0.7;
+        const hand = cursors.find(c => c.dataset.hiwCursor === next);
+        const title = card.querySelector(".hiw-card__title");
+        if (hand && title && playing()) {
+          later(ms, () => {
+            setFlag(hand, "data-on", true);
+            tool(hand, "grab");
+            move(hand, local(title.getBoundingClientRect(), 0.5, 0.6), 200);
+          });
+        }
+      }
+
       for (const cursor of cursors) {
         const who = cursor.dataset.hiwCursor!;
         const item = working.get(who as never);
+        const job = plan.get(who);
+        const on =
+          !motion.matches && (who === mover || item !== undefined || !!job);
         // With reduced motion the cursors are left out: they only make
         // sense moving.
-        setFlag(cursor, "data-on", item !== undefined && !motion.matches);
-        const [x, y] =
-          item === undefined
-            ? away[who]
-            : (() => {
-                const line = items[stage][item];
-                const [across, down] = lean[who];
-                return [
-                  line.offsetLeft + line.offsetWidth * across,
-                  line.offsetTop + line.offsetHeight * down,
-                ];
-              })();
-        cursor.style.transform = `translate(${x}px, ${y}px)`;
+        setFlag(cursor, "data-on", on);
+        if (who === mover) {
+          // A closed hand holds the card by its title while it travels.
+          tool(cursor, "grab");
+          const title = card.querySelector(".hiw-card__title");
+          move(
+            cursor,
+            title ? local(title.getBoundingClientRect(), 0.5, 0.6) : [w / 2, 24]
+          );
+          continue;
+        }
+        if (job) {
+          const r = job.b.item.getBoundingClientRect();
+          const typeToo = plan.get(`${who}:type`);
+          if (job.role === "draw") {
+            // Crosshair: drag from the box's top-left to its bottom-right
+            // as it opens; then type it (I-beam) or step aside (arrow).
+            tool(cursor, "draw");
+            move(cursor, local(r, 0, 0), 120);
+            later(120, () => move(cursor, local(r, 1, 1), DRAW));
+            if (typeToo) {
+              later(120 + DRAW, () => tool(cursor, "type"));
+              typeWords(cursor, typeToo.b, local, move, later, 120 + DRAW, () =>
+                tool(cursor)
+              );
+            } else {
+              later(120 + DRAW + 60, () => {
+                tool(cursor);
+                move(cursor, local(r, ...lean[who]), 220);
+              });
+            }
+          } else {
+            // The writer waits at the line's start with the I-beam while
+            // the box is drawn, then types it.
+            tool(cursor, "type");
+            move(cursor, local(r, 0.02, 0.5), 160);
+            typeWords(cursor, job.b, local, move, later, 120 + DRAW, () =>
+              tool(cursor)
+            );
+          }
+          continue;
+        }
+        tool(cursor);
+        if (item === undefined) {
+          move(cursor, away[who]);
+          continue;
+        }
+        const line = items[stage][item];
+        move(cursor, local(line.getBoundingClientRect(), ...lean[who]));
       }
+    }
+
+    // Moves a cursor along a line's words as they are typed: word i shows
+    // at start + i * step (the same timing as the CSS).
+    function typeWords(
+      cursor: HTMLElement,
+      b: Build,
+      local: (r: DOMRect, ax: number, ay: number) => [number, number],
+      move: (c: HTMLElement, p: [number, number], ms?: number) => void,
+      later: (ms: number, fn: () => void) => void,
+      start: number,
+      done: () => void
+    ) {
+      // The I-beam sits just after each word as it appears.
+      const spots = b.words.map(word =>
+        local(word.getBoundingClientRect(), 1, 0.5)
+      );
+      spots.forEach((spot, i) =>
+        later(start + i * b.step, () => move(cursor, spot, b.step))
+      );
+      later(start + spots.length * b.step + 200, done);
     }
 
     // One frame of the clock. The frame time is capped, so coming back to
@@ -551,7 +780,9 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         .forEach(el => (el.textContent = ex.feature));
       root.querySelectorAll<HTMLElement>("[data-hiw-text]").forEach(el => {
         const [s, i] = el.dataset.hiwText!.split(".").map(Number);
-        el.textContent = ex.lines[s]?.[i] ?? el.textContent;
+        const text = ex.lines[s]?.[i] ?? el.textContent ?? "";
+        if (card.contains(el)) setWords(el, text);
+        else el.textContent = text;
       });
       const ask = root.querySelector<HTMLElement>(
         '[data-hiw-copy="0"] .hiw-desc'
@@ -990,6 +1221,56 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
   .hiw[data-mode="play"] .hiw-item[data-on] {
     transition-delay: 120ms;
   }
+  /* A line being built: it shows at once, its box is drawn open from the
+     top-left corner (a cursor drags it), then its words are typed one by
+     one (--draw and --step are set by the script). The clip only runs
+     during the draw, so shadows and focus rings aren't cut afterwards. */
+  .hiw-item[data-on][data-build] {
+    transition: none;
+    /* 120ms in: the time the drawing cursor takes to reach the corner. */
+    animation: hiw-draw var(--draw, 180ms) cubic-bezier(0.4, 0, 0.2, 1) 120ms
+      backwards;
+  }
+  /* The word spans are made by the script, so they need :global(). */
+  .hiw-item[data-build] :global(.hiw-w) {
+    animation: hiw-type 1ms linear backwards;
+    animation-delay: calc(
+      var(--draw, 180ms) + 120ms + var(--i) * var(--step, 40ms)
+    );
+  }
+  /* While a box is drawn it carries a Figma-style selection frame, which
+     fades once the box is done. */
+  .hiw-item[data-on][data-build] {
+    outline: 1.5px solid transparent;
+    outline-offset: -1.5px;
+  }
+  .hiw-item[data-on][data-build]:not(:focus-visible) {
+    animation:
+      hiw-draw var(--draw, 180ms) cubic-bezier(0.4, 0, 0.2, 1) 120ms backwards,
+      hiw-frame calc(var(--draw, 180ms) + 420ms) linear 120ms backwards;
+  }
+  @keyframes hiw-frame {
+    from,
+    60% {
+      outline-color: var(--hiw-brand);
+    }
+    to {
+      outline-color: transparent;
+    }
+  }
+  @keyframes hiw-draw {
+    from {
+      clip-path: inset(0 100% 100% 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes hiw-type {
+    from {
+      opacity: 0;
+    }
+  }
   .hiw-label {
     display: block;
     font-size: 0.75rem;
@@ -1253,6 +1534,39 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     position: relative;
     display: block;
   }
+  /* Tools replace the arrow: crosshair (drawing a box), I-beam (typing),
+     closed hand (carrying the card). Centred on the cursor's point, like
+     the real ones. */
+  .hiw-tool {
+    position: absolute;
+    top: -0.625rem;
+    left: -0.625rem;
+    display: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .hiw-tool .hiw-tool__halo {
+    stroke: var(--background);
+    stroke-width: 4;
+  }
+  .hiw-tool .hiw-tool__fill {
+    fill: var(--c);
+    stroke: var(--background);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .hiw-cursor[data-tool] .hiw-cursor__arrow {
+    visibility: hidden;
+  }
+  .hiw-cursor[data-tool="draw"] .hiw-tool--draw,
+  .hiw-cursor[data-tool="type"] .hiw-tool--type,
+  .hiw-cursor[data-tool="grab"] .hiw-tool--grab {
+    display: block;
+  }
   .hiw-cursor__arrow {
     width: 1.25rem;
     height: 1.25rem;
@@ -1303,8 +1617,15 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     .hiw-ghost {
       display: none;
     }
+    /* The card stays in its one column; between stages it slides out to
+       the left (--travel, carried by a cursor) and the next stage slides
+       in from the right. */
     .hiw-card {
-      transform: none;
+      transform: translateX(calc(var(--travel, 0) * -45%));
+      opacity: calc(1 - var(--travel, 0) * 0.9);
+    }
+    .hiw-card[data-enter] {
+      animation: hiw-enter 260ms var(--ease-out);
     }
     .hiw-panel {
       font-size: 0.9375rem;
@@ -1342,5 +1663,11 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
   .hiw-play:focus-visible {
     outline: 2px solid var(--hiw-brand);
     outline-offset: 2px;
+  }
+  @keyframes hiw-enter {
+    from {
+      opacity: 0;
+      transform: translateX(35%);
+    }
   }
 </style>
