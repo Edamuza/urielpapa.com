@@ -1,8 +1,8 @@
 ---
 // "How I work": one card, "Answer from our own documents", travels across
 // the board (Grill, Spec, Design, Test, Review) while the explanation above
-// it changes, and cursors for me and two AI agents move over the card, each
-// writing or checking their own lines.
+// it changes, and cursors for me and four AI agents move over the card,
+// several at once, each writing or checking their own lines.
 //
 // It plays by itself on a timer once the section is on screen, stage after
 // stage, and loops; it pauses off screen and with the Pause button. Picking
@@ -356,8 +356,12 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     let last = 0;
     let onScreen = false;
     let paused = false;
-    // After the last stage the board rests on it this long, then starts over.
-    const REST = 4000;
+    // The timeline plays at twice its written speed (Uriel, 12 Dec 2026:
+    // "make it fast 2x"), so a whole run takes about 17 seconds.
+    const SPEED = 2;
+    // After the last stage the board rests on it this long (timeline ms, so
+    // 3 seconds at SPEED 2), then starts over.
+    const REST = 6000;
 
     // Draws a position. Everything on screen comes from this one value, so
     // the copy, column, finished copies, card and cursors can never disagree.
@@ -419,11 +423,17 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         uriel: [w + 24, -28],
         agent1: [-56, h + 24],
         agent2: [w + 24, h * 0.6],
+        agent3: [-56, h * 0.3],
+        agent4: [w + 24, h + 24],
       };
-      const lean: Record<string, number> = {
-        uriel: 0.45,
-        agent1: 0.12,
-        agent2: 0.7,
+      // Where on its line each cursor rests (across, down), so two agents
+      // on one line don't cover each other.
+      const lean: Record<string, [number, number]> = {
+        uriel: [0.3, 0.55],
+        agent1: [0.05, 0.55],
+        agent2: [0.5, 0.55],
+        agent3: [0.3, 0.05],
+        agent4: [0.78, 0.95],
       };
       for (const cursor of cursors) {
         const who = cursor.dataset.hiwCursor!;
@@ -436,9 +446,10 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
             ? away[who]
             : (() => {
                 const line = items[stage][item];
+                const [across, down] = lean[who];
                 return [
-                  line.offsetLeft + line.offsetWidth * lean[who],
-                  line.offsetTop + line.offsetHeight * 0.55,
+                  line.offsetLeft + line.offsetWidth * across,
+                  line.offsetTop + line.offsetHeight * down,
                 ];
               })();
         cursor.style.transform = `translate(${x}px, ${y}px)`;
@@ -451,7 +462,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       frame = 0;
       const dt = Math.min(now - (last || now), 64);
       last = now;
-      elapsed += dt;
+      elapsed += dt * SPEED;
       if (elapsed >= DURATION + REST) {
         // Start over: the card glides back to the first column.
         glide();
@@ -977,7 +988,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       transform var(--fade);
   }
   .hiw[data-mode="play"] .hiw-item[data-on] {
-    transition-delay: 250ms;
+    transition-delay: 120ms;
   }
   .hiw-label {
     display: block;
@@ -1212,8 +1223,8 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     pointer-events: none;
     opacity: 0;
     transition:
-      transform 600ms cubic-bezier(0.3, 0.7, 0.2, 1),
-      opacity 300ms ease-out;
+      transform 320ms cubic-bezier(0.3, 0.7, 0.2, 1),
+      opacity 200ms ease-out;
   }
   .hiw-cursor[data-on] {
     opacity: 1;
@@ -1226,6 +1237,17 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
   }
   .hiw-cursor[data-actor="agent2"] {
     --c: var(--hiw-agent2);
+  }
+  /* Agents 3 and 4: darker and lighter shades of the same pine, so the
+     board keeps one accent colour; the name tags tell them apart. */
+  .hiw-cursor[data-actor="agent3"] {
+    --c: color-mix(in srgb, var(--hiw-brand) 60%, black);
+  }
+  .hiw-cursor[data-actor="agent4"] {
+    --c: color-mix(in srgb, var(--hiw-brand) 55%, var(--muted-foreground));
+  }
+  :global([data-theme="dark"]) .hiw-cursor[data-actor="agent3"] {
+    --c: color-mix(in srgb, var(--hiw-brand) 55%, white);
   }
   .hiw-cursor__body {
     position: relative;

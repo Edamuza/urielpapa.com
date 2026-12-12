@@ -15,16 +15,21 @@ export const ACTORS = {
   uriel: "Uriel",
   agent1: "Agent 1",
   agent2: "Agent 2",
+  agent3: "Agent 3",
+  agent4: "Agent 4",
 };
 
 /**
  * One line on the card. It shows from beat `at` of its stage onward, written
  * by `by` (no one for lines that arrive with the card or come from the
- * client). `mark` highlights the line from that beat on, done by `markBy`.
+ * client). `crew` are more agents working on the same line at the same
+ * time (a second pair of hands: checking, drafting alongside), so several
+ * cursors build each stage together. `mark` highlights the line from that
+ * beat on, done by `markBy`.
  * @typedef {{ kind: "request" | "question" | "answer" | "problem" | "spec"
  *   | "ticket" | "test" | "fail" | "code" | "pass" | "note" | "check"
  *   | "signoff" | "context" | "design", label?: string, text: string, at: number,
- *   by?: keyof typeof ACTORS, mark?: number,
+ *   by?: keyof typeof ACTORS, crew?: (keyof typeof ACTORS)[], mark?: number,
  *   markBy?: keyof typeof ACTORS }} CardItem
  */
 
@@ -99,6 +104,7 @@ export const STAGES = [
         text: "Answer from the policy documents and show the source.",
         at: 1,
         by: "agent1",
+        crew: ["agent3"],
       },
       {
         kind: "spec",
@@ -106,6 +112,7 @@ export const STAGES = [
         text: "No source found, no answer.",
         at: 2,
         by: "agent2",
+        crew: ["agent4"],
       },
       {
         kind: "spec",
@@ -137,6 +144,7 @@ export const STAGES = [
         text: "The AI only answers from our own policy pages.",
         at: 1,
         by: "agent1",
+        crew: ["agent4"],
       },
       {
         kind: "design",
@@ -144,6 +152,7 @@ export const STAGES = [
         text: "Embed page chunks; under a 0.75 match score, it refuses.",
         at: 2,
         by: "agent2",
+        crew: ["agent3"],
       },
       {
         kind: "design",
@@ -176,6 +185,7 @@ export const STAGES = [
         text: "it made up a refund rule",
         at: 1,
         by: "agent2",
+        crew: ["agent3"],
       },
       {
         kind: "code",
@@ -183,6 +193,7 @@ export const STAGES = [
         text: "Refuse when nothing relevant is found",
         at: 2,
         by: "agent1",
+        crew: ["agent4"],
       },
       {
         kind: "pass",
@@ -190,6 +201,7 @@ export const STAGES = [
         text: "said it doesn't know",
         at: 3,
         by: "agent2",
+        crew: ["agent3"],
       },
     ],
     beats: [1300, 1500, 1500, 2000],
@@ -450,6 +462,7 @@ export function startOf(stage) {
 export function cursorsAt(stage, beat) {
   const work = STAGES[stage].items.flatMap((it, item) => [
     ...(it.by ? [{ actor: it.by, item, at: it.at }] : []),
+    ...(it.crew ?? []).map(actor => ({ actor, item, at: it.at })),
     ...(it.markBy && it.mark !== undefined
       ? [{ actor: it.markBy, item, at: it.mark }]
       : []),

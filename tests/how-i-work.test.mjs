@@ -115,13 +115,14 @@ test("several agents work at once, and every cursor points at a visible line", (
       assert.equal(new Set(cursors.map(c => c.actor)).size, cursors.length);
     });
   });
-  assert.ok(most >= 2, "at least one beat has two cursors moving");
-  // Testing: one agent writes the code while the other runs the test.
+  assert.ok(most >= 4, "a whole crew of cursors builds at once");
+  // Testing: one agent writes the code while another reruns the test, each
+  // with a second agent alongside.
   assert.deepEqual(
     cursorsAt(3, 2)
       .map(c => c.actor)
       .sort(),
-    ["agent1", "agent2"]
+    ["agent1", "agent2", "agent3", "agent4"]
   );
 });
 
