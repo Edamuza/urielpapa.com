@@ -1,18 +1,19 @@
 ---
-// "How I work": one card, "Answer from our own documents", travels across a four-column board
-// (Grill, Spec, Design, Test, Review) while the explanation above it
-// changes. Scrolling drives it: the section pins while the visitor scrolls
-// through it, the card and the column highlight glide from stage to stage,
-// and cursors for me and two AI agents move over the card, each writing or
-// checking their own lines. Scrolling back up plays it backwards.
+// "How I work": one card, "Answer from our own documents", travels across
+// the board (Grill, Spec, Design, Test, Review) while the explanation above
+// it changes, and cursors for me and two AI agents move over the card, each
+// writing or checking their own lines.
 //
+// It plays by itself on a timer once the section is on screen, stage after
+// stage, and loops; it pauses off screen and with the Pause button. Picking
+// a stage (tab or column) plays that stage from its start. Nothing is tied
+// to the scroll position: the section scrolls like any other, so phones
+// never have a pinned board to jitter (Uriel, 12 Dec 2026). With reduced
+// motion it doesn't play; the first stage shows complete and picking a stage
+// shows it complete. The server renders that same state, so it reads fine
+// without JavaScript.
 // The stages, who does what, and the timeline live in src/lib/how-i-work.mjs;
 // the script below only draws the position it returns.
-//
-// Picking a stage scrolls to the point where it is complete. Without pinning
-// (reduced motion, or a screen too short for the whole board) the section is
-// a normal block and picking a stage is the only way it changes. The server
-// renders the first stage complete, so it reads fine without JavaScript.
 import Avatar from "@/components/Avatar.astro";
 import {
   ACTORS,
@@ -108,6 +109,16 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
             ))
           }
         </div>
+
+        <button
+          type="button"
+          class="hiw-play"
+          data-hiw-play
+          hidden
+          title="Pause the How I Build animation"
+        >
+          Pause
+        </button>
 
         <div class="hiw-lanes">
           {
@@ -283,6 +294,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     completeAt,
     cursorsAt,
     positionAt,
+    startOf,
   } from "@/lib/how-i-work.mjs";
 
   type Position = ReturnType<typeof positionAt>;
@@ -301,8 +313,6 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     ]);
     const cursors = all("[data-hiw-cursor]");
     const laneEls = all("[data-hiw-lane]");
-    const pin = root.querySelector<HTMLElement>(".hiw-pin")!;
-    const board = root.querySelector<HTMLElement>(".hiw-frame")!;
     const card = root.querySelector<HTMLElement>("#hiw-card")!;
     const pill = root.querySelector<HTMLElement>(".hiw-pill");
     // A finished copy of the card for every stage but the last: that
@@ -335,26 +345,30 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     });
     const explain = root.querySelector<HTMLElement>("[data-hiw-explain]")!;
 
+    const playBtn = root.querySelector<HTMLButtonElement>("[data-hiw-play]")!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    let pinned = false;
-    // Where the animation is (ms into the timeline), and where the scroll
-    // says it should be. Each frame, `elapsed` eases toward `target`, so a
-    // mouse wheel's jumps still look smooth.
+
+    // The clock: ms into the timeline. It runs in real time while the board
+    // is on screen and not paused; scrolling never moves it.
     let elapsed = completeAt(0);
-    let target = elapsed;
     let shown: Position | null = null;
     let frame = 0;
     let last = 0;
+    let onScreen = false;
+    let paused = false;
+    // After the last stage the board rests on it this long, then starts over.
+    const REST = 4000;
 
     // Draws a position. Everything on screen comes from this one value, so
     // the copy, column, finished copies, card and cursors can never disagree.
     // --pos is set on the card and the column tint only (the two things it
-    // moves): set on the root it restyled the whole board on every scroll
-    // frame. The CSS still decides the transform, so phones, where the card
-    // stays put (transform: none), are unaffected.
+    // moves); the CSS decides the transform, so on phones, where the card
+    // stays put (transform: none), it changes nothing.
     function render(next: Position, force = false) {
-      card.style.setProperty("--pos", String(next.pos));
-      pill?.style.setProperty("--pos", String(next.pos));
+      if (next.pos !== shown?.pos) {
+        card.style.setProperty("--pos", String(next.pos));
+        pill?.style.setProperty("--pos", String(next.pos));
+      }
       // A stage's copy shows as soon as the card starts to leave it.
       copies.forEach((el, i) => {
         const on = next.pos > i + 0.001;
@@ -431,69 +445,61 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       }
     }
 
-    // How far through the pinned section the visitor has scrolled, 0 to 1.
-    // The section's page top and height are measured outside the scroll
-    // path (pin check, ResizeObserver), so a scroll event only reads scrollY.
-    let topY = 0;
-    let tall = 0;
-    const place = () => {
-      topY = root.getBoundingClientRect().top + scrollY;
-      tall = root.offsetHeight;
-    };
-    const progress = () => {
-      const run = tall - innerHeight;
-      return run > 0 ? Math.min(Math.max((scrollY - topY) / run, 0), 1) : 0;
-    };
-    // A finger already scrolls smoothly, so touch follows it 1:1; only a
-    // mouse wheel's jumps are eased.
-    let ease = false;
-    addEventListener("wheel", () => (ease = true), { passive: true });
-    addEventListener("touchstart", () => (ease = false), { passive: true });
-
-    // Eases the animation toward the scroll position, frame by frame.
+    // One frame of the clock. The frame time is capped, so coming back to
+    // the tab (or a slow frame) never skips a stage.
     function tick(now: number) {
       frame = 0;
       const dt = Math.min(now - (last || now), 64);
       last = now;
-      const gap = target - elapsed;
-      elapsed =
-        !ease || Math.abs(gap) < 4
-          ? target
-          : elapsed + gap * (1 - Math.exp(-dt / 110));
+      elapsed += dt;
+      if (elapsed >= DURATION + REST) {
+        // Start over: the card glides back to the first column.
+        glide();
+        elapsed = 0;
+      }
       render(positionAt(elapsed));
-      if (elapsed !== target) frame = requestAnimationFrame(tick);
+      if (playing()) frame = requestAnimationFrame(tick);
     }
-    function follow() {
-      if (!pinned) return;
-      target = progress() * DURATION;
-      if (!frame) {
+    const playing = () => onScreen && !paused && !motion.matches;
+    function run() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (playing()) {
         last = 0;
         frame = requestAnimationFrame(tick);
       }
+      const moving = !paused && !motion.matches;
+      playBtn.textContent = moving ? "Pause" : "Play";
+      playBtn.title = moving
+        ? "Pause the How I Build animation"
+        : "Play the How I Build animation";
+      root.dataset.mode = motion.matches ? "still" : "play";
+      // Nothing plays with reduced motion, so there is nothing to pause.
+      playBtn.hidden = motion.matches;
+      // While it plays, the copy changes on its own: too chatty to
+      // announce. Paused or still, it changes only when they pick a stage.
+      explain.setAttribute("aria-live", moving ? "off" : "polite");
     }
 
-    // A pick shows that stage complete, and the card glides there. Pinned,
-    // it also scrolls to that point, so the scroll and the board stay in
-    // step. Picked with a mouse or finger, the cursors start from that point
-    // and fly to their lines, so the agents answer the visitor's click.
+    // A short glide for jumps (a pick, or starting over), so the card
+    // doesn't teleport across the board.
     let jumpTimer: ReturnType<typeof setTimeout> | undefined;
-    function pick(stage: number, from?: { x: number; y: number }) {
+    function glide() {
       clearTimeout(jumpTimer);
       root.dataset.jump = "";
       jumpTimer = setTimeout(() => delete root.dataset.jump, 400);
+    }
+
+    // A pick plays that stage from its start (the card leaving the previous
+    // column), or shows it complete when nothing plays. Picked with a mouse
+    // or finger, the cursors start from that point and fly to their lines,
+    // so the agents answer the visitor's click.
+    function pick(stage: number, from?: { x: number; y: number }) {
+      glide();
       if (from && !motion.matches) launchCursorsFrom(from);
-      elapsed = target = completeAt(stage);
-      cancelAnimationFrame(frame);
-      frame = 0;
-      if (pinned) {
-        const box = root.getBoundingClientRect();
-        const run = box.height - innerHeight;
-        scrollTo({
-          top: scrollY + box.top + (elapsed / DURATION) * run,
-          behavior: "instant",
-        });
-      }
+      elapsed = motion.matches || paused ? completeAt(stage) : startOf(stage);
       render(positionAt(elapsed), true);
+      run();
     }
 
     // Puts every cursor at a screen point, with no transition. The cursors
@@ -521,8 +527,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     }
 
     // Another problem on the same board: only the words change, in the live
-    // card and the finished copies alike. Heights may change with the
-    // words, so the pin check and the cursors run again.
+    // card and the finished copies alike. It always starts over at Grill.
     const exampleButtons = all("[data-hiw-example]");
     function showExample(n: number) {
       const ex = EXAMPLES[n];
@@ -541,73 +546,11 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         '[data-hiw-copy="0"] .hiw-desc'
       );
       if (ask) ask.textContent = askLine(ex);
-      decidePin();
-      restart();
-    }
-
-    // A new problem always starts over at Grill. Pinned, that means the
-    // top of the section's scroll, where the first line appears; unpinned,
-    // the Grill card shown complete.
-    function restart() {
-      cancelAnimationFrame(frame);
-      frame = 0;
-      if (pinned) {
-        scrollTo({
-          top: scrollY + root.getBoundingClientRect().top,
-          behavior: "instant",
-        });
-        elapsed = target = 0;
-      } else {
-        elapsed = target = completeAt(0);
-      }
-      render(positionAt(elapsed), true);
+      pick(0);
     }
     exampleButtons.forEach((b, n) =>
       b.addEventListener("click", () => showExample(n))
     );
-
-    // Pin only when motion is welcome and the whole board fits on screen.
-    // Unpinned, the stage on screen stays and shows complete.
-    function decidePin() {
-      const stage = shown?.stage ?? 0;
-      // Where the header ends once it has settled: its entrance animation may
-      // still be moving it down a little, so that offset is taken back out.
-      const header = document.querySelector<HTMLElement>("#site-header");
-      const settled = header
-        ? header.getBoundingClientRect().bottom -
-          new DOMMatrix(getComputedStyle(header).transform).m42
-        : 0;
-      const top = Math.max(settled, 0);
-      root.style.setProperty("--hiw-top", `${Math.round(top)}px`);
-      // Try it pinned, then keep it only if the board fits under the header.
-      // (Measured on the frame: cursors waiting off the card would make the
-      // pinned box look taller than it is.)
-      root.setAttribute("data-pin", "");
-      const style = getComputedStyle(pin);
-      const room =
-        pin.clientHeight -
-        parseFloat(style.paddingTop) -
-        parseFloat(style.paddingBottom);
-      pinned = !motion.matches && board.offsetHeight <= room;
-      setFlag(root, "data-pin", pinned);
-      // The board sits at the top of the pinned screen, so all the spare
-      // room is empty under it: pull the next content up into it, so the
-      // section doesn't end in a blank band. (Centring it left a blank band
-      // above the heading on tall screens like an iPad Pro, Uriel 11 Dec.)
-      root.style.setProperty(
-        "--hiw-slack",
-        pinned
-          ? `${Math.max(Math.floor(room - board.offsetHeight), 0)}px`
-          : "0px"
-      );
-      root.dataset.mode = pinned ? "scroll" : "still";
-      // Pinned, the copy changes as the visitor scrolls: too chatty to
-      // announce. Unpinned, it changes only when they pick a stage.
-      explain.setAttribute("aria-live", pinned ? "off" : "polite");
-      place();
-      elapsed = target = pinned ? progress() * DURATION : completeAt(stage);
-      render(positionAt(elapsed), true);
-    }
 
     const point = (e: MouseEvent) =>
       e.detail > 0 ? { x: e.clientX, y: e.clientY } : undefined;
@@ -642,25 +585,44 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       tabs[to].focus({ preventScroll: true });
     });
 
-    addEventListener("scroll", follow, { passive: true });
-    // Phones fire resize while scrolling as the address bar hides and shows.
-    // The pinned screen is sized in svh, which ignores that, so only a width
-    // change re-runs the pin check (it relayouts the page).
-    let resizeFrame = 0;
+    playBtn.addEventListener("click", () => {
+      paused = !paused;
+      run();
+    });
+
+    // Plays only while a good part of the board is on screen. The first
+    // time it comes into view it starts from the beginning, so visitors see
+    // Grill build up rather than land mid-stage.
+    let started = false;
+    new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.isIntersecting;
+        if (onScreen && !started && !motion.matches) {
+          started = true;
+          elapsed = 0;
+          render(positionAt(elapsed), true);
+        }
+        run();
+      },
+      { threshold: 0.35 }
+    ).observe(card);
+
+    motion.addEventListener("change", () => {
+      if (motion.matches) elapsed = completeAt(shown?.stage ?? 0);
+      render(positionAt(elapsed), true);
+      run();
+    });
+    // Cursor targets depend on line positions; redo them when the width
+    // changes (rotation, window resize) or the web fonts come in.
     let width = innerWidth;
     addEventListener("resize", () => {
       if (innerWidth === width) return;
       width = innerWidth;
-      cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(decidePin);
+      render(positionAt(elapsed), true);
     });
-    // Content above the section can still change height (late images, the
-    // carousels); keep the cached position current without the pin check.
-    new ResizeObserver(() => place()).observe(document.body);
-    motion.addEventListener("change", decidePin);
-    decidePin();
-    // Web fonts change the board's height; check again once they are in.
-    document.fonts.ready.then(decidePin);
+    document.fonts.ready.then(() => render(positionAt(elapsed), true));
+    render(positionAt(elapsed), true);
+    run();
   }
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-hiw]")) {
@@ -710,119 +672,6 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     }
   }
 
-  /* Pinned: the section is tall and its contents stay on screen while the
-     visitor scrolls through it. Space at the top clears the sticky header. */
-  .hiw {
-    /* About 76svh of scrolling per stage. */
-    --run: calc(var(--cols, 4) * 76svh);
-  }
-  .hiw[data-pin] {
-    height: calc(100svh + var(--run));
-    padding-block: 0;
-    margin-bottom: calc(-1 * var(--hiw-slack, 0px));
-  }
-  /* The empty space under the pinned board may overlap what follows, so it
-     must not catch clicks. */
-  .hiw[data-pin] .hiw-pin {
-    pointer-events: none;
-  }
-  .hiw[data-pin] .hiw-frame {
-    pointer-events: auto;
-  }
-  .hiw[data-pin] .hiw-pin {
-    position: sticky;
-    top: 0;
-    display: flex;
-    height: 100svh;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding-block: 1rem;
-  }
-  /* The site header stays at the top, so the pinned board starts below it
-     (--hiw-top is measured by the script). */
-  .hiw[data-pin] .hiw-pin {
-    padding-top: calc(var(--hiw-top, 0px) + 0.5rem);
-    padding-bottom: 0.5rem;
-  }
-  /* Pinned on a desktop, everything has to fit on one screen: tighter
-     spacing and a smaller heading on shorter screens. */
-  @media (min-width: 64rem) and (max-height: 62.5rem) {
-    .hiw[data-pin] .hiw-head {
-      margin-bottom: 1rem;
-    }
-
-    .hiw[data-pin] .hiw-heading {
-      font-size: clamp(1.75rem, 3vw, 2.125rem);
-    }
-    .hiw[data-pin] .hiw-card__title,
-    .hiw[data-pin] .hiw-panels {
-      margin-top: 0.5rem;
-    }
-
-    .hiw[data-pin] .hiw-lanes {
-      margin-top: 0.5rem;
-    }
-    .hiw[data-pin] .hiw-card {
-      padding: 0.75rem 0.875rem;
-    }
-    .hiw[data-pin] .hiw-panel {
-      gap: 0.25rem;
-    }
-    .hiw[data-pin] .hiw-lane {
-      min-height: 0;
-    }
-    /* Five columns are narrow: smaller, tighter lines so the tallest stage
-       still fits under the header. */
-    .hiw[data-pin] .hiw-panel {
-      font-size: 0.8125rem;
-      line-height: 1.35;
-    }
-    .hiw[data-pin] .hiw-item--question,
-    .hiw[data-pin] .hiw-item--note,
-    .hiw[data-pin] .hiw-item--answer {
-      padding: 0.375rem;
-      font-size: 0.6875rem;
-      line-height: 1.45;
-    }
-    .hiw[data-pin] .hiw-item--question .hiw-avatar,
-    .hiw[data-pin] .hiw-item--note .hiw-avatar {
-      display: none;
-    }
-    .hiw[data-pin] .hiw-item--problem,
-    .hiw[data-pin] .hiw-item--design,
-    .hiw[data-pin] .hiw-item--ticket {
-      padding: 0.25rem 0.5rem;
-    }
-    .hiw[data-pin] .hiw-examples {
-      margin-top: 0.5rem;
-    }
-    .hiw[data-pin] .hiw-tab {
-      min-height: 2.25rem;
-    }
-    .hiw[data-pin] .hiw-card__title {
-      font-size: 0.9375rem;
-    }
-  }
-  /* Laptop screens (about 720px tall): the last few pixels. */
-  @media (min-width: 64rem) and (max-height: 46rem) {
-    .hiw[data-pin] .hiw-head {
-      gap: 0.25rem;
-      margin-bottom: 0.375rem;
-    }
-    .hiw[data-pin] .hiw-desc {
-      line-height: 1.45;
-    }
-    .hiw[data-pin] .hiw-heading {
-      font-size: 1.625rem;
-    }
-    .hiw[data-pin] .hiw-lanes {
-      margin-top: 0.375rem;
-    }
-    .hiw[data-pin] .hiw-card__title {
-      margin-top: 0;
-    }
-  }
-
   /* Everything above the board is centred (Uriel, 11 Dec 2026): heading,
      problem picker, then the stage's explanation. */
   .hiw-head {
@@ -836,8 +685,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     margin-inline: auto;
   }
   /* Desktop: heading and picker share one centred row, and the stage's
-     explanation runs on one wide line, so the pinned board still fits on a
-     720px-tall laptop. */
+     explanation runs on one wide line. */
   @media (min-width: 64rem) {
     .hiw-head > div:first-child {
       display: flex;
@@ -847,20 +695,11 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       column-gap: 1.25rem;
       row-gap: 0.5rem;
     }
-    .hiw-head .hiw-examples,
-    .hiw[data-pin] .hiw-head .hiw-examples {
+    .hiw-head .hiw-examples {
       margin-top: 0;
     }
     .hiw-head .hiw-desc {
       max-width: 46rem;
-    }
-  }
-  /* Pinned on a phone, under the header pill: a little tighter, so the whole
-     board still fits on one screen. */
-  @media (max-width: 47.99rem) {
-    .hiw[data-pin] .hiw-head {
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
     }
   }
   @media (min-width: 48rem) {
@@ -1137,7 +976,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       opacity var(--fade),
       transform var(--fade);
   }
-  .hiw[data-mode="scroll"] .hiw-item[data-on] {
+  .hiw[data-mode="play"] .hiw-item[data-on] {
     transition-delay: 250ms;
   }
   .hiw-label {
@@ -1363,7 +1202,8 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
   /* Cursors: an arrow and a name tag. Mine is dark blue with my photo;
      Agent 1 is the brand blue; Agent 2 a lighter blue. They glide between
-     lines and drift a little while working. */
+     lines and rest on the one they're working on (no idle drift: it read as
+     shaking on phones, Uriel 12 Dec 2026). */
   .hiw-cursor {
     position: absolute;
     top: 0;
@@ -1378,27 +1218,6 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
   .hiw-cursor[data-on] {
     opacity: 1;
   }
-  /* Phones and tablets (touch): the cursors glide to their line and then
-     hold still. The idle drift, the arrow's drop-shadow filter and the
-     pinned board's moving layers made the board shake while a finger
-     scrolled (Uriel, 12 Dec 2026), so the pinned screen is also kept as
-     one composited layer that the cursors move inside. */
-  @media (pointer: coarse) {
-    .hiw[data-pin] .hiw-pin {
-      will-change: transform;
-    }
-    .hiw[data-mode="scroll"] .hiw-cursor .hiw-cursor__body {
-      animation: none;
-    }
-    .hiw-cursor .hiw-cursor__arrow {
-      filter: none;
-    }
-    .hiw-cursor {
-      transition:
-        transform 450ms cubic-bezier(0.3, 0.7, 0.2, 1),
-        opacity 200ms ease-out;
-    }
-  }
   .hiw-cursor[data-actor="uriel"] {
     --c: var(--hiw-ink);
   }
@@ -1411,26 +1230,6 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
   .hiw-cursor__body {
     position: relative;
     display: block;
-  }
-  .hiw[data-mode="scroll"] .hiw-cursor__body {
-    animation: hiw-work 1.8s ease-in-out infinite alternate;
-  }
-  .hiw-cursor[data-actor="agent1"] .hiw-cursor__body {
-    animation-delay: -0.6s;
-  }
-  .hiw-cursor[data-actor="agent2"] .hiw-cursor__body {
-    animation-delay: -1.2s;
-  }
-  @keyframes hiw-work {
-    0% {
-      transform: translate(0, 0);
-    }
-    50% {
-      transform: translate(5px, -2px);
-    }
-    100% {
-      transform: translate(-3px, 3px);
-    }
   }
   .hiw-cursor__arrow {
     width: 1.25rem;
@@ -1497,5 +1296,29 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     .hiw-item--code {
       font-size: 0.8125rem;
     }
+  }
+  /* Pause / Play for the animation (WCAG 2.2.2): a small text button at
+     the right end of the board, under the stage tabs. */
+  .hiw-play {
+    display: block;
+    min-height: 2.75rem;
+    margin: 0.25rem 0 0 auto;
+    padding: 0 0.75rem;
+    border-radius: 999px;
+    color: var(--muted-foreground);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .hiw-play[hidden] {
+    display: none;
+  }
+  .hiw-play:hover {
+    color: var(--foreground);
+    background: var(--muted);
+  }
+  .hiw-play:focus-visible {
+    outline: 2px solid var(--hiw-brand);
+    outline-offset: 2px;
   }
 </style>
