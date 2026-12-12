@@ -85,9 +85,6 @@ I write about this as part of my [Tech Stacks](/topics/tech-stacks "Tech Stacks 
 
 Laravel Rust is Laravel's full-stack framework written in idiomatic Rust, not a line-by-line copy of the PHP version. The launch post lists routing, middleware, sessions, authentication, models, queues, mail, workflows and testing helpers. It says Laravel Rust is "near feature parity" with Laravel PHP, with the small gaps to close in the coming weeks.
 
-![Taylor Otwell speaking on stage at Laracon DC 2013, wearing a plaid shirt and a conference badge](../../assets/images/content/laravel-rust-first-take-1.jpg "Taylor Otwell speaking at Laracon DC 2013")
-
-*Taylor Otwell, who created Laravel in PHP fifteen years ago, says he built Laravel Rust in two months with heavy use of cloud agents. Photo: [Bill Condo](https://commons.wikimedia.org/wiki/File:Taylor_Otwell_at_Laracon_DC_2013_-_2.jpg "Bill Condo's photo on Wikimedia Commons"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
 
 The whole stack runs on [Axum](https://docs.rs/axum "Axum, the Rust web framework, on docs.rs") and [Tokio](https://tokio.rs/ "Tokio, the asynchronous runtime for Rust"), so database queries, HTTP calls, Redis, queues and WebSockets do not block each other. Your app compiles into one binary, and even the database migrations are compiled into it. You install it with the new Laravel CLI and run `laravel new example-app --rust`.
 
@@ -107,9 +104,6 @@ For a Laravel PHP developer, the message is reassuring and a little uncomfortabl
 
 The feature that stands out most in Laravel Rust is how much it checks before the app runs. The launch post says column names, relationships, validated inputs, authorization checks and secret values are verified at compile time. A mistake that would reach production in PHP becomes a build error in Rust.
 
-![Close-up of colorful Rust code on a screen, with fn, let and match keywords](../../assets/images/content/laravel-rust-first-take-2.jpg "Rust code on a laptop screen")
-
-*Laravel Rust apps are plain Rust files: routes, models, migrations and even raw SQL are checked by the compiler. Photo: [Slashme](https://commons.wikimedia.org/wiki/File:RustCodeOnScreen.jpg "Slashme's photo on Wikimedia Commons"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
 
 These are the guardrails I would want most, from the launch post and the [validation guide](https://laravel.com/rust/docs/validation "Laravel Rust validation documentation"):
 
