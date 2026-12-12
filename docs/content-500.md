@@ -16,7 +16,8 @@ The goal is 500 pages a month by March 2027 without Google treating the site as 
 | Comparison | `/blog/<a>-vs-<b>` | 1,000 to 2,000 | `src/content/blog` | `scheduled-tasks/tool-pages.md` |
 | News take | `/news/<slug>` | 300 to 600 | `src/content/blog` | `scheduled-tasks/daily-news.md` (unchanged, 3 a week) |
 | Long guide | `/blog/<slug>` | 1,500 to 3,000 | `src/content/blog` | `scheduled-tasks/publish-longform.md` (unchanged) |
-| Note, project update, event note | `/notes`, `/projects`, `/events` | as today | as today | Written with Uriel, never automatically |
+| Note (how this site is built) | `/notes` | 150 to 350 | `src/content/notes` | `scheduled-tasks/daily-four-types.md` (facts from the repo only; Uriel, 13 Dec 2026) |
+| Project update, event note | `/projects`, `/events` | as today | as today | Written with Uriel, never automatically |
 
 ## Monthly caps (the current step)
 
@@ -32,7 +33,7 @@ Each task counts the pages of its type published this calendar month (Manila tim
 | Comparisons | 0 | 5 | 15 | 20 |
 | News takes, long guides, notes, events, projects | about 25 (as today) | about 20 | about 45 | about 60 |
 
-**Current step: Dec 2026.** Not started: the new tasks are not scheduled yet. Uriel starts them.
+**Current step: Dec 2026.** Started on 13 Dec 2026: Uriel asked for one note, glossary term, answer and release note a day (`scheduled-tasks/daily-four-types.md`, Hermes cron job "urielpapa.com daily short pages", 10:00 Manila). The older `answers-glossary.md` and `release-notes.md` briefs are not scheduled; the daily task replaces them.
 
 Spread the work through the day: never more than 6 pages of one type in a single run, and never more than 20 pages a day in total across all tasks.
 

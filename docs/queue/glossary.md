@@ -5,6 +5,8 @@ The glossary task takes the first lines with status `queued`. A term that alread
 | Term | Also called | Hub | Status |
 | --- | --- | --- | --- |
 | Tokenizer | | ai | published: tokenizer |
+| Generative engine optimization | GEO | seo-geo-aeo | published: generative-engine-optimization (written 13 Dec 2026 on Uriel's pick; overlaps the GEO and AEO explainer post) |
+| Context window | | ai | published: context-window (written 13 Dec 2026 on Uriel's pick; overlaps the tokenization post) |
 | Large language model | LLM | ai | queued |
 | Prompt caching | | ai | queued |
 | System prompt | | ai | queued |
@@ -13,7 +15,7 @@ The glossary task takes the first lines with status `queued`. A term that alread
 | Vector database | | ai | queued |
 | AI agent | | ai | queued |
 | Agent harness | | ai | queued |
-| Model Context Protocol | MCP | ai | queued |
+| Model Context Protocol | MCP | ai | published: model-context-protocol |
 | Tool use | function calling | ai | queued |
 | Hallucination | | ai | queued |
 | Fine-tuning | | ai | queued |

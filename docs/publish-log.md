@@ -7,7 +7,7 @@ One line per run of a scheduled task (daily news take, long-form publishing), ne
 ```
 
 - **date**: the run's date in Manila time.
-- **task**: `news` or `long-form`.
+- **task**: `news`, `long-form`, or the daily short pages: `answer`, `glossary`, `release`, `note`.
 - **status**: `published` (all went well), `warning` (published, but something went wrong or a rule was relaxed), `skipped` (nothing published on purpose) or `failed` (the run broke).
 - **slug**: the post's file name without `.mdx`, or `-` when nothing was published.
 - **note**: one sentence: what went wrong, or why the run skipped. Leave empty after a clean publish.
@@ -60,3 +60,15 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-10 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
 - 2026-12-11 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
 - 2026-12-12 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
+- 2026-12-13 | glossary | published | generative-engine-optimization |
+- 2026-12-13 | glossary | published | model-context-protocol |
+- 2026-12-13 | glossary | published | context-window |
+- 2026-12-13 | answer | published | geo-vs-aeo |
+- 2026-12-13 | answer | published | does-pagespeed-score-affect-seo |
+- 2026-12-13 | answer | published | ai-agent-or-workflow |
+- 2026-12-13 | release | published | astro-7-5 |
+- 2026-12-13 | release | published | nextjs-16-5 |
+- 2026-12-13 | release | published | vite-8-4 |
+- 2026-12-13 | note | published | build-fails-without-link-titles |
+- 2026-12-13 | note | published | portrait-moves-with-css-not-script |
+- 2026-12-13 | note | published | how-i-build-plays-on-a-clock |
