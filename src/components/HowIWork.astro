@@ -396,12 +396,12 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     let last = 0;
     let onScreen = false;
     let paused = false;
-    // The timeline plays at twice its written speed (Uriel, 12 Dec 2026:
-    // "make it fast 2x"), so a whole run takes about 17 seconds.
-    const SPEED = 2;
+    // The timeline plays faster than written: 2x was asked for, then "slow
+    // down a bit" (Uriel, 12 Dec 2026), so 1.4x, about 25 seconds a run.
+    const SPEED = 1.4;
     // After the last stage the board rests on it this long (timeline ms, so
-    // 3 seconds at SPEED 2), then starts over.
-    const REST = 6000;
+    // 3 seconds at this SPEED), then starts over.
+    const REST = 4200;
 
     // Draws a position. Everything on screen comes from this one value, so
     // the copy, column, finished copies, card and cursors can never disagree.
@@ -483,7 +483,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         const room = beatMs * 0.8 - 120 - DRAW;
         const step = Math.min(
           Math.max(room / Math.max(words.length, 1), 16),
-          55
+          75
         );
         item.style.setProperty("--draw", `${DRAW}ms`);
         item.style.setProperty("--step", `${Math.round(step)}ms`);
@@ -531,20 +531,98 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         agent3: [-56, h * 0.3],
         agent4: [w + 24, h + 24],
       };
-      // Where on its line each cursor rests (across, down), so two agents
-      // on one line don't cover each other.
-      const lean: Record<string, [number, number]> = {
-        uriel: [0.3, 0.55],
-        agent1: [0.05, 0.55],
-        agent2: [0.5, 0.55],
-        agent3: [0.3, 0.05],
-        agent4: [0.78, 0.95],
-      };
       const box = card.getBoundingClientRect();
       const local = (r: DOMRect, ax: number, ay: number): [number, number] => [
         r.left - box.left + r.width * ax,
         r.top - box.top + r.height * ay,
       ];
+      // What the cursors must not cover so the visitor can read along:
+      // every line of text on the card (words still to be typed included),
+      // and each other's name tags. All boxes are in the card's own space.
+      type Box = { l: number; t: number; r: number; b: number };
+      const toBox = (r: DOMRect): Box => ({
+        l: r.left - box.left,
+        t: r.top - box.top,
+        r: r.right - box.left,
+        b: r.bottom - box.top,
+      });
+      const text: Box[] = [];
+      const range = document.createRange();
+      for (const el of [
+        ...items[stage].filter(i => i.hasAttribute("data-on")),
+        card.querySelector(".hiw-card__title"),
+        card.querySelector(`[data-hiw-chip="${stage}"]`),
+      ]) {
+        if (!el) continue;
+        range.selectNodeContents(el);
+        for (const r of range.getClientRects()) {
+          if (r.width > 0 && r.height > 0) text.push(toBox(r));
+        }
+      }
+      const held = new Map<HTMLElement, Box[]>();
+      const overlap = (a: Box, list: Box[]) =>
+        list.reduce(
+          (sum, c) =>
+            sum +
+            Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) *
+              Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t)),
+          0
+        );
+      const size = new Map<HTMLElement, [number, number]>();
+      const tagSize = (cursor: HTMLElement) => {
+        if (!size.has(cursor)) {
+          const tag = cursor.querySelector<HTMLElement>(".hiw-cursor__name");
+          size.set(cursor, [tag?.offsetWidth ?? 60, tag?.offsetHeight ?? 20]);
+        }
+        return size.get(cursor)!;
+      };
+      // Where the name tag can sit around the cursor's point.
+      const SIDES: Record<string, (w: number, h: number) => [number, number]> =
+        {
+          se: () => [14, 14],
+          e: (_, h) => [18, -h / 2],
+          ne: (_, h) => [10, -h - 8],
+          nw: (w, h) => [-w - 8, -h - 8],
+          w: (w, h) => [-w - 12, -h / 2],
+          sw: w => [-w - 8, 14],
+        };
+      // Scores a spot for a cursor (its icon and its best tag side) and
+      // returns the score and that side. Spilling off the card costs too.
+      const score = (cursor: HTMLElement, x: number, y: number, icon: Box) => {
+        const [tw, th] = tagSize(cursor);
+        const others = [...held].flatMap(([c, b]) => (c === cursor ? [] : b));
+        const iconBox = {
+          l: x + icon.l,
+          t: y + icon.t,
+          r: x + icon.r,
+          b: y + icon.b,
+        };
+        let best = {
+          cost: Infinity,
+          side: "se",
+          covers: 0,
+          boxes: [] as Box[],
+        };
+        for (const [side, at] of Object.entries(SIDES)) {
+          const [dx, dy] = at(tw, th);
+          const tag = { l: x + dx, t: y + dy, r: x + dx + tw, b: y + dy + th };
+          const spill = Math.max(0, -8 - tag.l) + Math.max(0, tag.r - (w + 8));
+          const cost =
+            overlap(tag, text) + overlap(tag, others) * 2 + spill * 400;
+          if (cost < best.cost) {
+            best = {
+              cost,
+              side,
+              covers: overlap(tag, text),
+              boxes: [iconBox, tag],
+            };
+          }
+        }
+        best.cost += overlap(iconBox, text) * 3 + overlap(iconBox, others);
+        return best;
+      };
+      const ARROW: Box = { l: 0, t: 0, r: 14, b: 17 };
+      const TOOL: Box = { l: -9, t: -9, r: 9, b: 9 };
       const move = (
         cursor: HTMLElement,
         [x, y]: [number, number],
@@ -555,9 +633,50 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
             ? ""
             : `transform ${ms}ms linear, opacity 200ms ease-out`;
         cursor.style.transform = `translate(${x}px, ${y}px)`;
+        // The name tag takes the side that covers the least text; when every
+        // side would cover some, it hides and only the cursor shows, so the
+        // line stays readable.
+        const { side, covers, boxes } = score(
+          cursor,
+          x,
+          y,
+          cursor.hasAttribute("data-tool") ? TOOL : ARROW
+        );
+        const [dx, dy] = SIDES[side](...tagSize(cursor));
+        cursor.style.setProperty("--tag-x", `${dx}px`);
+        cursor.style.setProperty("--tag-y", `${dy}px`);
+        setFlag(cursor, "data-quiet", covers > 0);
+        held.set(cursor, covers > 0 ? boxes.slice(0, 1) : boxes);
+      };
+      // Parks a cursor beside a line it has worked on, at whichever nearby
+      // spot covers the least text: a corner of the box, or just outside it.
+      const rest = (cursor: HTMLElement, line: HTMLElement, ms?: number) => {
+        const L = toBox(line.getBoundingClientRect());
+        const mid = (L.t + L.b) / 2;
+        const spots: [number, number][] = [
+          [L.r - 6, L.b - 6],
+          [L.r + 4, mid - 8],
+          [L.r - 6, L.t - 4],
+          [L.l - 16, mid - 8],
+          [L.l + 4, L.b - 4],
+          [L.l + 4, L.t - 14],
+        ];
+        let pick = spots[0];
+        let cost = Infinity;
+        for (const [x, y] of spots) {
+          // A spot where the tag fits counts best; one where it would have
+          // to hide is next; covering words with the arrow itself is worst.
+          const s = score(cursor, x, y, ARROW);
+          const c = s.cost - s.covers + (s.covers > 0 ? 50 : 0);
+          if (c < cost) [pick, cost] = [[x, y], c];
+        }
+        move(cursor, pick, ms);
       };
       const later = (ms: number, fn: () => void) =>
         timers.push(setTimeout(fn, ms));
+      // The hand takes the card by its top edge, on the right, where there
+      // is no text, not by the title it would cover.
+      const grabPoint = (): [number, number] => [w - 28, 8];
       // Which tool the cursor shows: none (the arrow), "draw", "type" or
       // "grab".
       const tool = (cursor: HTMLElement, name?: "draw" | "type" | "grab") =>
@@ -599,7 +718,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
           later(ms, () => {
             setFlag(hand, "data-on", true);
             tool(hand, "grab");
-            move(hand, local(title.getBoundingClientRect(), 0.5, 0.6), 200);
+            move(hand, grabPoint(), 200);
           });
         }
       }
@@ -617,10 +736,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
           // A closed hand holds the card by its title while it travels.
           tool(cursor, "grab");
           const title = card.querySelector(".hiw-card__title");
-          move(
-            cursor,
-            title ? local(title.getBoundingClientRect(), 0.5, 0.6) : [w / 2, 24]
-          );
+          move(cursor, title ? grabPoint() : [w / 2, 24]);
           continue;
         }
         if (job) {
@@ -634,13 +750,22 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
             later(120, () => move(cursor, local(r, 1, 1), DRAW));
             if (typeToo) {
               later(120 + DRAW, () => tool(cursor, "type"));
-              typeWords(cursor, typeToo.b, local, move, later, 120 + DRAW, () =>
-                tool(cursor)
+              typeWords(
+                cursor,
+                typeToo.b,
+                local,
+                move,
+                later,
+                120 + DRAW,
+                () => {
+                  tool(cursor);
+                  rest(cursor, typeToo.b.item, 220);
+                }
               );
             } else {
               later(120 + DRAW + 60, () => {
                 tool(cursor);
-                move(cursor, local(r, ...lean[who]), 220);
+                rest(cursor, job.b.item, 220);
               });
             }
           } else {
@@ -648,9 +773,10 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
             // the box is drawn, then types it.
             tool(cursor, "type");
             move(cursor, local(r, 0.02, 0.5), 160);
-            typeWords(cursor, job.b, local, move, later, 120 + DRAW, () =>
-              tool(cursor)
-            );
+            typeWords(cursor, job.b, local, move, later, 120 + DRAW, () => {
+              tool(cursor);
+              rest(cursor, job.b.item, 220);
+            });
           }
           continue;
         }
@@ -659,8 +785,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
           move(cursor, away[who]);
           continue;
         }
-        const line = items[stage][item];
-        move(cursor, local(line.getBoundingClientRect(), ...lean[who]));
+        rest(cursor, items[stage][item]);
       }
     }
 
@@ -1576,10 +1701,19 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     stroke-linejoin: round;
     filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.15));
   }
+  /* The script picks the tag's side (--tag-x, --tag-y) so it doesn't
+     cover the text being written. */
+  .hiw-cursor[data-quiet] .hiw-cursor__name {
+    opacity: 0;
+  }
   .hiw-cursor__name {
     position: absolute;
-    top: 1rem;
-    left: 1rem;
+    top: var(--tag-y, 1rem);
+    left: var(--tag-x, 1rem);
+    transition:
+      top 160ms ease-out,
+      left 160ms ease-out,
+      opacity 160ms ease-out;
     display: flex;
     align-items: center;
     gap: 0.25rem;
