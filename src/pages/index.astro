@@ -323,7 +323,10 @@ const ABBR: Record<string, string> = {
   // fades out on the way while the header avatar fades in (Uriel, 11 Dec
   // 2026). The scroll window is in src/lib/portrait-flight.mjs.
   const portrait = document.querySelector<HTMLElement>("[data-portrait]");
-  const slot = document.querySelector<HTMLElement>(".nav-avatar-slot");
+  // --avatar-p and --avatar-on live on the header's name link: the avatar
+  // fades with --avatar-on and the name slides with --avatar-p (transform
+  // and opacity only, so no layout on a scroll frame).
+  const slot = document.querySelector<HTMLElement>(".nav-brand");
   const avatar = slot?.querySelector<HTMLElement>(".nav-avatar");
   if (portrait && slot && avatar) {
     const figure = portrait.closest("figure") ?? portrait;
@@ -347,6 +350,11 @@ const ABBR: Record<string, string> = {
     let distance = 400;
     let start = 0;
     let frame = 0;
+    // Page positions, measured once (and again on a real resize), so a
+    // scroll frame only reads scrollY and never forces a layout.
+    let fig = { left: 0, top: 0 };
+    let to = { cx: 0, cy: 0, w: 44 };
+    let width = innerWidth;
 
     // How far the page scrolls before the portrait lands, measured at the
     // top of the page's layout (scroll position taken back out).
@@ -366,11 +374,25 @@ const ABBR: Record<string, string> = {
         w: c.width || 1,
       };
       ghost.style.display = "";
+      const fr = figure.getBoundingClientRect();
+      fig = { left: fr.left, top: fr.top + scrollY };
+      // The header is sticky at the top, so the avatar stays at the same
+      // screen point; its entrance animation's offset is taken back out.
+      const header = document.querySelector<HTMLElement>("#site-header");
+      const lift = header
+        ? new DOMMatrix(getComputedStyle(header).transform).m42
+        : 0;
+      const a = avatar.getBoundingClientRect();
+      to = {
+        cx: a.left + a.width / 2,
+        cy: a.top - lift + a.height / 2,
+        w: a.width || 44,
+      };
       const r = portrait.getBoundingClientRect();
       ({ start, distance } = flightWindow(
         r.top + scrollY,
         r.height,
-        avatar.getBoundingClientRect().top,
+        a.top - lift,
         innerHeight
       ));
       draw();
@@ -396,19 +418,20 @@ const ABBR: Record<string, string> = {
         motion.matches ? (p >= 1 ? "1" : "0") : String(ease(0.6, 0.95))
       );
       // While it moves, the real figure hides and the copy moves instead.
-      figure.style.opacity = p > 0 && !motion.matches ? "0" : "";
-      ghost.toggleAttribute("data-on", flying);
+      const hide = p > 0 && !motion.matches ? "0" : "";
+      if (figure.style.opacity !== hide) figure.style.opacity = hide;
+      if (ghost.hasAttribute("data-on") !== flying) {
+        ghost.toggleAttribute("data-on", flying);
+      }
       if (!flying) return;
       // From where the figure sits now to the avatar, shrinking to the
       // avatar's width, eased so it starts and ends gently.
       const t = ease(0, 1);
-      const f = figure.getBoundingClientRect();
-      const to = avatar.getBoundingClientRect();
-      const k = 1 + (to.width / circle.w - 1) * t;
-      const x0 = f.left + circle.cx;
-      const y0 = f.top + circle.cy;
-      const x = x0 + (to.left + to.width / 2 - x0) * t;
-      const y = y0 + (to.top + to.height / 2 - y0) * t;
+      const k = 1 + (to.w / circle.w - 1) * t;
+      const x0 = fig.left + circle.cx;
+      const y0 = fig.top - scrollY + circle.cy;
+      const x = x0 + (to.cx - x0) * t;
+      const y = y0 + (to.cy - y0) * t;
       ghost.style.transform = `translate(${x - circle.cx * k}px, ${y - circle.cy * k}px) scale(${k})`;
       ghost.style.opacity = String(1 - ease(0.55, 0.85));
       // The caption leaves first, before it can pass over the text below.
@@ -424,9 +447,17 @@ const ABBR: Record<string, string> = {
       },
       { passive: true }
     );
-    addEventListener("resize", measure);
+    // Phones fire resize while scrolling as the address bar hides and
+    // shows; only a width change (rotation, window resize) moves anything.
+    addEventListener("resize", () => {
+      if (innerWidth === width) return;
+      width = innerWidth;
+      measure();
+    });
     motion.addEventListener("change", measure);
     document.fonts.ready.then(measure);
+    // Once the header's entrance animation and late images have settled.
+    addEventListener("load", measure, { once: true });
     measure();
   }
 </script>

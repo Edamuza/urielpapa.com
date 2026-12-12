@@ -304,6 +304,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     const pin = root.querySelector<HTMLElement>(".hiw-pin")!;
     const board = root.querySelector<HTMLElement>(".hiw-frame")!;
     const card = root.querySelector<HTMLElement>("#hiw-card")!;
+    const pill = root.querySelector<HTMLElement>(".hiw-pill");
     // A finished copy of the card for every stage but the last: that
     // stage's lines all shown, no cursors, nothing focusable. It sits in
     // its column under the moving card, so when the card leaves, the stage
@@ -347,10 +348,18 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
     // Draws a position. Everything on screen comes from this one value, so
     // the copy, column, finished copies, card and cursors can never disagree.
+    // The card and the column tint move by writing their transform
+    // directly: a --pos change on the root would restyle the whole board on
+    // every scroll frame, while a transform only recomposites.
     function render(next: Position, force = false) {
-      root.style.setProperty("--pos", String(next.pos));
+      const move = `translateX(calc(${next.pos} * (100% + var(--gap))))`;
+      card.style.transform = move;
+      if (pill) pill.style.transform = move;
       // A stage's copy shows as soon as the card starts to leave it.
-      copies.forEach((el, i) => setFlag(el, "data-on", next.pos > i + 0.001));
+      copies.forEach((el, i) => {
+        const on = next.pos > i + 0.001;
+        if (el.hasAttribute("data-on") !== on) setFlag(el, "data-on", on);
+      });
       const same = shown?.stage === next.stage && shown.beat === next.beat;
       shown = next;
       if (same && !force) return;
@@ -423,11 +432,23 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     }
 
     // How far through the pinned section the visitor has scrolled, 0 to 1.
-    const progress = () => {
-      const box = root.getBoundingClientRect();
-      const run = box.height - innerHeight;
-      return run > 0 ? Math.min(Math.max(-box.top / run, 0), 1) : 0;
+    // The section's page top and height are measured outside the scroll
+    // path (pin check, ResizeObserver), so a scroll event only reads scrollY.
+    let topY = 0;
+    let tall = 0;
+    const place = () => {
+      topY = root.getBoundingClientRect().top + scrollY;
+      tall = root.offsetHeight;
     };
+    const progress = () => {
+      const run = tall - innerHeight;
+      return run > 0 ? Math.min(Math.max((scrollY - topY) / run, 0), 1) : 0;
+    };
+    // A finger already scrolls smoothly, so touch follows it 1:1; only a
+    // mouse wheel's jumps are eased.
+    let ease = false;
+    addEventListener("wheel", () => (ease = true), { passive: true });
+    addEventListener("touchstart", () => (ease = false), { passive: true });
 
     // Eases the animation toward the scroll position, frame by frame.
     function tick(now: number) {
@@ -436,7 +457,9 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       last = now;
       const gap = target - elapsed;
       elapsed =
-        Math.abs(gap) < 4 ? target : elapsed + gap * (1 - Math.exp(-dt / 110));
+        !ease || Math.abs(gap) < 4
+          ? target
+          : elapsed + gap * (1 - Math.exp(-dt / 110));
       render(positionAt(elapsed));
       if (elapsed !== target) frame = requestAnimationFrame(tick);
     }
@@ -581,6 +604,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       // Pinned, the copy changes as the visitor scrolls: too chatty to
       // announce. Unpinned, it changes only when they pick a stage.
       explain.setAttribute("aria-live", pinned ? "off" : "polite");
+      place();
       elapsed = target = pinned ? progress() * DURATION : completeAt(stage);
       render(positionAt(elapsed), true);
     }
@@ -619,11 +643,20 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     });
 
     addEventListener("scroll", follow, { passive: true });
+    // Phones fire resize while scrolling as the address bar hides and shows.
+    // The pinned screen is sized in svh, which ignores that, so only a width
+    // change re-runs the pin check (it relayouts the page).
     let resizeFrame = 0;
+    let width = innerWidth;
     addEventListener("resize", () => {
+      if (innerWidth === width) return;
+      width = innerWidth;
       cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(decidePin);
     });
+    // Content above the section can still change height (late images, the
+    // carousels); keep the cached position current without the pin check.
+    new ResizeObserver(() => place()).observe(document.body);
     motion.addEventListener("change", decidePin);
     decidePin();
     // Web fonts change the board's height; check again once they are in.

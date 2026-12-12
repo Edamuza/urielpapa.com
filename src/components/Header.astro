@@ -48,14 +48,11 @@ const isActive = (href: string) =>
     >
       <a
         href="/"
-        class="font-display relative flex items-center text-[0.9375rem] font-semibold whitespace-nowrap no-underline sm:text-lg lg:text-xl"
+        class="nav-brand font-display relative flex items-center text-[0.9375rem] font-semibold whitespace-nowrap no-underline sm:text-lg lg:text-xl"
         title="Uriel Papa, home page"
+        style={isHome ? "--avatar-p: 0; --avatar-on: 0" : undefined}
       >
-        <span
-          class="nav-avatar-slot"
-          aria-hidden="true"
-          style={isHome ? "--avatar-p: 0; --avatar-on: 0" : undefined}
-        >
+        <span class="nav-avatar-slot" aria-hidden="true">
           <span class="nav-avatar">
             <img
               src="/images/uriel-papa-portrait-320.webp"
@@ -68,7 +65,7 @@ const isActive = (href: string) =>
             />
           </span>
         </span>
-        {SITE.name}
+        <span class="nav-name">{SITE.name}</span>
       </a>
 
       <nav aria-label="Main" class="relative hidden lg:block">
@@ -200,16 +197,28 @@ const isActive = (href: string) =>
      built to the header's own measurements: the same height as the "Book a
      call" button and the same gap from the pill's edge on top, bottom and
      left, so the two ends of the pill mirror each other. */
+  /* The slot keeps a fixed width; while the homepage portrait flies in,
+     the name slides over it with a transform (--avatar-p on .nav-brand), so
+     the header never relayouts or repaints its glass on a scroll frame. */
+  .nav-brand {
+    --avatar-gap: 10px;
+  }
+  @media (width < 40rem) {
+    .nav-brand {
+      --avatar-gap: 8px;
+    }
+  }
   .nav-avatar-slot {
     position: relative;
     flex: none;
-    width: calc(var(--avatar-p, 1) * (44px + var(--avatar-gap, 10px)));
+    width: calc(44px + var(--avatar-gap));
     height: 44px;
   }
-  @media (width < 40rem) {
-    .nav-avatar-slot {
-      --avatar-gap: 8px;
-    }
+  .nav-name {
+    display: inline-block;
+    transform: translateX(
+      calc((var(--avatar-p, 1) - 1) * (44px + var(--avatar-gap)))
+    );
   }
   .nav-avatar {
     position: absolute;
