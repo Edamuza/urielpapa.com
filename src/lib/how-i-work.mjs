@@ -25,11 +25,14 @@ export const ACTORS = {
  * client). `crew` are more agents working on the same line at the same
  * time (a second pair of hands: checking, drafting alongside), so several
  * cursors build each stage together. `mark` highlights the line from that
- * beat on, done by `markBy`.
+ * beat on, done by `markBy`. `carry` marks a line repeated from the
+ * previous stage (what it hands over): it hides when the columns sit side
+ * by side, since the line is right there in the column before.
  * @typedef {{ kind: "request" | "question" | "answer" | "problem" | "spec"
  *   | "ticket" | "test" | "fail" | "code" | "pass" | "note" | "check"
  *   | "signoff" | "context" | "design", label?: string, text: string, at: number,
  *   by?: keyof typeof ACTORS, crew?: (keyof typeof ACTORS)[], mark?: number,
+ *   carry?: boolean,
  *   markBy?: keyof typeof ACTORS }} CardItem
  */
 
@@ -94,6 +97,7 @@ export const STAGES = [
     items: [
       {
         kind: "context",
+        carry: true,
         label: "Problem",
         text: "Answers must come from our documents, or it says it doesn't know.",
         at: 0,
@@ -134,6 +138,7 @@ export const STAGES = [
     items: [
       {
         kind: "context",
+        carry: true,
         label: "Done when",
         text: "Every answer links to the page it came from.",
         at: 0,
@@ -217,7 +222,7 @@ export const STAGES = [
       {
         kind: "context",
         label: "Reviewing",
-        text: "Answers from our documents",
+        text: "The search code and its tests",
         at: 0,
       },
       {
@@ -294,7 +299,7 @@ export const EXAMPLES = [
         "checkout finished on the other server",
       ],
       [
-        "Load balancer for sale days",
+        "The server setup and its tests",
         "Make Redis redundant too, or it becomes the new weak spot.",
         "Works as we agreed",
         "A failed server stops getting traffic",
@@ -333,7 +338,7 @@ export const EXAMPLES = [
         "one pickup booked",
       ],
       [
-        "Orders to the courier",
+        "The queue worker and its tests",
         "Alert us when an order still fails after 3 retries.",
         "Works as we agreed",
         "The API key stays on the server",

@@ -172,6 +172,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
                         data-hiw-item
                         data-at={item.at}
                         data-mark={item.mark}
+                        data-carry={item.carry ? "" : undefined}
                         data-on={
                           i === 0 && item.at <= lastBeat(0) ? "" : undefined
                         }
@@ -387,6 +388,8 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
     const playBtn = root.querySelector<HTMLButtonElement>("[data-hiw-play]")!;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    // Desktop, where the five cards sit side by side (same as the CSS).
+    const wide = matchMedia("(min-width: 64rem)");
 
     // The clock: ms into the timeline. It runs in real time while the board
     // is on screen and not paused; scrolling never moves it.
@@ -396,12 +399,15 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     let last = 0;
     let onScreen = false;
     let paused = false;
-    // The timeline plays faster than written: 2x was asked for, then "slow
-    // down a bit" (Uriel, 12 Dec 2026), so 1.4x, about 25 seconds a run.
-    const SPEED = 1.4;
-    // After the last stage the board rests on it this long (timeline ms, so
-    // 3 seconds at this SPEED), then starts over.
-    const REST = 4200;
+    // Playback speed against the written timeline (Uriel, 12 Dec 2026):
+    // 1.0 on tablets and desktops, 0.8 on phones, where the card is small
+    // and each line needs a little longer to read. Read on every frame, so
+    // rotating a tablet or resizing a window switches it live.
+    const phone = matchMedia("(max-width: 47.99rem)");
+    const speed = () => (phone.matches ? 0.8 : 1);
+    // After the last stage the board rests on it this long (timeline ms:
+    // 3 seconds on desktop, a little longer on phones), then starts over.
+    const REST = 3000;
 
     // Draws a position. Everything on screen comes from this one value, so
     // the copy, column, finished copies, card and cursors can never disagree.
@@ -456,7 +462,12 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         for (const item of list) {
           const mark = item.dataset.mark;
           const on = i === stage && Number(item.dataset.at) <= beat;
-          if (on && !item.hasAttribute("data-on") && building()) {
+          if (
+            on &&
+            !item.hasAttribute("data-on") &&
+            building() &&
+            !(item.hasAttribute("data-carry") && wide.matches)
+          ) {
             fresh.push(item);
           }
           if (!on) item.removeAttribute("data-build");
@@ -477,7 +488,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     const DRAW = 180;
     type Build = { item: HTMLElement; step: number; words: HTMLElement[] };
     function build(stage: number, beat: number, fresh: HTMLElement[]) {
-      const beatMs = (STAGES[stage].beats[beat] ?? 1000) / SPEED;
+      const beatMs = (STAGES[stage].beats[beat] ?? 1000) / speed();
       return fresh.map(item => {
         const words = [...item.querySelectorAll<HTMLElement>(".hiw-w")];
         const room = beatMs * 0.8 - 120 - DRAW;
@@ -711,7 +722,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       const last = STAGES[stage].beats.length - 1;
       const next = moverFor(stage);
       if (!moving && beat === last && stage < STAGES.length - 1) {
-        const ms = ((STAGES[stage].beats[beat] ?? 1000) / SPEED) * 0.7;
+        const ms = ((STAGES[stage].beats[beat] ?? 1000) / speed()) * 0.7;
         const hand = cursors.find(c => c.dataset.hiwCursor === next);
         const title = card.querySelector(".hiw-card__title");
         if (hand && title && playing()) {
@@ -816,7 +827,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       frame = 0;
       const dt = Math.min(now - (last || now), 64);
       last = now;
-      elapsed += dt * SPEED;
+      elapsed += dt * speed();
       if (elapsed >= DURATION + REST) {
         // Start over: the card glides back to the first column.
         glide();
@@ -1311,6 +1322,17 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
   .hiw-card__title {
     margin-top: 0.75rem;
     font-weight: 600;
+  }
+  /* Desktop, where all five cards sit side by side: the feature's name
+     shows once, on the first card, not on every column (Uriel, 12 Dec
+     2026: "why there is a repetitive answer from our own documents").
+     Phones show one card at a time, so it keeps its name there. */
+  @media (min-width: 64rem) {
+    [data-hiw-lane]:not([data-hiw-lane="0"]) .hiw-card__title,
+    .hiw:not([data-stage="0"]) #hiw-card .hiw-card__title,
+    .hiw-item[data-carry] {
+      display: none;
+    }
   }
   .hiw-panels {
     margin-top: 0.75rem;
