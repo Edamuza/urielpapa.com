@@ -10,6 +10,12 @@
 //
 // Without JavaScript every row shows its card under it. With it, the rows
 // become tabs (WAI-ARIA tabs pattern: arrow keys move between them).
+//
+// Below 64rem the three services are a row of small tiles above one card,
+// so a phone visitor sees all three choices on the first screen (Uriel,
+// 13 Dec 2026). Phones drop the long story; from 37.5rem the card splits
+// into two columns (what you get on the left, the checklist on the right),
+// and from 48rem the story comes back in its left column.
 import { RESULTS } from "@/config";
 import IconCircleCheck from "@/assets/icons/IconCircleCheck.svg";
 import IconWorld from "@/assets/icons/IconWorld.svg";
@@ -130,10 +136,13 @@ const SERVICES = [
               <p class="svc-card__service">{s.title}</p>
               <p class="text-muted-foreground">{s.story}</p>
             </div>
-            <span class="svc-chip">{s.chip}</span>
-            <h3 class="h3 mt-4 text-xl sm:text-2xl">What you get</h3>
-            <p class="text-muted-foreground mt-2">{s.promise}</p>
-            <ul class="svc-gets mt-5">
+            <div class="svc-card__lead">
+              <span class="svc-chip">{s.chip}</span>
+              <h3 class="h3 mt-4 text-xl sm:text-2xl">What you get</h3>
+              <p class="text-muted-foreground mt-2">{s.promise}</p>
+              <p class="svc-card__story text-muted-foreground">{s.story}</p>
+            </div>
+            <ul class="svc-gets">
               {s.gets.map(g => (
                 <li>
                   <IconCircleCheck class="svc-check" aria-hidden="true" />
@@ -266,31 +275,62 @@ const SERVICES = [
     line-height: 1.65;
     color: var(--muted-foreground);
   }
-  /* On phones the rows stay short: only the chosen one tells its story. */
+  /* Below 64rem: the services become a row of three tiles above the one
+     card (icon over a short title, no story), all on the first screen. */
   @media (max-width: 63.99rem) {
-    .svc-tab:not([aria-selected="true"]) .svc-tab__story {
+    .svc[data-tabs] .svc-layout {
+      gap: 1rem;
+    }
+    .svc-tabs {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+    .svc-tab,
+    .svc-tab + .svc-tab {
+      align-content: start;
+      justify-items: center;
+      gap: 0;
+      min-height: 4.75rem;
+      padding: 0.75rem 0.375rem;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      text-align: center;
+      background: var(--background);
+      transition:
+        color 200ms,
+        background-color 200ms,
+        border-color 200ms;
+    }
+    .svc-tab[aria-selected="true"] {
+      border-color: var(--brand);
+      background: var(--brand-tint);
+      color: var(--brand-ink);
+    }
+    .svc-tab:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+    .svc-tab__title {
+      flex-direction: column;
+      gap: 0.375rem;
+      font-size: 0.8125rem;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+    .svc-tab[aria-selected="true"] .svc-tab__icon {
+      color: var(--brand);
+    }
+    .svc-tab__story {
       display: none;
     }
   }
-  /* Below 64rem the rows and cards interleave into an accordion: each card
-     opens directly under its row. The two wrappers step aside
-     (display: contents) so rows and cards share one grid, ordered by
-     --svc-i. */
-  @media (max-width: 63.99rem) {
-    .svc[data-tabs] .svc-layout {
-      gap: 0;
+  @media (min-width: 30rem) and (max-width: 63.99rem) {
+    .svc-tab__title {
+      font-size: 0.9375rem;
     }
-    .svc[data-tabs] .svc-tabs,
-    .svc[data-tabs] .svc-panels {
-      display: contents;
-    }
-    .svc[data-tabs] .svc-tab {
-      order: calc(var(--svc-i) * 2);
-    }
-    /* .svc-panels adds weight to beat the desktop `.svc-card + .svc-card`. */
-    .svc[data-tabs] .svc-panels .svc-card {
-      order: calc(var(--svc-i) * 2 + 1);
-      margin: 0.25rem 0 1.5rem;
+    .svc-tab__icon {
+      width: 1.5rem;
+      height: 1.5rem;
     }
   }
 
@@ -351,6 +391,37 @@ const SERVICES = [
   .svc-gets {
     display: grid;
     gap: 0.75rem;
+    margin-top: 1.25rem;
+  }
+  /* The story inside the card: only on tablets (with tabs, below 64rem),
+     where there is room beside the checklist. Phones skip it; desktops
+     show it in the rows on the left. */
+  .svc-card__story {
+    display: none;
+    margin-top: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+  @media (min-width: 48rem) and (max-width: 63.99rem) {
+    .svc[data-tabs] .svc-card__story {
+      display: block;
+    }
+  }
+  /* From 37.5rem up to the desktop layout, the card uses the width: what
+     you get on the left, the checklist on the right, the proof under both. */
+  @media (min-width: 37.5rem) and (max-width: 63.99rem) {
+    .svc[data-tabs] .svc-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      column-gap: 2rem;
+      align-items: start;
+    }
+    .svc[data-tabs] .svc-gets {
+      margin-top: 0.25rem;
+    }
+    .svc[data-tabs] .svc-proof {
+      grid-column: 1 / -1;
+    }
   }
   .svc-gets li {
     display: flex;
