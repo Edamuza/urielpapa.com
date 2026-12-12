@@ -69,7 +69,6 @@ export const LISTINGS = [
   { path: "/" },
   { path: "/blog", paged: true },
   { path: "/news", paged: true },
-  { path: "/events" },
   { path: "/notes" },
   { path: "/projects" },
   { path: "/topics" },

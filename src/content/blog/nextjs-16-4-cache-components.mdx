@@ -42,15 +42,11 @@ draft: false
 ---
 Vercel's Next.js team released Next.js 16.4, and its biggest change is a recommendation, not a feature: Cache Components are now the suggested way to build every Next.js app. The team says Cache Components will become the default in Next.js 17, so any App Router project has a migration ahead, and 16.4 is the release to start planning it.
 
-The ERP I led and co-developed at my former agency used a Next.js 16 and React 19 front end, so this is the upgrade path I would be on. It is part of my [Tech Stacks](/topics/tech-stacks) writing, and my post on [Laravel vs Next.js](/blog/laravel-vs-nextjs) covers where Next.js fits in a business system.
+The ERP I led and co-developed at my former agency used a Next.js 16 and React 19 front end, so this is the upgrade path I would be on. My post on [Laravel vs Next.js](/blog/laravel-vs-nextjs) covers where Next.js fits in a business system.
 
 ## What happened?
 
 The Next.js team published [Next.js 16.4](https://nextjs.org/blog/next-16-4) on October 6, 2026. The post says that "starting with Next.js 16.4," Cache Components are recommended "as the best choice for every Next.js app," and that all new apps from `create-next-app` have them on by default.
-
-![A DDR2 DIMM computer memory module](../../assets/images/content/nextjs-16-4-cache-components-1.jpg "A DDR2 DIMM computer memory module")
-
-*Cache Components let Next.js keep parts of a page ready in a cache instead of rebuilding them on every request. Photo: [SaltyCruton](https://commons.wikimedia.org/wiki/File:DDR2_DIMM_Memory.jpg "SaltyCruton's photo on Wikimedia Commons"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
 
 The Next.js team listed the headline changes on X:
 
@@ -65,10 +61,6 @@ Cache Components are a way to mark which parts of a page can be cached, using a 
 * **Lighter tooling.** The Turbopack disk cache uses 20 to 25 percent less space, server code in development recompiles only when a request needs it, and production builds get shorter CSS class names and smaller JavaScript.
 * **React 19.3.** Next.js 16.4 ships with [React 19.3](https://react.dev/blog/2026/09/09/react-19-3), including stable View Transitions.
 * **Upgrade help.** A new `next upgrade --agent` command prepares migration guides and codemods for a coding agent to apply.
-
-![A server room with racks of computers](../../assets/images/content/nextjs-16-4-cache-components-2.jpg "A server room with racks of computers")
-
-*Caching means fewer trips to your server for every visitor. Photo: [sylvar](https://commons.wikimedia.org/wiki/File:Server_room_-_Flickr_-_sylvar.jpg "sylvar's photo on Wikimedia Commons"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
 
 ## What does it mean for small businesses and founders?
 

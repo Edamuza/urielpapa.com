@@ -1,0 +1,513 @@
+---
+// "Reviews and recommendations" (Uriel, 11 Dec 2026): every LinkedIn
+// recommendation, word for word (src/data/recommendations.json; none is
+// shortened or edited), as a carousel of cards. Each card shows the person's
+// LinkedIn photo, name and headline (linked to their profile), the text, and
+// how they know Uriel.
+//
+// The carousel never moves on its own. It is one native scroll-snap row
+// (the same pattern as the project carousel in Shipped.astro): the visitor
+// swipes it, scrolls it with the arrow keys, or clicks the arrow buttons,
+// which move one card at a time and grey out at either end.
+//
+// Long recommendations show their first lines; "Read all" opens the whole
+// text in a pop-up (a native <dialog>). The full text is in the card too,
+// only hidden from view, so nothing is cut.
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+import data from "@/data/recommendations.json";
+import { SOCIALS } from "@/config";
+import IconLinkedin from "@/assets/icons/socials/linkedin.svg";
+import IconX from "@/assets/icons/IconX.svg";
+import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
+import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+
+const photos = import.meta.glob<{ default: ImageMetadata }>(
+  "@/assets/images/recommenders/*.jpg",
+  { eager: true }
+);
+const photoOf = (slug: string) => {
+  const hit = Object.entries(photos).find(([path]) =>
+    path.endsWith(`/${slug}.jpg`)
+  );
+  if (!hit) throw new Error(`No recommender photo "${slug}.jpg"`);
+  return hit[1].default;
+};
+
+const linkedin = SOCIALS.find(s => s.name === "linkedin")?.url;
+const recs = data.recommendations;
+const words = ["zero", "one", "two", "three", "four", "five", "six"];
+const count = (n: number) => words[n] ?? String(n);
+const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
+const monthYear = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+// Longer than the card shows (about four lines): gets "Read all". Every
+// current recommendation is, so the cards stay short and the full text is
+// one tap away in the pop-up.
+const LONG = 150;
+const isLong = (text: readonly string[]) => text.join(" ").length > LONG;
+---
+
+<section id="recommendations" class="pt-20 lg:pt-28" aria-labelledby="recs-h">
+  <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div>
+      <h2 id="recs-h" class="h-display max-w-3xl">
+        Reviews and <span class="marker">recommendations</span>
+      </h2>
+      <p class="text-muted-foreground mt-3">
+        {capital(count(recs.length))} people I worked with wrote these on LinkedIn.
+        I didn't change a word.
+      </p>
+    </div>
+    <div class="flex items-center gap-4">
+      {
+        linkedin && (
+          <a
+            href={`${linkedin}details/recommendations/`}
+            class="font-semibold whitespace-nowrap"
+            rel="noopener"
+            title="Read all of Uriel Papa's recommendations on LinkedIn"
+          >
+            Read them on LinkedIn ↗
+          </a>
+        )
+      }
+      <span class="flex gap-2" data-recs-nav hidden>
+        <button
+          type="button"
+          class="recs-nav"
+          data-recs-prev
+          aria-controls="recs-track"
+          aria-label="Previous recommendations"
+          title="Previous recommendations"
+        >
+          <IconArrowLeft class="size-5" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="recs-nav"
+          data-recs-next
+          aria-controls="recs-track"
+          aria-label="Next recommendations"
+          title="Next recommendations"
+        >
+          <IconArrowRight class="size-5" aria-hidden="true" />
+        </button>
+      </span>
+    </div>
+  </div>
+
+  <div
+    id="recs-track"
+    class="recs-track mt-8"
+    role="region"
+    aria-label="LinkedIn recommendations"
+    tabindex="0"
+    data-recs
+  >
+    <ul class="recs-row">
+      {
+        recs.map((r, i) => (
+          <li>
+            <figure
+              class="rec-card"
+              data-long={isLong(r.text) ? "" : undefined}
+            >
+              <figcaption class="rec-person">
+                <a
+                  href={r.profile}
+                  class="rec-photo"
+                  rel="noopener"
+                  title={`${r.name} on LinkedIn`}
+                  tabindex="-1"
+                  aria-hidden="true"
+                >
+                  <Image
+                    src={photoOf(r.photo)}
+                    alt={`${r.name}, from his LinkedIn profile`}
+                    title={`${r.name}'s LinkedIn photo`}
+                    width={56}
+                    height={56}
+                    densities={[1, 2]}
+                    loading="lazy"
+                  />
+                </a>
+                <span class="min-w-0">
+                  <a
+                    href={r.profile}
+                    class="rec-name"
+                    rel="noopener"
+                    title={`Open ${r.name}'s LinkedIn profile`}
+                  >
+                    {r.name}
+                    <IconLinkedin class="rec-in" aria-hidden="true" />
+                  </a>
+                  <span class="rec-role">{r.headline}</span>
+                </span>
+              </figcaption>
+
+              <blockquote class="rec-quote">
+                {r.text.map(p => (
+                  <p>{p}</p>
+                ))}
+              </blockquote>
+              {isLong(r.text) && (
+                <button
+                  type="button"
+                  class="rec-more"
+                  data-rec-more={i}
+                  aria-haspopup="dialog"
+                >
+                  Read all
+                  <span class="sr-only"> from {r.name}</span>
+                </button>
+              )}
+
+              <p class="rec-meta">
+                {r.relation} · {monthYear(r.date)}
+              </p>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <dialog class="rec-dialog" data-rec-dialog aria-labelledby="rec-dialog-name">
+    <div class="rec-dialog__panel">
+      <button
+        type="button"
+        class="rec-dialog__close"
+        data-rec-close
+        aria-label="Close"
+      >
+        <IconX class="size-5" aria-hidden="true" />
+      </button>
+      <div data-rec-dialog-body></div>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const track = document.querySelector<HTMLElement>("[data-recs]");
+  const dialog = document.querySelector<HTMLDialogElement>("[data-rec-dialog]");
+  const body = document.querySelector<HTMLElement>("[data-rec-dialog-body]");
+
+  // The carousel: a native scroll-snap row (swipe, trackpad, arrow keys and
+  // Shift+wheel all work), with arrow buttons that move one card at a time
+  // and grey out at either end. Nothing moves unless the visitor moves it.
+  const row = track?.querySelector<HTMLElement>(".recs-row");
+  const nav = document.querySelector<HTMLElement>("[data-recs-nav]");
+  const prev = document.querySelector<HTMLButtonElement>("[data-recs-prev]");
+  const next = document.querySelector<HTMLButtonElement>("[data-recs-next]");
+  if (track && row && nav && prev && next) {
+    const step = () => {
+      const first = row.firstElementChild as HTMLElement | null;
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      return (first?.offsetWidth ?? track.clientWidth) + gap;
+    };
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      nav.hidden = max <= 1;
+      prev.disabled = track.scrollLeft <= 1;
+      next.disabled = track.scrollLeft >= max - 1;
+    };
+    const go = (dir: 1 | -1) =>
+      track.scrollBy({
+        left: dir * step(),
+        behavior: motion.matches ? "auto" : "smooth",
+      });
+    prev.addEventListener("click", () => go(-1));
+    next.addEventListener("click", () => go(1));
+    track.addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    update();
+  }
+
+  if (track && dialog && body) {
+    // "Read all": a copy of the card, fully open, in the pop-up.
+    const cards = [...track.querySelectorAll<HTMLElement>(".rec-card")];
+    let opener: HTMLElement | null = null;
+    track.addEventListener("click", e => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>(
+        "[data-rec-more]"
+      );
+      if (!btn) return;
+      const card = cards[Number(btn.dataset.recMore)];
+      if (!card) return;
+      const copy = card.cloneNode(true) as HTMLElement;
+      copy.removeAttribute("data-long");
+      copy.classList.add("rec-card--full");
+      copy.querySelector(".rec-more")?.remove();
+      copy.querySelector(".rec-name")?.setAttribute("id", "rec-dialog-name");
+      body.replaceChildren(copy);
+      opener = btn;
+      dialog.showModal();
+    });
+    dialog.addEventListener("close", () => {
+      opener?.focus({ preventScroll: true });
+    });
+    dialog
+      .querySelector("[data-rec-close]")
+      ?.addEventListener("click", () => dialog.close());
+    // A click on the dimmed backdrop (outside the panel) closes it too.
+    dialog.addEventListener("click", e => {
+      if (e.target === dialog) dialog.close();
+    });
+  }
+</script>
+
+<style>
+  /* One row of cards that scrolls sideways and snaps to each card: about
+     one and a bit on phones (so the next card peeks in), two on wider
+     screens, three on desktop. It only moves when the visitor moves it. */
+  .recs-track {
+    /* Keeps the visually hidden "from <name>" labels inside the scroll box,
+       so they can't widen the page. */
+    position: relative;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    /* Room for the card borders and shadows inside the scroll box. */
+    padding: 2px 2px 1.5rem;
+    margin-inline: -2px;
+    scroll-padding-inline: 2px;
+    border-radius: 0.75rem;
+  }
+  .recs-track::-webkit-scrollbar {
+    display: none;
+  }
+  .recs-track:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .recs-row {
+    display: grid;
+    grid-auto-flow: column;
+    /* Compact cards (Uriel, 11 Dec 2026): two to three on screen. Phones
+       show one card and a good part of the next; 40rem and up show two;
+       64rem and up show three. */
+    grid-auto-columns: 64%;
+    gap: 0.75rem;
+  }
+  .recs-row > li {
+    display: flex;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  @media (min-width: 40rem) {
+    .recs-row {
+      grid-auto-columns: calc((100% - 1rem) / 2);
+      gap: 1rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .recs-row {
+      grid-auto-columns: calc((100% - 2rem) / 3);
+    }
+  }
+  /* Same arrows as the project carousel, at a 44px touch target. */
+  .recs-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: inherit;
+    transition:
+      border-color 150ms ease,
+      opacity 150ms ease;
+  }
+  .recs-nav:hover:not(:disabled) {
+    border-color: var(--control-border);
+  }
+  .recs-nav:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  /* The card: person at the top, the words in the middle, how they know
+     Uriel at the bottom. Cards in the row share one height. */
+  .rec-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--background);
+    box-shadow: 0 12px 32px -24px rgb(0 0 0 / 0.3);
+  }
+  .rec-person {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .rec-photo {
+    flex: none;
+  }
+  .rec-photo :global(img) {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    object-fit: cover;
+    background: var(--muted);
+  }
+  .rec-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+  }
+  .rec-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .rec-in {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    color: var(--muted-foreground);
+  }
+  /* Headlines run long: one line in the row, the whole one in the pop-up. */
+  .rec-role {
+    display: -webkit-box;
+    margin-top: 0.125rem;
+    overflow: hidden;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--muted-foreground);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .rec-quote {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+  /* A long one shows about four lines, fading out, until "Read all". */
+  .rec-card[data-long] .rec-quote {
+    max-height: calc(1.65em * 4);
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  }
+  .rec-more {
+    align-self: flex-start;
+    min-height: 2.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .rec-meta {
+    margin-top: auto;
+    padding-top: 0.25rem;
+    font-family: var(--ff-mono, ui-monospace, monospace);
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  /* The pop-up: the whole recommendation, centred over a dimmed page. */
+  .rec-dialog {
+    width: min(40rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0.75rem;
+    background: transparent;
+    color: inherit;
+  }
+  .rec-dialog::backdrop {
+    background: rgb(0 0 0 / 0.45);
+    backdrop-filter: blur(4px);
+  }
+  .rec-dialog[open] {
+    animation: rec-pop 0.22s ease-out;
+  }
+  @keyframes rec-pop {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem) scale(0.98);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rec-dialog[open] {
+      animation: none;
+    }
+  }
+  .rec-dialog__panel {
+    position: relative;
+  }
+  .rec-dialog__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    color: var(--muted-foreground);
+  }
+  .rec-dialog__close:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .rec-dialog :global(.rec-card--full) {
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    padding: 2rem;
+    box-shadow: none;
+  }
+  .rec-dialog :global(.rec-card--full .rec-person) {
+    padding-right: 2.5rem;
+  }
+  .rec-dialog :global(.rec-card--full .rec-role) {
+    display: block;
+  }
+  .rec-dialog :global(.rec-card--full .rec-quote) {
+    font-size: 1rem;
+  }
+</style>
+
+<style>
+  /* Phones: about one and a half cards on screen (Uriel, 11 Dec 2026), so
+     each card shows three lines of the recommendation; "Read all" opens the
+     whole text. */
+  @media (max-width: 39.99rem) {
+    .rec-card {
+      padding: 1rem;
+    }
+    .rec-photo :global(img) {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+    .rec-quote {
+      font-size: 0.875rem;
+    }
+    .rec-name {
+      font-size: 0.9375rem;
+    }
+    .rec-card[data-long] .rec-quote {
+      max-height: calc(1.65em * 3);
+    }
+  }
+</style>

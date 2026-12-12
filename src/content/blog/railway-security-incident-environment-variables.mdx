@@ -59,15 +59,11 @@ draft: false
 ---
 Railway, the app hosting platform, disclosed on October 21, 2026 that an unauthorized third party may have accessed the encrypted environment variables of its customers, and decrypted some of them. Environment variables are where most apps keep their secrets: database passwords, cloud keys, GitHub tokens and AI provider API keys. If you host anything on Railway, assume your secrets are exposed until you have rotated them.
 
-This one is close to home. [TravelEase](/projects/travelease), the tourism portal my capstone team built, is hosted on Vercel and Railway. This take is part of my [Tech Stacks](/topics/tech-stacks) writing, and it applies to anyone who keeps API keys on a hosting platform, including the [n8n and OpenRouter chatbot setup](/blog/n8n-messenger-instagram-chatbot) I wrote about.
+This one is close to home. [TravelEase](/projects/travelease), the tourism portal my capstone team built, is hosted on Vercel and Railway. This take applies to anyone who keeps API keys on a hosting platform, including the [n8n and OpenRouter chatbot setup](/blog/n8n-messenger-instagram-chatbot) I wrote about.
 
 ## What happened?
 
 Railway detected "anomalous activity involving systems that store customer environment variables" on the morning of October 21, according to its [security disclosure](https://blog.railway.com/p/security-disclosure-wednesday-october-21st), written by Jacob Cooper. The company believes the attack is part of a series aimed at platform companies, with the goal of compromising AI inference providers. Railway says it notified upstream providers so they could revoke keys proactively.
-
-![Railway tracks running into the distance](../../assets/images/content/railway-security-incident-environment-variables-1.jpg "Railway tracks running into the distance")
-
-*Railway, the app hosting platform, disclosed that customer environment variables may have been accessed. Photo: [Dr. Chinchu C.](https://commons.wikimedia.org/wiki/File:Railway_Track_India.jpg "Dr. Chinchu C.'s photo on Wikimedia Commons"), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/ "Creative Commons Attribution-ShareAlike 4.0 license").*
 
 Railway founder Jake Cooper shared the notice on X:
 
@@ -94,10 +90,6 @@ As of the 12:30 UTC update on October 22, the incident was still marked "Identif
 
 Railway's initial analysis suggests the impact "may be limited to a subset of users," and the company says it will email affected accounts. The review is still ongoing, which is why the disclosure asks every customer, not only the emailed ones, to roll their secrets.
 
-![A rack-mount server with its cover off, showing memory and drives](../../assets/images/content/railway-security-incident-environment-variables-2.jpg "A rack-mount server with its cover off, showing memory and drives")
-
-*Environment variables hold an app's secrets, such as API keys and database passwords. Photo: [Mynameismael](https://commons.wikimedia.org/wiki/File:Virtual_Private_Server.png "Mynameismael's photo on Wikimedia Commons"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
-
 Railway has not said how many accounts are in that subset, how the attacker got in or how the decryption happened. Sealed variables are another open question. [Railway's variables docs](https://docs.railway.com/guides/variables) say a sealed value is never shown in the UI and cannot be retrieved through the API or CLI. GitGuardian's [analysis of the incident](https://blog.gitguardian.com/railway-october-2026-incident-environment-variables/) notes the disclosure does not say whether sealed variables were in scope, and recommends rotating them as well. Until Railway answers these questions, every Railway user should act as if affected.
 
 Update, November 19, 2026: [Railway's November 10 incident report](https://blog.railway.com/p/incident-report-october-security-incident "Railway's incident report on the October 2026 security incident") says the attacker got in through a previously unknown flaw in its build infrastructure, then reached a longer-lived cloud credential and used it to decrypt some variables on October 21. It puts the upper bound at about 100,000 workspaces, or 1.85%, says the stored histories of 353 builds were read, sealed variables included, and estimates about US$740,000 in unauthorized AI token spend.
@@ -106,7 +98,7 @@ Update, November 19, 2026: [Railway's November 10 incident report](https://blog.
 
 The Railway incident is serious because environment variables are keys to other systems. A leaked AWS key, a GitHub token or a database password lets an attacker act outside Railway, in your cloud account, your code or your customer data. Railway's own follow-up guides for [AWS](https://blog.railway.com/p/security-disclosure-recommendation-check-for-anomalous-aws-access), [Google Cloud](https://blog.railway.com/p/security-disclosure-recommendation-check-for-anomalous-gcp-access) and [GitHub](https://blog.railway.com/p/security-disclosure-recommendation-check-for-anomalous-github-access) show where the damage can spread: new IAM users, new compute instances, surprise charges and webhooks that survive a password reset.
 
-There are early signs of real losses. Blockchain investigator Taylor Monahan estimated about US$371,000 in crypto theft across at least 19 networks, with a first theft transaction at 19:36 UTC on October 21, as [reported by crypto.news](https://crypto.news/railway-security-breach-linked-to-371000-crypto-theft-across-19-chains/). That figure is an outside estimate. Railway has not confirmed it, or how wallet credentials were obtained. In short, this is a credential exposure with reported abuse, not just an outage.
+There are early signs of real losses. Blockchain investigator Taylor Monahan estimated about US$371,000 in crypto theft across at least 19 networks, with a first theft transaction at 19:36 UTC on October 21, as [reported by crypto.news](https://crypto.news/railway-security-breach-linked-to-371000-crypto-theft-across-19-chains/). That figure is an outside estimate. Railway has not confirmed it, or how wallet credentials were obtained. In short, this is a credential exposure with reported abuse. It is more than an outage.
 
 ## What does it mean for small businesses and founders?
 

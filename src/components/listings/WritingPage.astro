@@ -8,13 +8,7 @@ import NewsletterBox from "@/components/NewsletterBox.astro";
 import Pagination from "@/components/Pagination.astro";
 import { HUBS } from "@/data/hubs";
 import { START_HERE } from "@/config";
-import {
-  getPosts,
-  getNewsTakes,
-  getNotes,
-  postUrl,
-  readingTime,
-} from "@/utils/content";
+import { getPosts, postUrl, readingTime } from "@/utils/content";
 import { postThumb } from "@/utils/thumbnails";
 import { breadcrumbNode, collectionNode } from "@/utils/schema";
 import { pageCount, pageHref, pageItems } from "@/utils/pagination";
@@ -28,8 +22,6 @@ const posts = pageItems(allPosts, page);
 const startHere = START_HERE.map(id => allPosts.find(p => p.id === id)).filter(
   p => p !== undefined
 );
-const newsCount = (await getNewsTakes()).length;
-const notesCount = (await getNotes()).length;
 const path = pageHref("/blog", page);
 const pageLabel = page > 1 ? `Page ${page} of ${pages}` : "";
 const title = "Writing";
@@ -75,11 +67,11 @@ const schema = [
           <li class="shrink-0">
             <a
               href="/blog"
-              class="bg-accent text-accent-foreground border-accent inline-flex items-center rounded-full border px-3 py-1 text-sm font-medium no-underline max-lg:min-h-11"
+              class="inline-flex items-center rounded-full border border-[var(--brand-ink)] bg-[var(--brand-tint)] px-3 py-1 text-sm font-medium text-[var(--brand-ink)] no-underline hover:underline max-lg:min-h-11"
               aria-current="page"
               title="All writing by Uriel Papa"
             >
-              All {allPosts.length}
+              All
             </a>
           </li>
           {
@@ -103,9 +95,9 @@ const schema = [
           name="q"
           type="search"
           placeholder="Search posts"
-          class="border-foreground bg-background min-h-11 w-full rounded-lg border px-3 py-2 text-base lg:w-52"
+          class="border-foreground bg-background min-h-11 w-full rounded-xl border px-3 py-2 text-base lg:w-52"
         />
-        <button type="submit" class="btn">Search</button>
+        <button type="submit" class="btn shrink-0">Search</button>
       </form>
     </div>
 
@@ -139,7 +131,7 @@ const schema = [
       <aside class="flex flex-col gap-6 lg:pb-12" aria-label="More to read">
         {
           startHere.length > 0 && (
-            <section class="rail-box" aria-labelledby="start-here-h">
+            <section aria-labelledby="start-here-h">
               <h2 id="start-here-h" class="h3 mb-2">
                 Start here
               </h2>
@@ -159,15 +151,17 @@ const schema = [
             </section>
           )
         }
-        <section class="rail-box" aria-labelledby="shorter-h">
+        <section
+          class="border-border border-t pt-5"
+          aria-labelledby="shorter-h"
+        >
           <h2 id="shorter-h" class="h3 mb-2">Shorter reads</h2>
           <p>
             <a href="/news" title="Uriel Papa's takes on recent tech news"
-              >{newsCount} news takes</a
+              >News takes</a
             > on the week's releases, and <a
               href="/notes"
-              title="Uriel Papa's short notes and quick tips"
-              >{notesCount} {notesCount === 1 ? "note" : "notes"}</a
+              title="Uriel Papa's short notes and quick tips">notes</a
             > under 400 words.
           </p>
         </section>

@@ -25,28 +25,17 @@ A news take is a short post (frame `news-take`, shown under /news) on a real ann
 - H2 questions, in this order: "What happened?", "What changed, in plain words?" (or, for incidents, "Who is affected?" and "How serious is it?"), "What does it mean for small businesses and founders?", "What should you do now?" (a numbered checklist for incidents). In-depth security takes can add a timeline table and a "What can we learn from it?" section.
 - Takeaways: 3-4 quotable sentences, each with a specific fact.
 
-## Photos (required: 2 or 3 per take)
+## Images (optional, never stock)
 
-Every news take carries 2 or 3 freely licensed photos that show the story's subject. `scripts/check-posts.mjs` fails the build for a take published from 4 Nov 2026 on that has fewer than 2 or more than 3, or a photo without alt text, a title or a credit line.
+Decided 11 Dec 2026 (DESIGN.md section 8): no stock photos. A take needs no image. Add one only when it shows something real that helps the reader:
 
-- **What to pick:** the actual company, product, place, agency building or person in the story when a free photo exists (for example the company's headquarters, the device, the regulator's office), otherwise a concrete photo of the subject (servers for a cloud story, a payment terminal for a payments story). No logos standing in for photos, no AI-generated images, no screenshots of press photos, no near-duplicates of a photo the post already uses.
-- **Licenses:** public domain, CC0, CC BY or CC BY-SA only (Unsplash and Pexels photos are fine through their Wikimedia Commons copies). Never NC or ND, never a press or stock photo without a clear reuse license.
-- **How, with fallbacks (never publish with fewer than 2 photos):**
-  1. Wikimedia Commons: `node scripts/news-photo.mjs search "<words>"`, then `node scripts/news-photo.mjs add <slug> <n> "File:<name>" --alt "<what it shows>" --caption "<one sentence tying it to the story>"`.
-  2. If Commons is down, rate-limited or has nothing that fits: Openverse, `node scripts/news-photo.mjs openverse "<words>"`, then `add <slug> <n> openverse:<id> …`.
-  3. If both fail: the site's own credited photos, `node scripts/news-photo.mjs library "<words>"`, then `node scripts/news-photo.mjs reuse <slug> <n> <file.jpg> --caption "…"`. It needs no network and keeps the photo's original credit. Pick the closest subject (the company's office, servers, a phone, the city), and say in the run report that the photo was reused.
+- a screenshot you took of the thing itself (the setting, the pricing page, the error, the dashboard), with private details blurred;
+- an official image published by the subject of the story (a product shot or diagram from the company's own announcement), credited to them;
+- Uriel's own photo or a urielpapa.com diagram.
 
-  The script checks the license, saves `src/assets/images/content/<slug>-<n>.jpg` and prints the image line and credit line to paste. Open the saved file and look at it before using it; write the alt text from what the photo really shows.
-- **Format** (what the script prints, and what hand-added photos must match):
+Never a freely licensed "concrete photo of the subject" (servers for a cloud story, a payment terminal for a payments story), and nothing from Wikimedia Commons, Openverse, Unsplash, Pexels or Flickr. `scripts/check-posts.mjs` fails the build when a caption credits one of those libraries or a Creative Commons license. `scripts/news-photo.mjs` is retired; don't use it.
 
-  ```md
-  ![Alt text describing the photo](../../assets/images/content/<slug>-1.jpg "Alt text describing the photo")
-
-  *One sentence tying the photo to the story. Photo: [Author](https://commons.wikimedia.org/wiki/File:… "Author's photo on Wikimedia Commons"), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/ "Creative Commons Attribution-ShareAlike 4.0 license").*
-  ```
-
-  The credit line sits right under its photo. Every link in it has a title.
-- **Placement:** photo 1 inside "What happened?", photo 2 inside "What changed…" and an optional photo 3 inside "What does it mean…", each after a paragraph, never between a lead-in sentence and its list, and never directly next to another photo or an embed.
+Format: `![Alt text](../../assets/images/content/<slug>-1.png "Alt text")`, then an italic caption on the next paragraph saying what it shows and where it is from (for example `*The new fee table on TikTok Shop's seller center, captured 12 Dec 2026.*`). Every link in a caption has a title.
 
 ## Embeds (required: at least one X or Threads post)
 
@@ -79,4 +68,4 @@ draft: false
 
 ## Model
 
-Read src/content/blog/gpt-6-sol-luna.mdx (a published news take with credited photos and an X embed) before writing.
+Read src/content/blog/gpt-6-sol-luna.mdx (a published news take with an X embed) before writing.

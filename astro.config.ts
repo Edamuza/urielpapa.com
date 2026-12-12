@@ -79,6 +79,13 @@ for (const hub of new Set(PUBLISHED.map(e => e.hub).filter(Boolean))) {
  * "<name> Fallback" family in src/styles/fonts.css replaces them and also finds
  * Liberation Sans, so the fallback works there too.
  */
+/** Unicode ranges of @fontsource's "latin" and "latin-ext" files (from the
+ * packages' own CSS). */
+const LATIN_RANGE =
+  "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
+const LATIN_EXT_RANGE =
+  "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
+
 function localFont(
   name: string,
   pkg: string,
@@ -90,16 +97,26 @@ function localFont(
   const styles = italic
     ? (["normal", "italic"] as const)
     : (["normal"] as const);
-  const variants = weights.flatMap(weight =>
-    styles.map(style => ({
-      weight,
-      style,
-      display: "swap" as const,
-      src: [
-        `@fontsource/${pkg}/files/${pkg}-latin-${weight}-${style}.woff2`,
-        `@fontsource/${pkg}/files/${pkg}-latin-${weight}-${style}.woff`,
-      ] as [string, string],
-    }))
+  // Two subsets per weight: "latin" for nearly every page, and "latin-ext",
+  // which the browser fetches only when a page uses one of its characters
+  // (the peso sign, U+20B1). Latin comes first, so the social cards pick it.
+  const subsets = [
+    ["latin", LATIN_RANGE],
+    ["latin-ext", LATIN_EXT_RANGE],
+  ] as const;
+  const variants = subsets.flatMap(([subset, range]) =>
+    weights.flatMap(weight =>
+      styles.map(style => ({
+        weight,
+        style,
+        display: "swap" as const,
+        unicodeRange: range.split(",") as [string, ...string[]],
+        src: [
+          `@fontsource/${pkg}/files/${pkg}-${subset}-${weight}-${style}.woff2`,
+          `@fontsource/${pkg}/files/${pkg}-${subset}-${weight}-${style}.woff`,
+        ] as [string, string],
+      }))
+    )
   );
   return {
     name,
@@ -116,6 +133,9 @@ function localFont(
 export default defineConfig({
   site: SITE_URL,
   trailingSlash: "never",
+  // The events listing merged into the About page (Uriel, 12 Dec 2026). Event
+  // notes keep their own /events/<slug> pages.
+  redirects: { "/events": "/about#events" },
   // Static pages from the CDN (Vercel) or Nginx (VPS); only /api/*, /dashboard,
   // /keystatic and /preview/* run on demand.
   output: "static",
@@ -182,26 +202,22 @@ export default defineConfig({
   },
   // Self-hosted from @fontsource packages so builds never depend on a font CDN.
   fonts: [
+    // IBM Plex Sans for headings and body, IBM Plex Mono for dates, counters
+    // and code (PRODUCT.md): one family with its own mono, and both carry the
+    // peso sign. Headings at 600, body at 400.
     localFont(
-      "Bricolage Grotesque",
-      "bricolage-grotesque",
-      "--ff-display",
-      [600, 700],
-      ["system-ui", "sans-serif"]
-    ),
-    localFont(
-      "Albert Sans",
-      "albert-sans",
+      "IBM Plex Sans",
+      "ibm-plex-sans",
       "--ff-body",
       [400, 500, 600, 700],
       ["system-ui", "sans-serif"],
       { italic: true }
     ),
     localFont(
-      "JetBrains Mono",
-      "jetbrains-mono",
+      "IBM Plex Mono",
+      "ibm-plex-mono",
       "--ff-mono",
-      [400],
+      [400, 500],
       ["ui-monospace", "monospace"]
     ),
   ],

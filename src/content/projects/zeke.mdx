@@ -5,7 +5,7 @@ updated: 2026-11-19
 description: An open-source update and security center for macOS that checks every app, tool and library on a Mac, flags known vulnerabilities and updates on your schedule.
 summary: >-
   My Mac had apps, Homebrew packages, npm tools for several Node installs, Ruby gems and Python packages, each with its own updater and none of them telling me the whole story. I built Zeke, a local-first update and security center that lists all of it in one place, says honestly what's current, what's new and what it can't tell, checks for known vulnerabilities, and updates on a schedule I control. It runs on the Python that ships with macOS, with no account, no cloud and no telemetry.
-outcome: One local dashboard for 11 kinds of Mac software, with vulnerability checks, security-first update plans and no third-party dependencies.
+outcome: One app that checks 11 kinds of software on a Mac for known security holes and plans safe updates, without relying on any outside code.
 period: November 2026
 year: 2026
 role: Designed it and directed the AI agents that built and tested it
@@ -20,17 +20,17 @@ stack:
 hubs:
   - tech-stacks
   - automation
-order: 14
-featured: true
+order: 12
+featured: false
 draft: false
 cover: ../../assets/images/content/zeke-how-it-works.png
 coverAlt: "Diagram of how Zeke works: 11 sources on a Mac, from macOS and App Store apps to Homebrew, npm, Ruby gems and Python packages, feed one engine that gives every item one of three states, up to date, new version or can't tell, and runs security checks, leading to an update plan, Open and update for self-updating apps, and fixes shown as commands to copy, all behind a privacy ledger"
 repo: Edamuza/zeke
 ---
 
-## Abstract: Zeke in brief
+## In short
 
-A Mac collects software from many places. Apps come from the App Store, from downloads and from Homebrew. Developer tools come from npm, Ruby gems, Python and their own installers. Each has its own updater, and none of them tells you about the rest. I built Zeke, an open-source update and security center for macOS. It lists every app, tool and library in one place and gives each one of three honest states: up to date, new version, or can't tell. It checks installed versions against known vulnerabilities, puts security fixes first in its update plan, and never runs `sudo` or deletes anything. It runs on the Python that ships with macOS, with no account, no cloud and no telemetry.
+Zeke gives every item one of three honest states: up to date, new version, or can't tell. It checks installed versions against known security holes, puts security fixes first in its update plan, and never uses admin rights (`sudo`) or deletes anything.
 
 ## The problem I saw: a dozen updaters and no single answer
 

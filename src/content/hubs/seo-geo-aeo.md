@@ -1,7 +1,7 @@
 ---
 title: SEO, GEO and AEO
 seoTitle: "SEO, GEO and AEO: How Search Is Changing"
-description: How search is evolving, from Google results to AI answers. GEO and AEO fundamentals, semantic and technical SEO, and how to read Search Console data.
+description: How people find a business on Google and in AI answers. GEO and AEO are the names for showing up in AI answers like ChatGPT, not only on Google.
 summary: How search is evolving, with GEO and AEO fundamentals, semantic SEO and technical SEO.
 order: 4
 startHere:

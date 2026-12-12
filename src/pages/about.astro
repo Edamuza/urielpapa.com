@@ -3,13 +3,15 @@ import Layout from "@/layouts/Layout.astro";
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import SocialIcon from "@/components/SocialIcon.astro";
 import StackMarquee from "@/components/StackMarquee.astro";
+import SponsorList from "@/components/SponsorList.astro";
 import CertificationList from "@/components/CertificationList.astro";
-import { SITE, SOCIALS, WORK_WITH_ME_HREF } from "@/config";
-import { HUBS } from "@/data/hubs";
+import { SITE, SOCIALS, BOOK_A_CALL_HREF } from "@/config";
 import events from "@/data/events.json";
 import { BUILD_TOOLS, GROW_TOOLS } from "@/data/tech-stack";
-import { getProjects, projectUrl } from "@/utils/content";
+import { getEventNotes, postUrl } from "@/utils/content";
 import { abs, breadcrumbNode, PERSON_ID } from "@/utils/schema";
+import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
+import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
 
 const crumbs = [
   { name: "Home", href: "/" },
@@ -17,36 +19,6 @@ const crumbs = [
 ];
 
 // Everything below comes from the site and Uriel's resume (November 2026).
-
-const method = [
-  {
-    word: "See",
-    line: "the problem",
-    proof: [
-      "A client fit-check form and consultation playbook that qualify leads before a call.",
-      "A 23-page semantic SEO master plan built from Search Console, GA4, Bing Webmaster and Google Trends data.",
-      "12 SOPs, plus the job descriptions and contracts the team worked from.",
-    ],
-  },
-  {
-    word: "Build",
-    line: "the solution",
-    proof: [
-      "An ERP with 115 pages, 144 data models and 5,241 automated tests, in under 3 months.",
-      "An NFC card platform with 497 tests and a client quotation portal with 174.",
-      "A multi-agent Claude Code pipeline that audits a production codebase in under 6 minutes.",
-    ],
-  },
-  {
-    word: "Grow",
-    line: "the business",
-    proof: [
-      "Close rate from 15% to 30% across 40 consultations.",
-      "33 lead conversations in 5 days of Meta ads, about US$1 each.",
-      "150 NFC cards sold in their first 2 months, and clients' organic clicks up about 40%.",
-    ],
-  },
-];
 
 /** A photo from Uriel's own library, served from public/images/about at
  * 640 and 1280 wide (AVIF and WebP, metadata stripped). Captions say only
@@ -57,9 +29,15 @@ type Photo = {
   height: number;
   alt: string;
   caption: string;
+  /** Shown at the column's full width: the team photo, the one image that
+   * proves the agency's team existed (DESIGN.md, proof rules). */
+  wide?: boolean;
   /** A line or two on what was happening, shown under the caption. It is
    * trusted HTML written here, so it may hold links (each with a title). */
   story?: string;
+  /** Where the 4:3 crop centres when the face isn't in the top third, as a
+   * CSS object-position (default "center 25%"). */
+  position?: string;
 };
 /** One stop on a year's timeline, in month order. A stop with no `what` only
  * carries photos. The page gathers each year's photos into one strip, in
@@ -75,22 +53,7 @@ type Chapter = {
   lead?: string[];
   entries: Entry[];
 };
-const photo = (
-  src: string,
-  width: number,
-  height: number,
-  alt: string,
-  caption: string,
-  story?: string
-): Photo => ({
-  src: `/images/about/${src}`,
-  width,
-  height,
-  alt,
-  caption,
-  story,
-});
-const years: Chapter[] = [
+const FREELANCE_STOPS: Chapter[] = [
   {
     year: "2023",
     entries: [
@@ -103,6 +66,15 @@ const years: Chapter[] = [
         when: "Oct",
         what: "WordPress developer, freelance",
         note: "Built client sites for international marketing and advertising agencies.",
+        photos: [
+          {
+            src: "/images/about/more-hang-3",
+            width: 1280,
+            height: 960,
+            alt: "A laptop open on a long café table at night, with a group of people sitting further down the table",
+            caption: "Freelancing while still a student.",
+          },
+        ],
       },
     ],
   },
@@ -119,67 +91,17 @@ const years: Chapter[] = [
         what: "Project manager",
         note: "Ran 10 client projects and delivered 95% on time.",
       },
-      {
-        when: "Dec",
-        photos: [
-          photo(
-            "2024-12-group",
-            1280,
-            853,
-            "Uriel Papa with a group of twelve people outdoors at night under string lights",
-            "December 2024.",
-            "Our first year-end get-together. Most of these people had only ever been faces on a video call until that night."
-          ),
-        ],
-      },
     ],
   },
+];
+const FOUNDER_STOPS: Chapter[] = [
   {
     year: "2025",
-    lead: [
-      "I founded VITE SEO Digital Advertising in March 2025, still an undergraduate. It grew to up to 22 people across sales, development, marketing and SEO. Counting the freelance teams before it, I've led 50+ people in all.",
-    ],
     entries: [
       {
         when: "Mar",
-        what: "Founded VITE SEO Digital Advertising",
-        note: "At 21. Onboarded and trained 15 hires and wrote 12 SOPs.",
-      },
-      {
-        when: "May",
-        photos: [
-          photo(
-            "2025-05-office",
-            1280,
-            720,
-            "Uriel Papa in a black suit and sunglasses at the opening of his agency's first office, with blue cubicles and balloons",
-            "Office opening, May 2025.",
-            "Opening day of our first office, back when we were Vercel Digital Marketing, the agency that soon became VITE SEO. We celebrated with balloons and soda."
-          ),
-          photo(
-            "2025-05-mirror",
-            1280,
-            1707,
-            "Uriel Papa in a black shirt taking a mirror photo against a dark green wall",
-            "Pasay, May 2025.",
-            "A quiet night out after a long week of client calls. I've learned to stop and mark the small wins."
-          ),
-        ],
-      },
-      {
-        when: "Nov",
-        what: "Philippine SME Business Expo",
-        note: "Attended, and wrote up what I learned about how small businesses adopt technology.",
-        photos: [
-          photo(
-            "2025-11-sme-expo",
-            1280,
-            1707,
-            "Uriel Papa wearing a Philippine SME Business Expo badge in a crowded exhibition hall",
-            "At the expo, November 2025.",
-            "I walked every aisle asking owners what slowed them down most. The answer was almost always the same: time."
-          ),
-        ],
+        what: "Founded Vercel SEO",
+        note: "Later renamed VITE SEO Digital Advertising. Onboarded and trained 15 hires and wrote 12 SOPs.",
       },
     ],
   },
@@ -187,134 +109,18 @@ const years: Chapter[] = [
     year: "2026",
     entries: [
       {
-        when: "Feb",
-        what: "Speakerscon",
-        note: "Attended The Premier Branding and Marketing Conference of 2026.",
-        photos: [
-          photo(
-            "2026-02-speakerscon",
-            1280,
-            1707,
-            "Uriel Papa in a grey suit holding a briefcase in front of the Speakerscon welcome backdrop",
-            "At Speakerscon, February 2026.",
-            "I came to learn how the best brands tell their story, and left with pages of notes for our clients."
-          ),
-        ],
-      },
-      {
-        when: "Feb",
-        photos: [
-          photo(
-            "2026-02-talk",
-            1280,
-            720,
-            "Uriel Papa standing and speaking to a seated group in a café",
-            "February 2026. Photo by Bruce Dan Reyes.",
-            "My first time sharing what we'd learned with a room of business owners. I was nervous, and they were kind."
-          ),
-          photo(
-            "2026-02-group",
-            1280,
-            720,
-            "Uriel Papa in a group of about twenty people around café tables",
-            "Makati, February 2026.",
-            "Breakfast with fellow founders. Everyone at those tables was building something, and everyone was willing to help."
-          ),
-          photo(
-            "2026-02-microsoft",
-            1280,
-            1707,
-            "Uriel Papa in a black blazer in front of a Microsoft sign and a gold slatted wall",
-            "Microsoft's office in Makati, February 2026.",
-            "Walking through Microsoft's office reminded me how far good systems can take a small team."
-          ),
-        ],
-      },
-      {
-        when: "May",
-        photos: [
-          photo(
-            "2026-05-certificates",
-            1280,
-            960,
-            "Uriel Papa with four teammates holding green certificate folders under a university welcome sign after finishing their TravelEase thesis",
-            "TravelEase thesis team, Manila, May 2026.",
-            'Finishing our thesis and capstone, <a href="/projects/travelease" title="TravelEase, a tourism portal for Tagaytay built as a capstone thesis">TravelEase</a>.'
-          ),
-        ],
-      },
-      {
         when: "Jul",
         what: "Built the company's own ERP",
         note: "With the in-house team: HR and payroll, CRM, projects and accounting behind one login.",
       },
       {
-        when: "Jul",
-        photos: [
-          photo(
-            "2026-07-taguig",
-            1280,
-            1707,
-            "Uriel Papa standing beside another attendee at the first App Builders PH event, in an office in Taguig",
-            "First App Builders PH event, Taguig, July 2026.",
-            'The first <a href="https://www.appbuildersph.com/" title="App Builders PH, the community for Filipino app builders" target="_blank" rel="noopener">App Builders PH</a> event, hosted by <a href="https://bryllim.com/" title="Bryl Lim, AI and software engineer and founder of App Builders PH" target="_blank" rel="noopener">Bryl Lim</a>. A room full of Filipino builders sharing what they were making.'
-          ),
-        ],
-      },
-      {
-        when: "Aug",
-        what: "Graduated cum laude",
-        note: "BS Information Systems, Technological University of the Philippines.",
-        photos: [
-          photo(
-            "2026-06-graduation",
-            1280,
-            1920,
-            "Uriel Papa's graduation portrait in a black toga with a gold hood",
-            "Graduation portrait.",
-            "Four years of juggling classes and clients, finished cum laude."
-          ),
-        ],
-      },
-      {
-        when: "Oct",
-        what: "AppBuildersPH Hackathon",
-        note: "Co-developed Tell Liora, an offline maternal-care app.",
+        when: "Nov",
+        what: "Closed the startup",
+        note: "After financial losses.",
       },
     ],
   },
 ];
-
-const BUILDS = [
-  "vite-seo-erp",
-  "nfc-card-platform",
-  "quotation-portal",
-  "wordpress-seo-plugins",
-  "travelease",
-  "tell-liora",
-  "archive-downloader",
-];
-const projects = (await getProjects())
-  .filter(p => BUILDS.includes(p.id))
-  .sort((a, b) => BUILDS.indexOf(a.id) - BUILDS.indexOf(b.id));
-
-// The result each build is known for. `figure` is set in large type; builds
-// without a number carry a short `text` instead.
-const results: Record<
-  string,
-  { pre?: string; figure?: string; label?: string; text?: string }
-> = {
-  "vite-seo-erp": { pre: "About", figure: "US$390", label: "a month saved" },
-  "nfc-card-platform": { figure: "150", label: "cards sold in 2 months" },
-  "quotation-portal": { figure: "174", label: "automated tests" },
-  "wordpress-seo-plugins": {
-    figure: "10 min",
-    label: "for a site audit, down from 2 hours",
-  },
-  travelease: { figure: "411", label: "automated tests" },
-  "tell-liora": { text: "AppBuildersPH Hackathon 2026" },
-  "archive-downloader": { text: "Wayback pages to WordPress" },
-};
 
 const schema = [
   {
@@ -326,11 +132,845 @@ const schema = [
   },
   breadcrumbNode(crumbs),
 ];
+
+/** Events I've attended: a photo card for each event that has a photo whose
+ * banner, slides or Uriel's own notes identify the event. A takeaway is only
+ * shown where Uriel has written one; events without a confirmed photo are
+ * listed after the cards. Keys are `${name}|${date}` from events.json. */
+type EventPhoto = {
+  src: string;
+  width: number;
+  height: number;
+  alt: string;
+  /** CSS object-position for the 4:3 crop, when the subject sits low. */
+  position?: string;
+  /** Who took it, shown on the photo. */
+  credit?: string;
+};
+/** An event's photos (the first one is the cover) and Uriel's takeaway. A
+ * card with more than one photo is a small swipeable set. The photos that
+ * used to sit in the About timeline strips live here now (Uriel, 11 Dec
+ * 2026). */
+type EventMedia = { photos: EventPhoto[]; takeaway?: string };
+const pic = (
+  src: string,
+  width: number,
+  height: number,
+  alt: string,
+  extra: Pick<EventPhoto, "position" | "credit"> = {}
+): EventPhoto => ({
+  src: `/images/about/${src}`,
+  width,
+  height,
+  alt,
+  ...extra,
+});
+const EVENT_PHOTOS: Record<string, EventMedia> = {
+  "WordCamp Philippines 2026|2026-08": {
+    photos: [
+      pic(
+        "2026-08-wordcamp-ph",
+        960,
+        1280,
+        "A speaker in a red dress presenting Build Your Own AI OS on the WordCamp Philippines 2026 stage",
+        { position: "center 65%" }
+      ),
+      pic(
+        "more-wc-1",
+        1280,
+        1707,
+        "Uriel Papa in a black sweater and lanyard beside a “Swag Table” sponsor banner",
+        { position: "center 38%" }
+      ),
+    ],
+    takeaway:
+      "AI now sits between people and websites, so a customer may meet your content in an AI answer before they ever load your page. Clear, quotable content matters as much as ranking.",
+  },
+  "App Builders PH, first event|2026-07": {
+    photos: [
+      pic(
+        "2026-07-taguig",
+        1280,
+        1707,
+        "Uriel Papa standing beside another attendee at the first App Builders PH event, in an office in Taguig",
+        { position: "center 55%" }
+      ),
+    ],
+    takeaway: "A room full of Filipino builders sharing what they were making.",
+  },
+  "Level-Up Leadership: Agile, Able, Adapt|2026-06": {
+    photos: [
+      pic(
+        "2026-06-level-up-leadership",
+        1280,
+        883,
+        "Uriel Papa, right, with Francis Kong, center, and another attendee in front of the Level-Up Leadership stage screen",
+        { position: "15% center" }
+      ),
+      pic(
+        "more-lvl-1",
+        1280,
+        1707,
+        "A speaker presenting a slide titled “The Great Generational Shift” to a seated audience",
+        { position: "center 40%" }
+      ),
+      pic(
+        "more-lvl-2",
+        1280,
+        1707,
+        "A slide titled “The Leadership Application: Agile, Able, Adapt” with a speaker at a lectern",
+        { position: "center 40%" }
+      ),
+    ],
+    takeaway:
+      "A small team can apply Agile by reviewing its few most important customers often, instead of relying on an old picture of who the customer is.",
+  },
+  "AI at Work PH|2026-06": {
+    photos: [
+      pic(
+        "2026-06-ai-at-work-ph",
+        960,
+        1280,
+        "Uriel Papa in a dark suit and sunglasses in front of the AI at Work PH stage screen",
+        { position: "center 65%" }
+      ),
+    ],
+    takeaway:
+      "More than 550 leaders signed up for 100 seats, so companies here are asking how to use AI at work. The easiest start is the AI inside tools your team already uses.",
+  },
+  "Franchise & Business Seminars Asia Philippines 2026|2026-04": {
+    photos: [
+      pic(
+        "2026-04-franchise-asia",
+        960,
+        1280,
+        "The entrance arch of the Franchise Asia Business Seminars",
+        { position: "center 45%" }
+      ),
+    ],
+    takeaway:
+      "Systems come before team and scale. AI works better as one plan for the whole company, with people brought along, than as tools each team picks on its own.",
+  },
+  "The Premier Branding and Marketing Conference of 2026|2026-02": {
+    photos: [
+      pic(
+        "2026-02-speakerscon-stage",
+        1280,
+        672,
+        "Speakers lined up on the red Speakerscon stage"
+      ),
+      pic(
+        "2026-02-speakerscon",
+        1280,
+        1707,
+        "Uriel Papa in a grey suit holding a briefcase in front of the Speakerscon welcome backdrop",
+        { position: "center 62%" }
+      ),
+    ],
+    takeaway:
+      "Now that AI makes generic content cheap, the person behind the brand matters more. What people see you do over time counts more than one good moment.",
+  },
+  "International Women's Day 2026|2026-02": {
+    photos: [
+      pic(
+        "2026-02-break-the-pattern",
+        1280,
+        720,
+        "A large group of attendees in front of the Break The Pattern stage screen"
+      ),
+    ],
+    takeaway:
+      "A builder is not a job title. A builder is defined by what the thing they built changes.",
+  },
+  "4th Annual Research Colloquium (presented TravelEase)|2026-05": {
+    photos: [
+      pic(
+        "2026-travelease-colloquium",
+        1280,
+        960,
+        "Two presenters on a stage beside a large screen showing the TravelEase title slide, seen from the audience"
+      ),
+      pic(
+        "2026-05-certificates",
+        1280,
+        960,
+        "Uriel Papa with four teammates holding green certificate folders under a university welcome sign after finishing their TravelEase thesis"
+      ),
+    ],
+    takeaway:
+      "This wasn't a thesis defense. We pitched TravelEase to business owners looking for the best studies to support, and a pitch like that is the same job as client work.",
+  },
+  "Breakfast Club|2026-02": {
+    photos: [
+      pic(
+        "2026-02-group",
+        1280,
+        720,
+        "Uriel Papa in a group of about twenty people around café tables"
+      ),
+      // Same February timeline stop as the group photo; confirm with Uriel
+      // that this talk was at the Breakfast Club.
+      pic(
+        "2026-02-talk",
+        1280,
+        720,
+        "Uriel Papa standing and speaking to a seated group in a café",
+        { position: "35% center", credit: "Photo by Bruce Dan Reyes" }
+      ),
+      pic(
+        "more-hang-1",
+        1280,
+        960,
+        "Uriel Papa standing with eight people around café tables"
+      ),
+      pic(
+        "more-hang-2",
+        1280,
+        961,
+        "A group of nine people smiling around a long café table with drinks"
+      ),
+      pic(
+        "more-mural-1",
+        1280,
+        720,
+        "Uriel Papa talking with a woman in front of a black and white mural at Breakfast Club",
+        { position: "70% center" }
+      ),
+      pic(
+        "more-mural-2",
+        1280,
+        1705,
+        "A selfie of Uriel Papa, wearing a name tag, with another attendee in front of the mural at Breakfast Club",
+        { position: "center 40%" }
+      ),
+    ],
+    takeaway:
+      "Everyone at those tables was building something, and everyone was willing to help.",
+  },
+  "Philippine SME Business Expo|2025-11": {
+    photos: [
+      pic(
+        "2025-11-philsme-expo",
+        960,
+        1280,
+        "Uriel Papa wearing an SME expo badge at the entrance of the 17th PHILSME Business Expo",
+        { position: "center 85%" }
+      ),
+      pic(
+        "2025-11-sme-expo",
+        1280,
+        1707,
+        "Uriel Papa wearing a Philippine SME Business Expo badge in a crowded exhibition hall",
+        { position: "center 66%" }
+      ),
+      pic(
+        "more-expo-1",
+        1280,
+        1707,
+        "Uriel Papa in sunglasses beside a woman in a red jacket at the expo",
+        { position: "center 55%" }
+      ),
+      pic(
+        "more-expo-2",
+        1280,
+        1707,
+        "A selfie of Uriel Papa with an older man in glasses and a suit at the expo",
+        { position: "center 66%" }
+      ),
+      pic(
+        "more-expo-3",
+        1280,
+        2276,
+        "Uriel Papa and another man giving a thumbs up in front of a shoe display",
+        { position: "center 43%" }
+      ),
+      pic(
+        "more-expo-4",
+        1280,
+        1707,
+        "A speaker on stage beside a slide reading “Choose the right business. Focus on your stage. Build the right team.”",
+        { position: "center 50%" }
+      ),
+      pic(
+        "more-expo-5",
+        1280,
+        1707,
+        "A selfie of a group of six expo visitors, Uriel Papa among them, beside a booth",
+        { position: "center 70%" }
+      ),
+    ],
+    takeaway:
+      "I walked every aisle asking owners what slowed them down most. The answer was almost always the same: time.",
+  },
+  "Philippine SME Business Expo|2026-05": {
+    photos: [
+      pic(
+        "2026-05-philsme-expo",
+        1280,
+        1707,
+        "Uriel Papa in a black suit, sunglasses and a delegate ID standing in front of the 18th Philippine SME Business Expo backdrop and the Day 1 talk schedule",
+        { position: "center 45%" }
+      ),
+    ],
+    takeaway:
+      "Small businesses adopt a tool when it fixes one clear daily problem, like getting paid, getting a loan or getting seen.",
+  },
+  "AppBuildersPH Hackathon 2026|2026-10": {
+    photos: [
+      pic(
+        "2026-10-appbuildersph-hackathon",
+        1280,
+        1707,
+        "Uriel Papa taking a mirror selfie in front of the AppBuildersPH Hackathon LED wall, with three other participants standing by the screen",
+        { position: "center 82%" }
+      ),
+    ],
+    takeaway:
+      "Offline AI is worth building when the people who need it most have a weak signal. Tying the model to WHO decision tables kept Tell Liora's answers grounded.",
+  },
+  "Graduation, BS Information Systems, cum laude|2026-08": {
+    photos: [
+      pic(
+        "2026-06-graduation",
+        1280,
+        1920,
+        "Uriel Papa's graduation portrait in a black toga with a gold hood",
+        { position: "center 8%" }
+      ),
+    ],
+    takeaway: "Four years of juggling classes and clients, finished cum laude.",
+  },
+  "Visit to Microsoft's office|2026-02": {
+    photos: [
+      pic(
+        "2026-02-microsoft",
+        1280,
+        1707,
+        "Uriel Papa in a black blazer in front of a Microsoft sign and a gold slatted wall",
+        { position: "center 40%" }
+      ),
+    ],
+    takeaway:
+      "Walking through Microsoft's office reminded me how far good systems can take a small team.",
+  },
+  "Opening our first office|2025-05": {
+    photos: [
+      pic(
+        "2025-05-office",
+        1280,
+        720,
+        "Uriel Papa in a black suit and sunglasses at the opening of his agency's first office, with blue cubicles and balloons",
+        { position: "30% center" }
+      ),
+      pic(
+        "2025-05-ribbon-cutting",
+        1280,
+        720,
+        "Uriel Papa in a black suit cutting an orange ribbon with his team crowded around him",
+        { position: "40% center" }
+      ),
+      pic(
+        "2025-05-vercel-seo-door",
+        1280,
+        720,
+        "A glass office door with the Vercel SEO Digital Marketing Services logo",
+        { position: "20% center" }
+      ),
+      pic(
+        "2025-05-mirror",
+        1280,
+        1707,
+        "Uriel Papa in a black shirt taking a mirror photo against a dark green wall in Pasay, May 2025",
+        { position: "center 66%" }
+      ),
+      pic(
+        "more-office-1",
+        1280,
+        1707,
+        "An office corner with blue-trimmed desks, black chairs and a metal shelf of supplies",
+        { position: "center 60%" }
+      ),
+      pic(
+        "more-office-2",
+        1280,
+        960,
+        "Office chairs being assembled on a grey carpet among cardboard boxes"
+      ),
+      pic(
+        "more-office-3",
+        1280,
+        960,
+        "A private office with a single desk and chair beside window blinds"
+      ),
+      pic(
+        "more-office-4",
+        1280,
+        960,
+        "A reception counter under a wall-mounted logo in a white office hallway"
+      ),
+      pic(
+        "more-office-5",
+        1280,
+        960,
+        "Monitor boxes and computer boxes stacked against a white wall"
+      ),
+      pic(
+        "more-office-6",
+        1280,
+        960,
+        "An empty office floor with grey carpet and white walls before furniture arrived"
+      ),
+      pic(
+        "more-office-7",
+        1280,
+        960,
+        "A laptop on the carpet beside a white router in a half-furnished office"
+      ),
+      pic(
+        "more-office-8",
+        1280,
+        1707,
+        "Stacks of flat-packed office desks on the carpet of an empty room",
+        { position: "center 70%" }
+      ),
+      pic(
+        "more-office-9",
+        1280,
+        960,
+        "A view of city towers under a blue sky from a high office window"
+      ),
+      pic(
+        "more-office-10",
+        1280,
+        960,
+        "Rows of new desks with monitors and lit computer towers in the finished office"
+      ),
+    ],
+    takeaway:
+      "Opening day of our first office, back when we were Vercel Digital Marketing, the agency that soon became VITE SEO. I've learned to stop and mark the small wins.",
+  },
+  "Our first year-end get-together|2024-12": {
+    photos: [
+      pic(
+        "2024-12-group",
+        1280,
+        853,
+        "Uriel Papa with a group of twelve people outdoors at night under string lights"
+      ),
+    ],
+    takeaway:
+      "This night was the birth of Vercel SEO, the first step of what later became VITE SEO. Most of these people had only ever been faces on a video call until then.",
+  },
+};
+const eventNotes = await getEventNotes();
+type EventCard = {
+  name: string;
+  organizer: string;
+  date: string;
+  dateLabel: string;
+  role?: string;
+  note?: string;
+};
+/** Milestones from the old timeline photo strips (Uriel, 11 Dec 2026). They
+ * show as cards here only, not in events.json, so /events and the events
+ * count on the home page list only events I attended. */
+const MILESTONES: EventCard[] = [
+  {
+    name: "Graduation, BS Information Systems, cum laude",
+    organizer: "Technological University of the Philippines",
+    date: "2026-08",
+    dateLabel: "August 2026",
+  },
+  {
+    name: "Visit to Microsoft's office",
+    organizer: "Microsoft, Makati",
+    date: "2026-02",
+    dateLabel: "February 2026",
+  },
+  {
+    name: "Opening our first office",
+    organizer: "Vercel SEO, later VITE SEO",
+    date: "2025-05",
+    dateLabel: "May 2025",
+  },
+  {
+    name: "Our first year-end get-together",
+    organizer: "My team",
+    date: "2024-12",
+    dateLabel: "December 2024",
+  },
+];
+const allEvents: EventCard[] = [
+  ...MILESTONES,
+  ...events.sponsored.map(e => ({
+    name: e.name,
+    organizer: e.organizer,
+    date: e.startDate.slice(0, 7),
+    dateLabel: e.dateLabel,
+    role: e.role,
+  })),
+  ...events.attended,
+].sort((a, b) => b.date.localeCompare(a.date));
+// Client meetings while running VITE SEO (2025 to 2026). The files carry no
+// dates, so the section gives the span, not a day.
+const CLIENT_PHOTOS: EventPhoto[] = [
+  pic(
+    "client-meeting-1",
+    1280,
+    960,
+    "A group selfie of Uriel Papa and five people at café tables inside a mall"
+  ),
+  pic(
+    "client-meeting-2",
+    1280,
+    1707,
+    "Uriel Papa in sunglasses giving a thumbs up beside a man holding up a small white card",
+    { position: "center 25%" }
+  ),
+  pic(
+    "client-meeting-3",
+    1280,
+    964,
+    "A meeting room where a team sits at laptops while a woman presents a website on a wall screen"
+  ),
+  pic(
+    "client-meeting-4",
+    1280,
+    1707,
+    "People seated along a long white meeting table facing a screen at the far end",
+    { position: "center 70%" }
+  ),
+  pic(
+    "client-meeting-5",
+    1280,
+    1707,
+    "A laptop showing a website at the end of a meeting table, with people seated around it",
+    { position: "center 85%" }
+  ),
+  pic(
+    "client-meeting-6",
+    1280,
+    1707,
+    "A café meeting with a laptop open on a round table and a woman reading the screen",
+    { position: "center 55%" }
+  ),
+  pic(
+    "client-meeting-7",
+    1280,
+    960,
+    "Seven people standing in a row behind a laptop in a dark showroom"
+  ),
+];
+const STARTUP_PHOTOS: EventPhoto[] = [
+  pic(
+    "more-team-1",
+    1280,
+    960,
+    "The team of about twenty people standing behind a long table of pizza in the office"
+  ),
+  pic(
+    "more-team-2",
+    1280,
+    960,
+    "A glass door with the Vite SEO Digital Advertising logo"
+  ),
+  pic(
+    "more-team-3",
+    1280,
+    960,
+    "Team members working at desks with monitors and lit computer towers"
+  ),
+  pic(
+    "more-team-4",
+    1280,
+    1707,
+    "Team members standing together in the office, looking at a whiteboard",
+    { position: "center 55%" }
+  ),
+  pic(
+    "more-team-5",
+    1280,
+    1707,
+    "The team seated in rows of office chairs facing a screen",
+    { position: "center 65%" }
+  ),
+  pic(
+    "more-nfc-1",
+    1280,
+    1600,
+    "A hand holding up the white “Tap into Possibilities” NFC card against an airplane window",
+    { position: "center 55%" }
+  ),
+];
+// Meetups and talks whose name or date isn't confirmed yet, so they carry no
+// date and no event name.
+const MEETUP_PHOTOS: EventPhoto[] = [
+  pic(
+    "more-rokid-1",
+    1280,
+    1707,
+    "Uriel Papa with five people giving thumbs up in a mall atrium with holiday decorations",
+    { position: "center 48%" }
+  ),
+  pic(
+    "more-rokid-2",
+    1280,
+    1707,
+    "Uriel Papa with five men giving thumbs up on artificial grass under hanging decorations",
+    { position: "center 48%" }
+  ),
+  pic(
+    "more-tech-1",
+    1280,
+    1707,
+    "A speaker with a microphone beside a projected slide in a conference room",
+    { position: "center 40%" }
+  ),
+  pic(
+    "more-tech-2",
+    1280,
+    1707,
+    "A projector screen with the Paul Graham quote “If you get growth, everything else tends to fall into place.”",
+    { position: "center 55%" }
+  ),
+  pic(
+    "more-tech-3",
+    1280,
+    1708,
+    "A projector screen reading “You can’t schedule luck. Put in the reps. Explore your options. Move fast.”",
+    { position: "center 50%" }
+  ),
+  pic(
+    "more-tech-4",
+    1280,
+    960,
+    "A selfie of Uriel Papa and three other attendees in a busy event hall"
+  ),
+];
+const GALLERIES = [
+  {
+    id: "client-meetings",
+    title: "Working with clients",
+    lede: "Meetings, presentations and website reviews with VITE SEO clients, 2025 to 2026.",
+    label: "client meeting",
+    photos: CLIENT_PHOTOS,
+  },
+  {
+    id: "inside-the-startup",
+    title: "Inside the startup",
+    lede: "The team, the office and the NFC card we made, 2025 to 2026.",
+    label: "startup",
+    photos: STARTUP_PHOTOS,
+  },
+  {
+    id: "meetups",
+    title: "More meetups and talks",
+    lede: "Other events I've joined along the way.",
+    label: "meetup",
+    photos: MEETUP_PHOTOS,
+  },
+];
+const eventKey = (e: EventCard) => `${e.name}|${e.date}`;
+// Every event gets a card. One without a confirmed photo shows its month and
+// year on a plain tile instead, so no photo is ever guessed.
+const eventCards = allEvents.map(e => {
+  const note = e.note ? eventNotes.find(n => n.id === e.note) : undefined;
+  return { ...e, media: EVENT_PHOTOS[eventKey(e)], note };
+});
+
+/** The About page tells the story in chapters (Uriel chose this structure on
+ * 12 Dec 2026). Each chapter holds its own lead, timeline stops, event cards
+ * and photo rows, so every event and photo sits in the part of the story it
+ * belongs to. The old /events listing now redirects to #events. */
+type StoryChapter = {
+  id: string;
+  span: string;
+  title: string;
+  short: string;
+  /** Trusted HTML written here; every link carries a title. */
+  lead: string[];
+  stops: Chapter[];
+  cards: typeof eventCards;
+  galleries: typeof GALLERIES;
+  /** Show the sponsored events with the official sponsors-page proof. */
+  sponsors?: boolean;
+  close?: string;
+};
+const FOUNDER_CARDS = [
+  "Our first year-end get-together",
+  "Opening our first office",
+];
+const TODAY_CARDS = [
+  "Graduation, BS Information Systems, cum laude",
+  "AppBuildersPH Hackathon 2026",
+];
+const galleries = (...ids: string[]) =>
+  GALLERIES.filter(g => ids.includes(g.id));
+const STORY: StoryChapter[] = [
+  {
+    id: "freelance",
+    span: "2023 to 2024",
+    title: "From student freelancer to team lead",
+    short: "Student and freelancer",
+    lead: [
+      "I started working while I was studying Information Systems at the Technological University of the Philippines. In February 2023 I took a part-time marketing job, and by October I was building WordPress sites as a freelancer for international marketing and advertising agencies.",
+      "The same clients kept coming back. In about a year and a half I went from developer to team leader to project manager for them, leading developers, SEO specialists, a writer and a designer. Most of that work happened around my classes, often late at night.",
+    ],
+    stops: FREELANCE_STOPS,
+    cards: [],
+    galleries: [],
+  },
+  {
+    id: "founder",
+    span: "2024 to 2026",
+    title: "Founding VITE SEO",
+    short: "Founder of VITE SEO",
+    lead: [
+      "In December 2024 my freelance team met in person for the first time, at our first year-end get-together. That night was the start of Vercel SEO. I founded it in March 2025 while still an undergraduate, and we later renamed it VITE SEO Digital Advertising. The work had grown bigger than one person, and a company felt like the honest next step.",
+      "VITE SEO grew to up to 22 people across sales, development, project management, marketing and SEO, and we opened our first office in May 2025. Counting the freelance teams before it, I've led 50+ people in all.",
+      'Before it closed, we built 12 WordPress sites for clients like Noyona Cosmetics and Icamen Legal, and <a href="/blog/n8n-messenger-instagram-chatbot" title="How to Build an AI Chatbot for Messenger and Instagram with n8n">an AI chatbot that answers 120 inquiries a month</a>. The sales process I designed took our close rate from 15% to 30%.',
+    ],
+    stops: FOUNDER_STOPS,
+    cards: eventCards.filter(e => FOUNDER_CARDS.includes(e.name)),
+    galleries: galleries("client-meetings", "inside-the-startup"),
+    close:
+      'The agency closed in November 2026 after financial losses. I\'m rebuilding, and writing down what I learned: <a href="/blog/closing-my-agency" title="What Losing My Agency Taught Me as a Founder">What Losing My Agency Taught Me as a Founder</a>.',
+  },
+  {
+    id: "events",
+    span: "2025 to 2026",
+    title: "Learning from the community",
+    short: "Events and community",
+    lead: [
+      `Since November 2025 I've attended ${events.attended.length} conferences, expos, seminars, meetups and a hackathon, and I sponsored WordCamp Philippines 2026 in Iloilo as a micro sponsor. Each card below says what I took away, and most link to my full notes.`,
+    ],
+    stops: [],
+    cards: eventCards.filter(
+      e => !FOUNDER_CARDS.includes(e.name) && !TODAY_CARDS.includes(e.name)
+    ),
+    galleries: galleries("meetups"),
+    sponsors: true,
+  },
+  {
+    id: "today",
+    span: "2026",
+    title: "Graduate and builder",
+    short: "Builder today",
+    lead: [
+      "In August 2026 I graduated cum laude with a BS in Information Systems from the Technological University of the Philippines, after years of juggling classes and clients.",
+      "In October I joined the AppBuildersPH Hackathon, where our team co-developed Tell Liora, an offline maternal-care app. Today I build business websites, business systems and AI automation, and I write here about technology, automation and what I learn along the way.",
+    ],
+    stops: [],
+    cards: eventCards.filter(e => TODAY_CARDS.includes(e.name)),
+    galleries: [],
+  },
+];
+
+/** "A few things about me": Josh Comeau-style fact tiles (Uriel picked his
+ * about page as the reference on 12 Dec 2026). Every line is a fact already
+ * stated on this page or in his posts; each photo is his own. */
+type Fact = {
+  text: string;
+  label?: string;
+  photo?: { src: string; w: number; h: number; alt: string; pos?: string };
+  href?: { url: string; text: string; title: string };
+  wide?: boolean;
+  quote?: boolean;
+};
+const FACTS: Fact[] = [
+  {
+    text: "I started freelancing while I was still a student at the Technological University of the Philippines.",
+    photo: {
+      src: "more-hang-3",
+      w: 1280,
+      h: 960,
+      alt: "A laptop open on a long café table at night, with a group of people further down the table",
+    },
+  },
+  {
+    label: "My motto",
+    text: "If you want to win the lottery, you’ve got to make money to buy a ticket.",
+    quote: true,
+  },
+  {
+    text: "I founded a startup before I graduated. We opened our first office in May 2025.",
+    photo: {
+      src: "2025-05-ribbon-cutting",
+      w: 1280,
+      h: 720,
+      alt: "Uriel Papa in a black suit cutting an orange ribbon with his team crowded around him",
+      pos: "40% center",
+    },
+  },
+  {
+    text: "I’ve led developers, SEO specialists, writers and designers.",
+    photo: {
+      src: "more-team-1",
+      w: 1280,
+      h: 960,
+      alt: "The team standing behind a long table of pizza in the office",
+    },
+    wide: true,
+  },
+  {
+    text: "I pitched our thesis, TravelEase, to business owners looking for studies to support.",
+    photo: {
+      src: "2026-travelease-colloquium",
+      w: 1280,
+      h: 960,
+      alt: "Two presenters on a stage beside a screen showing the TravelEase title slide",
+    },
+    wide: true,
+  },
+  {
+    text: "I graduated cum laude in Information Systems in August 2026.",
+    photo: {
+      src: "2026-06-graduation",
+      w: 1280,
+      h: 1920,
+      alt: "Uriel Papa’s graduation portrait in a black toga with a gold hood",
+      pos: "center 8%",
+    },
+  },
+  {
+    text: "At a hackathon, our team co-developed Tell Liora, an offline maternal-care app.",
+    photo: {
+      src: "2026-10-appbuildersph-hackathon",
+      w: 1280,
+      h: 1707,
+      alt: "Uriel Papa taking a mirror selfie in front of the AppBuildersPH Hackathon LED wall",
+      pos: "center 82%",
+    },
+  },
+  {
+    text: "I sponsored WordCamp Philippines 2026 as a micro sponsor.",
+    photo: {
+      src: "more-wc-1",
+      w: 1280,
+      h: 1707,
+      alt: "Uriel Papa in a black sweater and lanyard beside a “Swag Table” sponsor banner",
+      pos: "center 38%",
+    },
+  },
+  {
+    text: "I write notes on the events I attend, with what I took away from each one.",
+    href: {
+      url: "#events",
+      text: "See the events",
+      title: "Jump to the events Uriel Papa attended",
+    },
+    wide: true,
+  },
+  {
+    text: "I’m based in the Philippines. I speak Filipino and English.",
+    wide: true,
+  },
+];
 ---
 
 <Layout
-  title="About Uriel Papa, Builder and Founder"
-  description="Uriel Papa is a builder and founder in the Philippines who shares lessons on AI, automation, tech stacks, SEO, GEO and AEO, marketing and business."
+  title="About Uriel Papa, Builder, AI Engineer and Technopreneur"
+  description="Uriel Papa is a builder, AI engineer, full-stack developer and technopreneur in the Philippines. His story, from student freelancer to founder of VITE SEO, plus every event he attended."
   ogType="profile"
   schema={schema}
 >
@@ -340,35 +980,59 @@ const schema = [
     </div>
 
     <section class="app-layout hero" aria-labelledby="about-h">
-      <figure class="portrait">
-        <div class="plate">
-          <picture class="contents">
+      <figure class="spot portrait" aria-labelledby="spot-cap">
+        <div class="spot__frame">
+          <picture>
             <source
               type="image/avif"
-              srcset="/images/uriel-papa-portrait-320.avif 320w, /images/uriel-papa-portrait-480.avif 480w, /images/uriel-papa-portrait-560.avif 560w, /images/uriel-papa-portrait-800.avif 800w, /images/uriel-papa-portrait.avif 1200w"
-              sizes="(min-width: 64rem) 500px, (min-width: 40rem) 440px, 300px"
+              srcset="/images/about/2026-02-talk-640.avif 640w, /images/about/2026-02-talk-1280.avif 1280w"
+              sizes="(min-width: 80rem) 1216px, 100vw"
             />
             <img
-              src="/images/uriel-papa-portrait.webp"
-              srcset="/images/uriel-papa-portrait-320.webp 320w, /images/uriel-papa-portrait-480.webp 480w, /images/uriel-papa-portrait-560.webp 560w, /images/uriel-papa-portrait-800.webp 800w, /images/uriel-papa-portrait.webp 1200w"
-              sizes="(min-width: 64rem) 500px, (min-width: 40rem) 440px, 300px"
-              width="1200"
-              height="1787"
-              alt="Uriel Papa smiling, wearing black-framed glasses, a dark charcoal suit and a white open-collar shirt"
-              title="Uriel Papa"
+              src="/images/about/2026-02-talk-1280.webp"
+              srcset="/images/about/2026-02-talk-640.webp 640w, /images/about/2026-02-talk-1280.webp 1280w"
+              sizes="(min-width: 80rem) 1216px, 100vw"
+              width="1280"
+              height="720"
+              alt="Uriel Papa standing and speaking with a hand on his chest at Breakfast Club, with seated attendees around him in a café"
+              title="Uriel Papa at Breakfast Club, February 2026"
               loading="eager"
               fetchpriority="high"
               decoding="async"
-              class="plate__img"
+              class="spot__img"
             />
           </picture>
+          <svg
+            class="spot__mark"
+            viewBox="0 0 1280 720"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              class="spot__ring"
+              pathLength="1"
+              d="M512 70c92-4 168 52 176 160 9 118-48 224-150 236-104 12-178-80-176-196 2-112 60-196 150-200z"
+            ></path>
+            <path
+              class="spot__arrow"
+              pathLength="1"
+              d="M790 168c-34 4-62 18-86 40m0 0l2-34m-2 34l32-6"></path>
+            <text class="spot__label" x="742" y="150">That’s me</text>
+          </svg>
         </div>
-        <figcaption class="portrait__caption">{SITE.name}, 2026</figcaption>
+        <figcaption id="spot-cap" class="spot__cap">
+          Me at Breakfast Club, Philippine Business Network, February 2026.
+          Photo by Bruce Dan Reyes.
+        </figcaption>
       </figure>
 
       <div class="ident">
         <div class="ident__top">
-          <h1 id="about-h" class="ident__name">{SITE.name}</h1>
+          <h1 id="about-h" class="ident__name">
+            <span class="ident__hi">Hi there! I’m</span>
+            {SITE.name}
+          </h1>
           <p class="ident__role">{SITE.jobTitle}&nbsp;· {SITE.location}</p>
         </div>
         <div class="ident__body">
@@ -383,208 +1047,73 @@ const schema = [
           <a
             href="#story"
             class="ident__cue"
-            title="Jump to Uriel Papa's story"
+            title="Jump to Uriel Papa's story in chapters"
           >
-            Read the story
-            <svg viewBox="0 0 12 16" aria-hidden="true">
-              <path d="M6 1v13M1.5 9.5 6 14l4.5-4.5"></path>
-            </svg>
+            Read my story
           </a>
         </div>
       </div>
     </section>
 
-    <div class="app-layout">
-      <section class="sec sec--first" aria-labelledby="work-h">
-        <div class="work__head">
-          <h2 id="work-h" class="sec-h">What I've built</h2>
-          <a
-            href="/projects"
-            class="work__all"
-            title="All of Uriel Papa's projects">All projects</a
-          >
-        </div>
-        <ul class="work">
+    <div class="app-layout meet">
+      <section class="facts" aria-labelledby="facts-h">
+        <h2 id="facts-h" class="sec-h">
+          A few things <span class="marker">about me</span>
+        </h2>
+        <ul class="facts__grid">
           {
-            projects.map((p, i) => {
-              const r = results[p.id];
-              return (
-                <li>
-                  <a
-                    href={projectUrl(p)}
-                    title={`Read the ${p.data.title} case study`}
-                    class:list={["work__row", i === 0 && "work__row--lead"]}
-                  >
-                    <p class="work__result">
-                      {r?.figure ? (
-                        <>
-                          {r.pre && <span class="work__pre">{r.pre} </span>}
-                          <span class="work__figure">{r.figure}</span>
-                          <span class="work__label"> {r.label}</span>
-                        </>
-                      ) : (
-                        <span class="work__text">{r?.text}</span>
-                      )}
-                    </p>
-                    <div class="work__about">
-                      <h3 class="work__title">{p.data.title}</h3>
-                      <p class="work__outcome">{p.data.outcome}</p>
-                    </div>
-                    <span class="work__year">{p.data.year}</span>
-                  </a>
-                </li>
-              );
-            })
-          }
-        </ul>
-      </section>
-
-      <section class="sec" aria-labelledby="method-h">
-        <h2 id="method-h" class="sec-h">How I work</h2>
-        <ol class="method">
-          {
-            method.map(m => (
-              <li>
-                <h3 class="method__word">
-                  {m.word} <span>{m.line}</span>
-                </h3>
-                <ul class="method__proof">
-                  {m.proof.map(p => (
-                    <li>{p}</li>
-                  ))}
-                </ul>
+            FACTS.map(f => (
+              <li
+                class:list={[
+                  "fact",
+                  f.wide && "fact--wide",
+                  f.quote && "fact--quote",
+                  f.photo && "fact--photo",
+                ]}
+              >
+                {f.photo && (
+                  <picture>
+                    <source
+                      type="image/avif"
+                      srcset={`/images/about/${f.photo.src}-640.avif 640w, /images/about/${f.photo.src}-1280.avif 1280w`}
+                      sizes="(min-width: 64rem) 600px, 100vw"
+                    />
+                    <img
+                      src={`/images/about/${f.photo.src}-640.webp`}
+                      srcset={`/images/about/${f.photo.src}-640.webp 640w, /images/about/${f.photo.src}-1280.webp 1280w`}
+                      sizes="(min-width: 64rem) 600px, 100vw"
+                      width={f.photo.w}
+                      height={f.photo.h}
+                      alt={f.photo.alt}
+                      title={f.photo.alt}
+                      loading="lazy"
+                      decoding="async"
+                      class="fact__img"
+                      style={
+                        f.photo.pos
+                          ? `object-position: ${f.photo.pos}`
+                          : undefined
+                      }
+                    />
+                  </picture>
+                )}
+                <div class="fact__body">
+                  {f.label && <p class="fact__label">{f.label}</p>}
+                  <p class="fact__text">{f.text}</p>
+                  {f.href && (
+                    <a
+                      href={f.href.url}
+                      title={f.href.title}
+                      class="fact__link"
+                    >
+                      {f.href.text}
+                    </a>
+                  )}
+                </div>
               </li>
             ))
           }
-        </ol>
-      </section>
-
-      <section class="sec" id="story" aria-labelledby="story-h">
-        <h2 id="story-h" class="sec-h">My story</h2>
-        <ol class="years">
-          {
-            years.map(y => (
-              <>
-                {y.year === "2025" && (
-                  <li class="interlude">
-                    <figure class="print">
-                      <img
-                        src="/images/uriel-papa.jpg"
-                        width="480"
-                        height="480"
-                        alt="Uriel Papa outdoors in black-framed glasses, with palm trees and a school building behind him"
-                        title="Uriel Papa, off the clock"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                      <figcaption>Off the clock.</figcaption>
-                    </figure>
-                    <p class="interlude__line">
-                      I started the agency with the clients who followed me from
-                      freelance work.
-                    </p>
-                  </li>
-                )}
-                <li class="year">
-                  <p class="year__num">{y.year}</p>
-                  <div class="year__body">
-                    {y.lead && (
-                      <div class="year__lead">
-                        {y.lead.map(l => (
-                          <p>{l}</p>
-                        ))}
-                        <p>
-                          Before it closed, we built 12 WordPress sites for
-                          clients like Noyona Cosmetics and Icamen Legal, and{" "}
-                          <a
-                            href="/blog/n8n-messenger-instagram-chatbot"
-                            title="How to Build an AI Chatbot for Messenger and Instagram with n8n"
-                          >
-                            an AI chatbot that answers 120 inquiries a month
-                          </a>
-                          . The sales process I designed took our close rate
-                          from 15% to 30%.
-                        </p>
-                      </div>
-                    )}
-                    <ol class="year__entries">
-                      {y.entries
-                        .filter(e => e.what)
-                        .map(e => (
-                          <li>
-                            <p class="year__what">
-                              <span>{e.what}</span>
-                              <span class="year__when">{e.when}</span>
-                            </p>
-                            {e.note && <p class="year__note">{e.note}</p>}
-                          </li>
-                        ))}
-                    </ol>
-                    {y.entries.some(e => e.photos) && (
-                      <ul
-                        class="snaps"
-                        aria-label={`Photos from ${y.year}`}
-                        tabindex="0"
-                      >
-                        {y.entries
-                          .flatMap(e => e.photos ?? [])
-                          .map(ph => (
-                            <li
-                              class="snap"
-                              style={`--ar: ${ph.width / ph.height}`}
-                            >
-                              <figure>
-                                <picture>
-                                  <source
-                                    type="image/avif"
-                                    srcset={`${ph.src}-640.avif 640w, ${ph.src}-1280.avif ${ph.width}w`}
-                                    sizes="(min-width: 48rem) 360px, 290px"
-                                  />
-                                  <img
-                                    src={`${ph.src}-640.webp`}
-                                    srcset={`${ph.src}-640.webp 640w, ${ph.src}-1280.webp ${ph.width}w`}
-                                    sizes="(min-width: 48rem) 360px, 290px"
-                                    width={ph.width}
-                                    height={ph.height}
-                                    alt={ph.alt}
-                                    title={ph.caption.replace(/\.$/, "")}
-                                    loading="lazy"
-                                    decoding="async"
-                                  />
-                                </picture>
-                                <figcaption>
-                                  {ph.caption}
-                                  {ph.story && (
-                                    <span
-                                      class="snap__story"
-                                      set:html={ph.story}
-                                    />
-                                  )}
-                                </figcaption>
-                              </figure>
-                            </li>
-                          ))}
-                      </ul>
-                    )}
-                    {y.year === "2026" && (
-                      <p class="year__close">
-                        The agency closed after financial losses. I'm
-                        rebuilding, and writing down what I learned:{" "}
-                        <a
-                          href="/blog/closing-my-agency"
-                          title="What Losing My Agency Taught Me as a Founder"
-                        >
-                          What Losing My Agency Taught Me as a Founder
-                        </a>
-                        .
-                      </p>
-                    )}
-                  </div>
-                </li>
-              </>
-            ))
-          }
-        </ol>
+        </ul>
       </section>
     </div>
 
@@ -613,71 +1142,457 @@ const schema = [
     </section>
 
     <div class="app-layout">
-      <section class="sec more" aria-label="Writing, training and languages">
-        <div>
-          <h2 class="sub-h">What I write about</h2>
-          <ul class="more__topics">
-            {
-              HUBS.map(h => (
-                <li>
-                  <a
-                    href={`/topics/${h.id}`}
-                    class="more__link"
-                    title={`Uriel Papa's writing on ${h.name}`}
-                  >
-                    {h.name}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-          <p class="more__also">
-            Also <a href="/news" title="Uriel Papa's takes on tech news"
-              >takes on tech news</a
-            > and <a
-              href="/events"
-              title="Uriel Papa's notes from seminars and trainings"
-              >notes from seminars</a
+      <nav class="sec chapters" id="story" aria-labelledby="story-h">
+        <h2 id="story-h" class="sec-h">My story in five chapters</h2>
+        <ol class="chapters__list">
+          {
+            STORY.map(c => (
+              <li>
+                <a
+                  href={`#${c.id}`}
+                  class="chapters__link"
+                  title={`Jump to ${c.title}`}
+                >
+                  <span class="chapters__span">{c.span}</span>
+                  <span class="chapters__name">{c.short}</span>
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a
+              href="#philosophy"
+              class="chapters__link"
+              title="Jump to my philosophy"
+            >
+              <span class="chapters__span">Always</span>
+              <span class="chapters__name">My philosophy</span>
+            </a>
+          </li>
+        </ol>
+      </nav>
+
+      {
+        STORY.map(c => (
+          <section class="sec chapter" id={c.id} aria-labelledby={`${c.id}-h`}>
+            <h2 id={`${c.id}-h`} class="sec-h">
+              {c.title}
+            </h2>
+            <p class="chapter__span">{c.span}</p>
+            <div class="chapter__lead">
+              {c.lead.map(l => (
+                <p set:html={l} />
+              ))}
+            </div>
+            {c.stops.length > 0 && (
+              <ol class="years">
+                {c.stops.map(y => (
+                  <li class="year">
+                    <p class="year__num">{y.year}</p>
+                    <div class="year__body">
+                      <ol class="year__entries">
+                        {y.entries
+                          .filter(e => e.what)
+                          .map(e => (
+                            <li>
+                              <p class="year__what">
+                                <span>{e.what}</span>
+                                <span class="year__when">{e.when}</span>
+                              </p>
+                              {e.note && <p class="year__note">{e.note}</p>}
+                            </li>
+                          ))}
+                      </ol>
+                      {y.entries.some(e => e.photos) && (
+                        <ul
+                          class="snaps"
+                          aria-label={`Photos from ${y.year}`}
+                          tabindex="0"
+                        >
+                          {y.entries
+                            .flatMap(e => e.photos ?? [])
+                            .map(ph => (
+                              <li
+                                class:list={["snap", ph.wide && "snap--wide"]}
+                                style={`--ar: ${ph.width / ph.height}`}
+                              >
+                                <figure>
+                                  <picture>
+                                    <source
+                                      type="image/avif"
+                                      srcset={`${ph.src}-640.avif 640w, ${ph.src}-1280.avif ${ph.width}w`}
+                                      sizes={
+                                        ph.wide
+                                          ? "(min-width: 48rem) 760px, 100vw"
+                                          : "(min-width: 48rem) 360px, 290px"
+                                      }
+                                    />
+                                    <img
+                                      src={`${ph.src}-640.webp`}
+                                      srcset={`${ph.src}-640.webp 640w, ${ph.src}-1280.webp ${ph.width}w`}
+                                      sizes={
+                                        ph.wide
+                                          ? "(min-width: 48rem) 760px, 100vw"
+                                          : "(min-width: 48rem) 360px, 290px"
+                                      }
+                                      width={ph.width}
+                                      height={ph.height}
+                                      alt={ph.alt}
+                                      title={ph.caption.replace(/\.$/, "")}
+                                      style={
+                                        ph.position
+                                          ? `object-position: ${ph.position}`
+                                          : undefined
+                                      }
+                                      loading="lazy"
+                                      decoding="async"
+                                    />
+                                  </picture>
+                                  <figcaption>
+                                    {ph.caption}
+                                    {ph.story && (
+                                      <span
+                                        class="snap__story"
+                                        set:html={ph.story}
+                                      />
+                                    )}
+                                  </figcaption>
+                                </figure>
+                              </li>
+                            ))}
+                        </ul>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {c.cards.length > 0 && (
+              <ul class="events">
+                {c.cards.map(e => (
+                  <li class="event">
+                    {e.media && e.media.photos.length > 0 ? (
+                      <div
+                        class="event__media"
+                        data-event-photos={
+                          e.media.photos.length > 1 ? "" : undefined
+                        }
+                      >
+                        <ul
+                          class="event__photos"
+                          role={
+                            e.media.photos.length > 1 ? "region" : undefined
+                          }
+                          aria-label={
+                            e.media.photos.length > 1
+                              ? `Photos from ${e.name}`
+                              : undefined
+                          }
+                          tabindex={e.media.photos.length > 1 ? 0 : undefined}
+                        >
+                          {e.media.photos.map((ph, i) => (
+                            <li class="event__photo">
+                              <picture>
+                                <source
+                                  type="image/avif"
+                                  srcset={`${ph.src}-640.avif 640w, ${ph.src}-1280.avif ${ph.width}w`}
+                                  sizes="(min-width: 64rem) 380px, (min-width: 40rem) 45vw, 100vw"
+                                />
+                                <img
+                                  src={`${ph.src}-640.webp`}
+                                  srcset={`${ph.src}-640.webp 640w, ${ph.src}-1280.webp ${ph.width}w`}
+                                  sizes="(min-width: 64rem) 380px, (min-width: 40rem) 45vw, 100vw"
+                                  width={ph.width}
+                                  height={ph.height}
+                                  alt={ph.alt}
+                                  title={`${e.name}, ${e.dateLabel}${e.media && e.media.photos.length > 1 ? ` (photo ${i + 1} of ${e.media.photos.length})` : ""}`}
+                                  loading="lazy"
+                                  decoding="async"
+                                  class="event__img"
+                                  style={
+                                    ph.position
+                                      ? `object-position: ${ph.position}`
+                                      : undefined
+                                  }
+                                />
+                              </picture>
+                              {ph.credit && (
+                                <span class="event__credit">{ph.credit}</span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                        {e.media.photos.length > 1 && (
+                          <div class="event__pager" hidden>
+                            <button
+                              type="button"
+                              class="event__step"
+                              data-step="-1"
+                              aria-label={`Previous photo from ${e.name}`}
+                              title="Previous photo"
+                            >
+                              <IconArrowLeft
+                                class="size-4"
+                                aria-hidden="true"
+                              />
+                            </button>
+                            <span class="event__count" aria-live="polite">
+                              1 / {e.media.photos.length}
+                            </span>
+                            <button
+                              type="button"
+                              class="event__step"
+                              data-step="1"
+                              aria-label={`Next photo from ${e.name}`}
+                              title="Next photo"
+                            >
+                              <IconArrowRight
+                                class="size-4"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div class="event__media event__tile" aria-hidden="true">
+                        <span class="event__tile-date">{e.dateLabel}</span>
+                        <span class="event__tile-org">{e.organizer}</span>
+                      </div>
+                    )}
+                    <h3 class="event__name">{e.name}</h3>
+                    <p class="event__meta">
+                      {e.role ? `${e.role} · ` : ""}
+                      {e.organizer === e.name ? "" : `${e.organizer} · `}
+                      {e.dateLabel}
+                    </p>
+                    {e.media?.takeaway && (
+                      <p class="event__takeaway">{e.media.takeaway}</p>
+                    )}
+                    {e.note && (
+                      <a
+                        href={postUrl(e.note)}
+                        class="event__notes"
+                        title={`Read Uriel Papa's notes from ${e.name}`}
+                      >
+                        Read my notes
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {c.sponsors &&
+              events.sponsored.map(e => (
+                <div class="sponsor">
+                  <h3 class="chapter__sub">Events I sponsored</h3>
+                  <p class="sponsor__lede">
+                    I was a{" "}
+                    <a
+                      href={e.sponsorsUrl}
+                      title={`See Uriel Papa listed as a ${e.role.toLowerCase()} on the ${e.name} sponsors page`}
+                      rel="noopener"
+                    >
+                      {e.role.toLowerCase()}
+                    </a>{" "}
+                    of{" "}
+                    <a
+                      href={e.url}
+                      title={`Visit the official ${e.name} website`}
+                      rel="noopener"
+                    >
+                      {e.name}
+                    </a>
+                    , {e.dateLabel}, at the {e.venue} in {e.city}.
+                  </p>
+                  <SponsorList event={e.id} class="mt-6" />
+                </div>
+              ))}
+            {c.galleries.map(g => (
+              <div
+                class="clients"
+                id={g.id}
+                aria-labelledby={`${g.id}-h`}
+                data-clients
+              >
+                <div class="clients__head">
+                  <div>
+                    <h3 id={`${g.id}-h`} class="chapter__sub">
+                      {g.title}
+                    </h3>
+                    <p class="clients__lede">{g.lede}</p>
+                  </div>
+                  <div class="clients__pager" hidden>
+                    <button
+                      type="button"
+                      class="clients__step"
+                      data-step="-1"
+                      aria-label={`Previous ${g.label} photo`}
+                      title="Previous photo"
+                    >
+                      <IconArrowLeft class="size-4" aria-hidden="true" />
+                    </button>
+                    <span class="clients__count" aria-live="polite">
+                      1 / {g.photos.length}
+                    </span>
+                    <button
+                      type="button"
+                      class="clients__step"
+                      data-step="1"
+                      aria-label={`Next ${g.label} photo`}
+                      title="Next photo"
+                    >
+                      <IconArrowRight class="size-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+                <ul
+                  class="clients__row"
+                  role="region"
+                  aria-label={`Photos: ${g.title}`}
+                  tabindex="0"
+                >
+                  {g.photos.map((ph, i) => (
+                    <li class="clients__item">
+                      <picture>
+                        <source
+                          type="image/avif"
+                          srcset={`${ph.src}-640.avif 640w, ${ph.src}-1280.avif ${ph.width}w`}
+                          sizes="(min-width: 64rem) 400px, (min-width: 40rem) 45vw, 80vw"
+                        />
+                        <img
+                          src={`${ph.src}-640.webp`}
+                          srcset={`${ph.src}-640.webp 640w, ${ph.src}-1280.webp ${ph.width}w`}
+                          sizes="(min-width: 64rem) 400px, (min-width: 40rem) 45vw, 80vw"
+                          width={ph.width}
+                          height={ph.height}
+                          alt={ph.alt}
+                          title={`${g.title} (photo ${i + 1} of ${g.photos.length})`}
+                          loading="lazy"
+                          decoding="async"
+                          class="clients__img"
+                          style={
+                            ph.position
+                              ? `object-position: ${ph.position}`
+                              : undefined
+                          }
+                        />
+                      </picture>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {c.close && <p class="year__close" set:html={c.close} />}
+          </section>
+        ))
+      }
+
+      <section class="sec philo" id="philosophy" aria-labelledby="philo-h">
+        <h2 id="philo-h" class="sec-h">
+          My philosophy: the probability persistence formula
+        </h2>
+        <div class="philo__body">
+          <p>
+            You came here to learn about me, so let me tell you how I think. I
+            don't wait for luck. My motto is if you want to win the lottery,
+            you've got to make money to buy a ticket. I call the idea behind it
+            my probability persistence formula.
+          </p>
+          <figure class="philo__formula">
+            <p
+              class="philo__eq"
+              aria-label="P equals 1 minus open bracket 1 minus p close bracket to the power of n"
+            >
+              P = 1 − (1 − p)<sup>n</sup>
+            </p>
+            <figcaption class="philo__cap">
+              In plain words: every try (n) gives luck one more chance to find
+              you, and every lesson (p) makes the next try better.
+            </figcaption>
+          </figure>
+
+          <h3 class="philo__h">How I lived it</h3>
+          <p>
+            I didn't start with a plan to run a company. I started with
+            freelance work for international marketing clients while I was still
+            in college, first as a WordPress developer, then as a team leader
+            and a project manager. Clients kept coming back and the work grew
+            bigger than one person, so I turned it into a startup. Each of those
+            steps was one more ticket.
+          </p>
+          <p>
+            Running a startup while in school meant living on two schedules.
+            Classes and school projects came first, and the business ran around
+            them, often late at night. It was tiring, but I learned something
+            new almost every day.
+          </p>
+
+          <h3 class="philo__h">Failing made me better at trying</h3>
+          <p>
+            Most of our early sales calls ended without a deal. I could have
+            just made more calls. Instead I looked at why they failed and
+            rebuilt how we sold, with clearer packages, a playbook for
+            consultations and a fit check before every proposal. Our close rate
+            doubled. More tries help, but <span class="marker"
+              >better tries help more</span
             >.
           </p>
-          <h2 class="sub-h sub-h--next">Languages</h2>
+
+          <h3 class="philo__h">When it ended</h3>
+          <p>
+            The startup closed because of financial losses. I won't pretend it
+            was a clean decision. It was a loss, and it hurt. The company had
+            become part of my life, and for a while I struggled to see what came
+            next.
+          </p>
+          <p>
+            The hardest part was being honest with myself. Some of what went
+            wrong came from my own mistakes. Once I stopped blaming timing and
+            looked at my own decisions, I started learning again.
+          </p>
+
+          <h3 class="philo__h">How I pivoted</h3>
+          <p>
+            For me, pivoting meant keeping the lessons and changing where I
+            point them. I take on fewer commitments now and only say yes to what
+            I can carry well. I choose what to build by asking who needs it and
+            what problem it solves. Since then I've finished my degree cum
+            laude, co-developed an offline maternal-care app at a hackathon, and
+            started looking for a full-time role while taking small client
+            projects on the side.
+          </p>
+          <p>
+            If you're in the middle of a failure right now, I've been there. Ask
+            yourself what it taught you, then take your next try with that
+            lesson in hand. Keep buying tickets.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <div class="app-layout">
+      <section
+        class="sec more"
+        id="credentials"
+        aria-labelledby="credentials-h"
+      >
+        <h2 id="credentials-h" class="sec-h more__title">
+          Education, certifications and languages
+        </h2>
+        <div>
+          <h3 class="sub-h">Education</h3>
+          <p class="more__lang">
+            BS Information Systems, cum laude, Technological University of the
+            Philippines, August 2026.
+          </p>
+          <h3 class="sub-h more__gap">Languages</h3>
           <p class="more__lang">
             Filipino (native) and English (professional working proficiency).
           </p>
         </div>
-        <div>
-          <h2 class="sub-h">Seminars and training</h2>
-          <ul class="more__list">
-            {
-              events.attended.map(e => (
-                <li class="more__event">
-                  <span class="font-semibold">{e.name}</span>
-                  <span class="more__note">
-                    {e.organizer} · {e.dateLabel}
-                  </span>
-                </li>
-              ))
-            }
-          </ul>
-          {
-            events.sponsored.map(e => (
-              <p class="more__also">
-                Also a {e.role.toLowerCase()} of{" "}
-                <a
-                  href={e.sponsorsUrl}
-                  title={`See Uriel Papa on the ${e.name} sponsors page`}
-                  rel="noopener"
-                >
-                  {e.name}
-                </a>{" "}
-                in {e.city}, supporting the WordPress community I built my first
-                client sites in.
-              </p>
-            ))
-          }
-        </div>
         <div class="more__certs">
-          <h2 class="sub-h">Certifications</h2>
+          <h3 class="sub-h">Certifications</h3>
           <CertificationList />
         </div>
       </section>
@@ -689,7 +1604,7 @@ const schema = [
         </p>
         <div class="close__actions">
           <a
-            href={WORK_WITH_ME_HREF}
+            href={BOOK_A_CALL_HREF}
             class="btn btn-filled btn-primary"
             title="Book a free 15-minute discovery call with Uriel Papa"
             data-event="work_with_me_click"
@@ -723,6 +1638,89 @@ const schema = [
   </div>
 </Layout>
 
+<script>
+  // Event cards with more than one photo: show the pager, keep "1 / 2" in
+  // step with the swipe, and move one photo per arrow press.
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  for (const box of document.querySelectorAll<HTMLElement>(
+    "[data-event-photos]"
+  )) {
+    const row = box.querySelector<HTMLElement>(".event__photos");
+    const pager = box.querySelector<HTMLElement>(".event__pager");
+    const count = box.querySelector<HTMLElement>(".event__count");
+    const [prev, next] = [
+      ...box.querySelectorAll<HTMLButtonElement>("[data-step]"),
+    ];
+    if (!row || !pager || !count || !prev || !next) continue;
+    const total = row.children.length;
+    const update = () => {
+      const i = Math.round(row.scrollLeft / Math.max(row.clientWidth, 1));
+      count.textContent = `${i + 1} / ${total}`;
+      prev.disabled = i <= 0;
+      next.disabled = i >= total - 1;
+    };
+    for (const b of [prev, next]) {
+      b.addEventListener("click", () =>
+        row.scrollBy({
+          left: Number(b.dataset.step) * row.clientWidth,
+          behavior: reduce.matches ? "auto" : "smooth",
+        })
+      );
+    }
+    row.addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    pager.hidden = false;
+    update();
+  }
+  // Working with clients: arrows move one photo; the count follows the swipe.
+  for (const box of document.querySelectorAll<HTMLElement>("[data-clients]")) {
+    const row = box.querySelector<HTMLElement>(".clients__row");
+    const pager = box.querySelector<HTMLElement>(".clients__pager");
+    const count = box.querySelector<HTMLElement>(".clients__count");
+    const [prev, next] = [
+      ...box.querySelectorAll<HTMLButtonElement>("[data-step]"),
+    ];
+    if (!row || !pager || !count || !prev || !next) continue;
+    const items = [...row.children] as HTMLElement[];
+    const stepSize = () =>
+      items.length > 1 ? items[1].offsetLeft - items[0].offsetLeft : 1;
+    const update = () => {
+      const step = Math.max(stepSize(), 1);
+      const first = Math.min(
+        Math.round(row.scrollLeft / step) + 1,
+        items.length
+      );
+      // Laptops show three photos at once, so the count gives the range.
+      const shown = Math.max(
+        Math.floor((row.clientWidth - items[0].offsetWidth + 2) / step) + 1,
+        1
+      );
+      const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+      const last = atEnd
+        ? items.length
+        : Math.min(first + shown - 1, items.length);
+      count.textContent =
+        last > first
+          ? `${Math.max(last - shown + 1, 1)}–${last} / ${items.length}`
+          : `${first} / ${items.length}`;
+      prev.disabled = row.scrollLeft <= 1;
+      next.disabled = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+    };
+    for (const b of [prev, next]) {
+      b.addEventListener("click", () =>
+        row.scrollBy({
+          left: Number(b.dataset.step) * stepSize(),
+          behavior: reduce.matches ? "auto" : "smooth",
+        })
+      );
+    }
+    row.addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    pager.hidden = false;
+    update();
+  }
+</script>
+
 <style>
   /* About page: a portrait-led profile. Strict black and white plus the
      photos' own colour; the page's tokens alias the site's semantic ones. */
@@ -733,9 +1731,6 @@ const schema = [
     --rule-strong: var(--foreground);
     --quiet: var(--muted-foreground);
     --tile: var(--muted);
-
-    --print: var(--paper);
-    --print-shade: color-mix(in oklab, var(--ink) 24%, transparent);
 
     --step--1: 0.875rem;
     --step-0: 1rem;
@@ -752,10 +1747,6 @@ const schema = [
 
     color: var(--ink);
   }
-  :global([data-theme="dark"]) .about-page {
-    --print: var(--tile);
-    --print-shade: transparent;
-  }
   .about-page :global(::selection) {
     background: var(--ink);
     color: var(--paper);
@@ -771,16 +1762,16 @@ const schema = [
   }
 
   .sec-h {
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: var(--step-3);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.08;
     letter-spacing: -0.02em;
   }
   .sub-h {
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: var(--step-2);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.15;
     letter-spacing: -0.01em;
   }
@@ -790,10 +1781,6 @@ const schema = [
   .sec > .sec-h {
     margin-bottom: var(--space-head);
   }
-  /* The hero's own bottom padding is the space above the first section. */
-  .sec--first {
-    padding-top: 0;
-  }
   /* Jumps inside the page ("Read the story") glide instead of cutting. */
   @media (prefers-reduced-motion: no-preference) {
     :global(html:has(.about-page)) {
@@ -801,102 +1788,89 @@ const schema = [
     }
   }
 
-  /* Hero: the portrait plate leads; the identity sits beside it on wide
-     screens and under it on phones. On phones the plate is a head-and-
-     shoulders crop, short enough that the name and role still show on the
-     first screen. */
+  /* Hero, Josh Comeau style: greeting and name first, then the Breakfast
+     Club photo with Uriel spotlit, then his intro and the story link. One
+     column on phones, two from tablets up. */
   .hero {
-    --plate-h: clamp(15rem, 42svh, 20rem);
     display: grid;
     gap: 1.5rem;
     padding-bottom: var(--space-section);
   }
-  .portrait {
-    display: grid;
-    gap: 0.5rem;
-    margin: 0;
+  .hero .ident,
+  .hero .ident__body {
+    display: contents;
   }
-  /* The plate reserves its own box, so the image never moves the layout. On
-     phones it runs to both screen edges. */
-  .plate {
-    position: relative;
-    height: var(--plate-h);
-    margin-inline: -1rem;
-    overflow: hidden;
-    /* No backdrop: the cut-out sits straight on the page and stands on a
-       hairline, cropped below the chest. */
-    border-bottom: 1px solid var(--rule);
+  .hero .ident__top {
+    order: 1;
   }
-  .plate__img {
-    position: absolute;
-    top: 7%;
-    left: 50%;
-    width: min(118%, calc(var(--plate-h) * 0.86));
-    max-width: none;
-    height: auto;
-    transform: translateX(-50%);
+  .hero .portrait {
+    order: 2;
   }
-  .portrait__caption {
-    color: var(--quiet);
-    font-size: var(--step--1);
-    line-height: 1.4;
+  .hero .ident__intro {
+    order: 3;
+    max-width: 44rem;
+    margin-top: 0;
   }
+  .hero .ident__cue {
+    order: 4;
+    justify-self: start;
+    margin-top: -0.75rem;
+  }
+  /* Tablet and desktop: two columns. Name, intro and story link on the
+     left; the spotlit photo on the right as a 4:3 crop, which the overlay
+     follows because it is drawn with preserveAspectRatio slice. */
   @media (min-width: 40rem) {
     .hero {
-      --plate-h: clamp(22rem, 54svh, 30rem);
-    }
-    .plate {
-      margin-inline: -1.5rem;
-    }
-  }
-  @media (min-width: 64rem) {
-    /* The photo takes the narrower column; the identity sits beside it,
-       aligned to the photo's base. */
-    .hero {
-      --plate-h: clamp(24rem, 64svh, 36rem);
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-      align-items: end;
-      gap: clamp(2.5rem, 5vw, 4.5rem);
-    }
-    .plate {
-      margin-inline: 0;
-    }
-  }
-  /* Below desktop the hero reads top to bottom: name and role first, then
-     the portrait, then the intro and the story link. The wrappers step
-     aside so their children can be ordered in the hero's own grid. */
-  @media (width < 64rem) {
-    .hero .ident,
-    .hero .ident__body {
-      display: contents;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      grid-template-areas:
+        "top photo"
+        "intro photo"
+        "cue photo";
+      grid-template-rows: auto auto 1fr;
+      column-gap: clamp(1.5rem, 4vw, 3.5rem);
+      row-gap: 1.25rem;
+      align-items: start;
     }
     .hero .ident__top {
-      order: 1;
+      grid-area: top;
     }
     .hero .portrait {
-      order: 2;
+      grid-area: photo;
+      align-self: center;
     }
     .hero .ident__intro {
-      order: 3;
-      margin-top: 0;
+      grid-area: intro;
     }
     .hero .ident__cue {
-      order: 4;
-      justify-self: center;
-      margin-top: -0.75rem;
+      grid-area: cue;
+      margin-top: 0;
+    }
+    .hero .spot__frame {
+      aspect-ratio: 4 / 3;
+    }
+    .hero .spot__frame::after {
+      background: radial-gradient(
+        ellipse 28% 48% at 37% 40%,
+        transparent 60%,
+        rgb(0 0 0 / 0.5) 100%
+      );
     }
   }
-  /* Phones: type and gaps tighten, and the plate takes whatever height is
-     left of the small viewport (100svh, so with the browser toolbars
-     showing), within a floor and a ceiling. The floor keeps the portrait a
-     clear head-and-shoulders size even when the intro runs past the fold. */
+  @media (min-width: 40rem) and (width < 64rem) {
+    .hero .ident__name {
+      font-size: var(--step-5);
+    }
+    .hero .ident__intro {
+      font-size: var(--step-0);
+      line-height: 1.55;
+    }
+  }
   @media (width < 40rem) {
     .about-page :global(nav[aria-label="Breadcrumb"]) {
       margin-bottom: 0.75rem;
     }
     .hero {
-      --plate-h: clamp(13rem, calc(100svh - 31rem), 19rem);
-      gap: 0.75rem;
+      gap: 1rem;
     }
     .hero .ident__name {
       font-size: 2.5rem;
@@ -905,34 +1879,242 @@ const schema = [
       margin-top: 0.375rem;
       font-size: var(--step--1);
     }
-    .hero .plate__img {
-      top: 2%;
-    }
-    /* The name sits right above the photo, so its caption would repeat it. */
-    .hero .portrait__caption {
-      display: none;
-    }
     .hero .ident__intro {
       font-size: var(--step-0);
       line-height: 1.5;
     }
-    .hero .ident__cue {
-      margin-top: -0.75rem;
+  }
+
+  /* Greeting line above the name, Josh Comeau style. */
+  .ident__hi {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--brand-ink);
+    font-size: var(--step-2);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  /* "That's me": the Breakfast Club photo with Uriel spotlit. The overlay
+     darkens everything but him; the hand-drawn ring and arrow draw in once. */
+  .meet {
+    display: grid;
+    gap: var(--space-section);
+    padding-bottom: var(--space-section);
+  }
+  .spot {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0;
+  }
+  .spot__frame {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    aspect-ratio: 16 / 9;
+  }
+  .spot__frame::after {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse 20% 46% at 40% 38%,
+      transparent 60%,
+      rgb(0 0 0 / 0.55) 100%
+    );
+    content: "";
+    pointer-events: none;
+  }
+  .spot__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .spot__mark {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .spot__ring,
+  .spot__arrow {
+    fill: none;
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 7;
+    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.5));
+  }
+  .spot__label {
+    fill: #fff;
+    font-family: var(--ff-body);
+    font-size: 58px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    paint-order: stroke;
+    stroke: rgb(0 0 0 / 0.35);
+    stroke-width: 6px;
+  }
+  .spot__cap {
+    color: var(--quiet);
+    font-size: var(--step--1);
+  }
+  /* Phones: a taller 4:3 crop keeps Uriel large; the overlay is drawn with
+     preserveAspectRatio slice, so it crops exactly like the photo. */
+  @media (width < 40rem) {
+    .hero .portrait {
+      margin-inline: -1rem;
+    }
+    .spot__frame {
+      aspect-ratio: 4 / 3;
+      border-radius: 0;
+    }
+    .spot__cap {
+      padding-inline: 1rem;
+    }
+    .spot__frame::after {
+      background: radial-gradient(
+        ellipse 28% 48% at 37% 40%,
+        transparent 60%,
+        rgb(0 0 0 / 0.5) 100%
+      );
+    }
+    .spot__label {
+      font-size: 64px;
+    }
+    .spot__ring,
+    .spot__arrow {
+      stroke-width: 10;
     }
   }
-  /* The one authored motion: the plate rises into view from its base. The
-     photo is fully opaque throughout, and the still state is the default. */
   @media (prefers-reduced-motion: no-preference) {
-    .plate {
-      animation: plate-rise 700ms var(--ease-out) both;
+    .spot__ring,
+    .spot__arrow {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: spot-draw 900ms var(--ease-out) 300ms forwards;
+    }
+    .spot__arrow {
+      animation-delay: 1000ms;
+    }
+    .spot__label {
+      opacity: 0;
+      animation: spot-in 300ms ease 1500ms forwards;
     }
   }
-  @keyframes plate-rise {
-    from {
-      clip-path: inset(100% 0 0 0);
-    }
+  @keyframes spot-draw {
     to {
-      clip-path: inset(0);
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes spot-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* A few things about me: a tile grid of true facts, photo on top. */
+  /* Phones get two columns too, so the tiles read as a grid of snapshots
+     instead of one long stack; the quote and the last tile run full width. */
+  .facts__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: dense;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  @media (width < 40rem) {
+    .fact--quote,
+    .fact:last-child {
+      grid-column: span 2;
+    }
+    .facts__grid .fact__body {
+      gap: 0.375rem;
+      padding: 0.75rem 0.75rem 0.875rem;
+    }
+    .facts__grid .fact__text {
+      font-size: 0.9375rem;
+      line-height: 1.4;
+      letter-spacing: 0;
+      overflow-wrap: break-word;
+    }
+    .facts__grid .fact--quote .fact__text {
+      font-size: var(--step-2);
+      line-height: 1.3;
+    }
+    .facts__grid .fact__link {
+      font-size: 0.9375rem;
+    }
+  }
+  .fact {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .fact__img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    height: auto;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+  .fact__body {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem 1.125rem 1.25rem;
+  }
+  .fact__label {
+    color: var(--quiet);
+    font-size: var(--step--1);
+  }
+  .fact__text {
+    font-size: var(--step-1);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .fact--quote {
+    justify-content: center;
+    border-color: var(--brand);
+  }
+  .fact--quote .fact__text {
+    font-size: var(--step-3);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .fact__link {
+    justify-self: start;
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    font-weight: 600;
+  }
+  @media (min-width: 40rem) {
+    .facts__grid {
+      gap: 1rem;
+    }
+    .fact--wide {
+      grid-column: span 2;
+    }
+    .fact--wide.fact--photo .fact__img {
+      aspect-ratio: 16 / 9;
+    }
+  }
+  @media (min-width: 64rem) {
+    .facts__grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .fact {
+      grid-column: span 2;
+    }
+    .fact--wide {
+      grid-column: span 3;
     }
   }
 
@@ -941,9 +2123,9 @@ const schema = [
     gap: 1.5rem;
   }
   .ident__name {
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: var(--step-6);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 0.9;
     letter-spacing: -0.04em;
   }
@@ -963,24 +2145,10 @@ const schema = [
   .ident__cue {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    justify-self: start;
     min-height: 2.75rem;
     margin-top: 0.5rem;
     font-weight: 600;
-  }
-  .ident__cue svg {
-    width: 0.75rem;
-    height: 1rem;
-    overflow: visible;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: transform 220ms var(--ease-out);
-  }
-  .ident__cue:hover svg {
-    transform: translateY(3px);
   }
   @media (min-width: 64rem) {
     .ident {
@@ -989,10 +2157,9 @@ const schema = [
     }
   }
 
-  /* What I build with: a full-width breather on the tile tone, between the
-     story and the reference section. */
+  /* What I build with: a full-width band on the tile tone, right after the
+     hero; the hero's bottom padding is the space above it. */
   .stack {
-    margin-top: var(--space-section);
     padding-block: clamp(1.25rem, 3vw, 2rem);
     background: var(--tile);
     overflow: hidden;
@@ -1046,9 +2213,9 @@ const schema = [
     }
   }
   .year__num {
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: var(--step-5);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 0.9;
     letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
@@ -1088,9 +2255,9 @@ const schema = [
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: var(--step-1);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.3;
   }
   .year__when {
@@ -1110,18 +2277,19 @@ const schema = [
   .year__close {
     max-width: 30rem;
     padding-top: 1.25rem;
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: var(--step-2);
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: -0.01em;
   }
 
-  /* Each year's photos, gathered after its entries: framed prints with
-     their caption and story inside the frame. */
+  /* Each year's photos, gathered after its entries: plain photos with the
+     caption and story under each, no frame. */
   .snaps {
     display: flex;
-    gap: 0.875rem;
+    align-items: flex-start;
+    gap: 1rem;
     padding-top: 0.875rem;
   }
   .snaps:focus-visible {
@@ -1130,23 +2298,17 @@ const schema = [
   .snap {
     min-width: 0;
   }
-  /* Each photo is a framed print with its caption inside the frame, the
-     same paper as the interlude print, so it follows light and dark. */
   .snap figure {
-    height: 100%;
     margin: 0;
-    padding: 0.4375rem 0.4375rem 0.625rem;
-    border: 1px solid var(--rule);
-    background: var(--print);
-    box-shadow: 0 12px 24px -16px var(--print-shade);
   }
   .snap img {
     display: block;
     width: 100%;
+    border-radius: 0.75rem;
     background: var(--tile);
   }
   .snap figcaption {
-    padding: 0.5rem 0.125rem 0;
+    padding: 0.5rem 0 0;
     color: var(--quiet);
     font-size: var(--step--1);
     line-height: 1.4;
@@ -1198,7 +2360,6 @@ const schema = [
       grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr);
       align-items: start;
       gap: 0.75rem;
-      padding-bottom: 0.4375rem;
     }
     .snap:only-child img {
       height: auto;
@@ -1209,31 +2370,47 @@ const schema = [
     }
   }
 
-  /* Wider screens: photos share a row at one height and wrap, each frame
-     growing in proportion to its photo. */
+  /* Wider screens: an even grid, two photos a row on tablets and three on
+     laptops, every photo cropped to the same 4:3 shape so the rows line up
+     whatever mix of tall and wide shots a year has. The crop keeps the top
+     third, where the faces are. (Rows sized by each photo's shape left the
+     last row of a year huge, Uriel 11 Dec 2026.) */
   @media (min-width: 48rem) {
     .snaps {
-      --snap-h: 10rem;
-      flex-wrap: wrap;
-    }
-    .snaps::after {
-      content: "";
-      flex: 999 1 0;
-    }
-    .snap {
-      flex: var(--ar) 1 calc(var(--ar) * var(--snap-h));
-    }
-    /* A story needs room to read, so a narrow portrait widens to fit it. */
-    .snap:has(.snap__story) {
-      flex-basis: max(calc(var(--ar) * var(--snap-h)), 11rem);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 1.5rem 1rem;
     }
     .snap img {
       height: auto;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      object-position: center 25%;
+    }
+  }
+  @media (min-width: 64rem) {
+    .snaps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 
-  /* Between the chapters: the candid photo as a small print, at its own
-     size, never stretched. */
+  /* The team photo runs the column's full width on every screen. */
+  .snap--wide {
+    flex: 1 1 100% !important;
+    grid-column: 1 / -1;
+    width: 100% !important;
+  }
+  .snap--wide figure {
+    display: block !important;
+  }
+  .snap--wide img {
+    height: auto !important;
+    aspect-ratio: var(--ar) !important;
+  }
+
+  /* Between the chapters: the candid photo, small, at its own size, never
+     stretched, flat in the flow so it crosses no rule. */
   .interlude {
     align-items: end;
     margin-top: clamp(1.5rem, 3vw, 2.25rem);
@@ -1242,17 +2419,13 @@ const schema = [
     width: min(100%, 13.75rem);
     max-width: 240px;
     margin: 0;
-    padding: 0.5rem 0.5rem 0;
-    border: 1px solid var(--rule);
-    background: var(--print);
-    box-shadow: 0 14px 28px -16px var(--print-shade);
-    transform: rotate(-1.5deg);
   }
   .print img {
     display: block;
     width: 100%;
     height: auto;
     aspect-ratio: 1;
+    border-radius: 0.75rem;
   }
   .print figcaption {
     padding-block: 0.5rem;
@@ -1262,15 +2435,16 @@ const schema = [
   }
   .interlude__line {
     max-width: 22ch;
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: var(--step-3);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.12;
     letter-spacing: -0.02em;
   }
 
-  /* What I've built: a ruled index where each build leads with its result. */
-  .work__head {
+  /* Events I've attended: photo cards, newest first. Every photo is cropped
+     to one shape so the cards line up; the caption runs under it. */
+  .events__head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -1278,231 +2452,412 @@ const schema = [
     gap: 0 1rem;
     margin-bottom: var(--space-head);
   }
-  .work__all {
+  .events__all {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
     font-weight: 600;
   }
-  .work {
-    border-top: 1px solid var(--rule-strong);
-  }
-  .work__row {
+  /* The story in chapters: an index of the chapters, then one section per
+     chapter with its span, lead, timeline, cards and photo rows. */
+  .chapters__list {
     display: grid;
-    gap: 0.625rem 2.5rem;
-    padding-block: 1.25rem;
-    border-bottom: 1px solid var(--rule);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  .chapters__link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    height: 100%;
+    min-height: 2.75rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
     text-decoration: none;
-    transition: background-color 200ms var(--ease-out);
+    transition: border-color 150ms ease;
   }
-  @media (min-width: 64rem) {
-    .work__row {
-      grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) 3rem;
-      align-items: start;
-    }
-    .work__row--lead {
-      grid-template-columns: minmax(0, 24rem) minmax(0, 1fr) 3rem;
-      padding-block: 1.75rem;
-    }
+  .chapters__link:hover {
+    border-color: var(--brand);
   }
-  @media (hover: hover) {
-    .work__row:hover {
-      background: var(--tile);
-    }
-    .work__row:hover .work__title {
-      text-decoration: underline;
-      text-decoration-thickness: 1px;
-      text-underline-offset: 4px;
-    }
+  .chapters__span {
+    color: var(--quiet);
+    font-size: var(--step--1);
   }
-  .work__result {
-    display: grid;
+  .chapters__name {
+    font-weight: 600;
     line-height: 1.3;
   }
-  .work__figure {
-    font-family: var(--ff-display);
-    font-size: var(--step-4);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
+  @media (min-width: 64rem) {
+    .chapters__list {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
   }
-  .work__row--lead .work__figure {
-    font-size: var(--step-5);
-    letter-spacing: -0.04em;
-  }
-  .work__pre,
-  .work__label {
+  .chapter__span {
+    margin-top: 0.5rem;
     color: var(--quiet);
-    font-size: var(--step--1);
-    font-weight: 500;
   }
-  .work__label {
-    margin-top: 0.375rem;
+  .chapter__lead {
+    max-width: 36rem;
+    margin-top: 1.25rem;
   }
-  .work__text {
-    font-family: var(--ff-display);
+  .chapter__lead > p + p {
+    margin-top: 1rem;
+  }
+  .chapter .years,
+  .chapter .events {
+    margin-top: 2.5rem;
+  }
+  .chapter .clients {
+    margin-top: 3rem;
+  }
+  .chapter .sponsor {
+    margin-top: 3rem;
+  }
+  .sponsor__lede {
+    max-width: 65ch;
+    margin-top: 0.75rem;
+  }
+  .chapter__sub {
     font-size: var(--step-2);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.15;
-    letter-spacing: -0.01em;
   }
-  .work__title {
-    font-family: var(--ff-display);
+  .more__title {
+    grid-column: 1 / -1;
+  }
+  .more__gap {
+    margin-top: 1.5rem;
+  }
+  /* My philosophy: a readable column with the formula set apart. */
+  .philo__body {
+    max-width: 36rem;
+    margin-top: 1.5rem;
+  }
+  .philo__body > p + p {
+    margin-top: 1rem;
+  }
+  .philo__h {
+    margin-top: 2.25rem;
+    margin-bottom: 0.75rem;
     font-size: var(--step-1);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.25;
   }
-  .work__outcome {
-    max-width: 34rem;
-    margin-top: 0.25rem;
-    color: var(--quiet);
-    line-height: 1.5;
+  .philo__formula {
+    margin-block: 1.75rem;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
   }
-  .work__year {
+  .philo__eq {
+    font-family: var(--font-mono);
+    font-size: var(--step-3);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .philo__cap {
+    margin-top: 0.75rem;
+    color: var(--quiet);
+  }
+  /* Working with clients: one swipe row. Phones show about one and a bit
+     photos, tablets two, laptops three; the arrows move one photo. */
+  .clients__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .clients__lede {
+    margin-top: 0.5rem;
+    color: var(--quiet);
+  }
+  .clients__pager {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .clients__pager[hidden] {
+    display: none;
+  }
+  .clients__step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+  .clients__step:hover:not(:disabled) {
+    border-color: var(--brand);
+  }
+  .clients__step:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .clients__count {
+    min-width: 4.5rem;
     color: var(--quiet);
     font-size: var(--step--1);
     font-variant-numeric: tabular-nums;
+    text-align: center;
   }
-  /* Phones and tablets: the figure and its label share one line, every row
-     is the same size, and the year (all 2025 or 2026) steps aside. */
-  @media (width < 64rem) {
-    .work__row {
-      gap: 0.375rem;
-      padding-block: 1rem;
-    }
-    .work__result {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0 0.5rem;
-    }
-    .work__row--lead .work__figure {
-      font-size: var(--step-4);
-      letter-spacing: -0.03em;
-    }
-    .work__label {
-      margin-top: 0;
-    }
-    .work__year {
-      display: none;
+  .clients__row {
+    display: grid;
+    grid-auto-columns: 78%;
+    grid-auto-flow: column;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .clients__row::-webkit-scrollbar {
+    display: none;
+  }
+  .clients__row:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+  .clients__item {
+    scroll-snap-align: start;
+  }
+  .clients__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 0.75rem;
+    background: var(--tile);
+  }
+  @media (min-width: 40rem) {
+    .clients__row {
+      grid-auto-columns: calc((100% - 1rem) / 2);
+      gap: 1rem;
     }
   }
   @media (min-width: 64rem) {
-    .work__year {
-      padding-top: 0.2rem;
-      text-align: right;
+    .clients__row {
+      grid-auto-columns: calc((100% - 2rem) / 3);
     }
   }
-
-  /* How I work: three short columns, the verb leading each. */
-  .method {
+  .events {
     display: grid;
-    gap: 1.5rem 2.5rem;
+    gap: 2rem 1.5rem;
   }
-  @media (min-width: 56rem) {
-    .method {
+  @media (min-width: 40rem) {
+    .events {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .events {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
-  .method > li {
-    padding-top: 1rem;
-    border-top: 1px solid var(--rule-strong);
+  /* A card left alone on the last row lies sideways across the full width,
+     photo in the first column and text beside it, so the grid ends square. */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .event:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: calc((100% - 1.5rem) / 2) minmax(0, 1fr);
+      grid-auto-rows: min-content;
+      column-gap: 1.5rem;
+    }
   }
-  .method__word {
-    font-family: var(--ff-display);
-    font-size: var(--step-2);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
+  @media (min-width: 64rem) {
+    .event:last-child:nth-child(3n + 1) {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: calc((100% - 3rem) / 3) minmax(0, 1fr);
+      grid-auto-rows: min-content;
+      column-gap: 1.5rem;
+    }
   }
-  .method__word span {
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .event:last-child:nth-child(odd) > .event__media {
+      grid-row: 1 / span 6;
+    }
+    .event:last-child:nth-child(odd) > :not(.event__media) {
+      grid-column: 2;
+    }
+    .event:last-child:nth-child(odd) > .event__name {
+      margin-top: 0;
+    }
+  }
+  @media (min-width: 64rem) {
+    .event:last-child:nth-child(3n + 1) > .event__media {
+      grid-row: 1 / span 6;
+    }
+    .event:last-child:nth-child(3n + 1) > :not(.event__media) {
+      grid-column: 2;
+    }
+    .event:last-child:nth-child(3n + 1) > .event__name {
+      margin-top: 0;
+    }
+  }
+  .event__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: center 30%;
+    border-radius: 0.75rem;
+    background: var(--tile);
+  }
+  /* A card with more than one photo: a row that swipes and snaps one photo
+     at a time, with a small pager on the photo (arrows and "1 / 2"). Nothing
+     moves on its own. */
+  .event__media {
+    position: relative;
+  }
+  .event__photos {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: 0.75rem;
+  }
+  .event__photos::-webkit-scrollbar {
+    display: none;
+  }
+  .event__photos:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+  .event__photo {
+    position: relative;
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+  }
+  .event__credit,
+  .event__pager {
+    position: absolute;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.62);
+    color: #fff;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+  /* Top left, so it never covers a credit already printed on the photo. */
+  .event__credit {
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.25rem 0.625rem;
+  }
+  .event__pager {
+    right: 0.5rem;
+    bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    padding: 0.125rem;
+  }
+  .event__pager[hidden] {
+    display: none;
+  }
+  .event__step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    color: inherit;
+  }
+  .event__step:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.18);
+  }
+  .event__step:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .event__count {
+    min-width: 2.25rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  /* An event with no confirmed photo: a plain tile the same shape as the
+     photos, with the month and the organizer. */
+  .event__tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    aspect-ratio: 4 / 3;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+  }
+  .event__tile-date {
+    font-size: var(--step-3);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .event__tile-org {
     color: var(--quiet);
-    font-weight: 500;
+    font-size: var(--step--1);
   }
-  .method__proof {
+  .event__name {
+    margin-top: 0.75rem;
+    font-family: var(--ff-body);
+    font-size: var(--step-1);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .event__meta {
+    margin-top: 0.25rem;
+    color: var(--quiet);
+    font-size: var(--step--1);
+    line-height: 1.45;
+  }
+  .event__takeaway {
     margin-top: 0.5rem;
+    line-height: 1.55;
   }
-  .method__proof li {
-    padding-block: 0.625rem;
-    line-height: 1.5;
-  }
-  .method__proof li + li {
-    border-top: 1px solid var(--rule);
+  .event__notes {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 600;
   }
 
-  /* Writing, training, languages and certificates: the compact section. */
+  /* Languages and certificates: the compact section. */
   .more {
     display: grid;
     gap: 2.5rem;
   }
-  @media (min-width: 48rem) {
-    .more {
-      grid-template-columns: 1fr 1fr;
-      gap: 2.5rem 4rem;
-    }
-    .more__certs {
-      grid-column: 1 / -1;
-    }
-  }
-  .more__list {
-    display: grid;
-    gap: 0.5rem;
-    margin-top: 0.75rem;
-  }
-  /* The topics are a wrapped row of links; each topic page explains itself. */
-  .more__topics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-    margin-top: 0.75rem;
-  }
-  /* A seminar is one line: its name, then who ran it and when. */
-  .more__event {
-    line-height: 1.45;
-  }
-  .more__event > :first-child {
-    margin-right: 0.375rem;
-  }
-  .more__event .more__note {
-    display: inline-block;
-    margin-top: 0;
-  }
   /* Phones: the certificate thumbnail sits beside its details. */
   @media (width < 40rem) {
+    /* Phones: the certificate stacks above its details at full width, so
+       the name on it stays readable. */
     .more__certs :global(li) {
-      flex-direction: row;
-      gap: 0.75rem;
       padding: 0.75rem;
     }
-    .more__certs :global(li > a) {
-      width: 5.5rem;
-    }
-  }
-  /* Padding makes the topic links 44px tall without spreading the list. */
-  .more__link {
-    display: inline-block;
-    margin-block: -0.5rem -0.375rem;
-    padding-block: 0.5rem;
-    font-weight: 600;
-  }
-  .more__note {
-    margin-top: 0.125rem;
-    color: var(--quiet);
-    font-size: var(--step--1);
-    line-height: 1.5;
-  }
-  .more__also {
-    margin-top: 1rem;
-  }
-  .sub-h--next {
-    margin-top: 2rem;
   }
   .more__lang {
     margin-top: 0.5rem;
   }
   .more__certs .sub-h {
     margin-bottom: 1rem;
+  }
+  @media (min-width: 40rem) {
+    .more__certs :global(li > a) {
+      width: 18rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    .more__certs :global(li > a) {
+      width: 24rem;
+    }
   }
 
   /* The close: one large question and the page's only call to action. */
@@ -1513,9 +2868,9 @@ const schema = [
   }
   .close__title {
     max-width: 14ch;
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: var(--step-5);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 0.98;
     letter-spacing: -0.035em;
   }

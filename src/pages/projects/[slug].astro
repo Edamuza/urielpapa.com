@@ -7,9 +7,11 @@ import {
 } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
+import ProjectCover from "@/components/ProjectCover.astro";
 import PostCard from "@/components/PostCard.astro";
-import WorkWithMe from "@/components/WorkWithMe.astro";
+import BookACall from "@/components/BookACall.astro";
 import RepoCard from "@/components/RepoCard.astro";
+import TOC from "@/components/TOC.astro";
 import { mdxComponents } from "@/components/mdx";
 import { SHOW_DRAFTS } from "@/config";
 import {
@@ -33,7 +35,7 @@ export async function getStaticPaths() {
 type Props = { project: Project };
 const { project } = Astro.props;
 const { data } = project;
-const { Content } = await render(project);
+const { Content, headings } = await render(project);
 const stack = (await getEntries(data.stack)) as CollectionEntry<"stack">[];
 
 // "Written about in": posts whose FromTheBuild boxes or frontmatter point here.
@@ -78,96 +80,245 @@ const schema = [
   schema={schema}
   draft={data.draft}
 >
-  <article class="app-layout page-top" data-pagefind-body>
-    <Breadcrumbs crumbs={crumbs} />
-    <h1 class="h1 max-w-read">{data.title}</h1>
-    <p class="max-w-read mt-4 text-lg">{data.summary}</p>
+  <!-- Same frame as a post (ArticleLayout): the "On this page" rail on wide
+       screens and one 34rem reading column, so every article starts at the
+       same x. Below xl the contents fold into a closed disclosure. -->
+  <div
+    class="app-layout page-top xl:grid xl:grid-cols-[14rem_minmax(0,34rem)] xl:gap-12"
+  >
+    <div class="hidden xl:block">
+      <TOC headings={headings} />
+    </div>
 
-    <dl
-      class="max-w-read border-border mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 rounded-lg border p-4 text-[0.95rem]"
-    >
-      <dt class="font-semibold">When</dt><dd>{data.period}</dd>
-      <dt class="font-semibold">Role</dt><dd>{data.role}</dd>
+    <article class="max-w-read min-w-0" data-pagefind-body>
+      <Breadcrumbs crumbs={crumbs} />
+      <h1 class="h1">{data.title}</h1>
+      <p class="mt-4 text-lg">{data.summary}</p>
+
       {
-        data.team && (
-          <>
-            <>
-              <dt class="font-semibold">Team</dt>
+        data.cover && (
+          <figure class="mt-6">
+            <ProjectCover
+              title={data.title}
+              src={data.cover}
+              alt={data.coverAlt}
+              widths={[480, 760, 1120]}
+              sizes="(min-width: 640px) 34rem, calc(100vw - 2rem)"
+              aspect="aspect-[16/9]"
+              class="border-border w-full rounded-xl border"
+            />
+          </figure>
+        )
+      }
+
+      <!-- The facts as a hairline list, not a box (DESIGN.md section 2). -->
+      <dl class="project-facts border-border mt-6 border-t text-[0.95rem]">
+        <div>
+          <dt>When</dt>
+          <dd>{data.period}</dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd>{data.role}</dd>
+        </div>
+        {
+          data.team && (
+            <div>
+              <dt>Team</dt>
               <dd>{data.team}</dd>
-            </>
-          </>
-        )
-      }
-      <dt class="font-semibold">Status</dt><dd>{data.status}</dd>
-      {
-        data.updated && (
-          <>
-            <dt class="font-semibold">Updated</dt>
-            <dd>
-              <time datetime={isoDate(data.updated)}>
-                {formatDate(data.updated)}
-              </time>
-            </dd>
-          </>
-        )
-      }
-      {
-        data.liveUrl && (
-          <>
-            <>
-              <dt class="font-semibold">Live</dt>
+            </div>
+          )
+        }
+        <div>
+          <dt>Status</dt>
+          <dd>{data.status}</dd>
+        </div>
+        {
+          data.updated && (
+            <div>
+              <dt>Updated</dt>
               <dd>
-                <a href={data.liveUrl} rel="noopener">
+                <time datetime={isoDate(data.updated)}>
+                  {formatDate(data.updated)}
+                </time>
+              </dd>
+            </div>
+          )
+        }
+        {
+          data.liveUrl && (
+            <div>
+              <dt>Live</dt>
+              <dd>
+                <a
+                  href={data.liveUrl}
+                  rel="noopener"
+                  title={`Open ${data.title} live`}
+                >
                   {new URL(data.liveUrl).hostname}
                 </a>
               </dd>
-            </>
-          </>
-        )
-      }
+            </div>
+          )
+        }
+        {
+          stack.length > 0 && (
+            <div>
+              <dt>Built with</dt>
+              <dd>
+                {stack.map((s, i) => (
+                  <>
+                    {i > 0 && ", "}
+                    <a
+                      href={`/stack#${s.id}`}
+                      title={`${s.data.name} in my stack`}
+                    >
+                      {s.data.name}
+                    </a>
+                  </>
+                ))}
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+
+      {data.repo && <RepoCard repo={data.repo} class="mt-4" />}
+
+      <div class="xl:hidden">
+        <TOC headings={headings} collapsible />
+      </div>
+
+      <div id="project-body" class="app-prose mt-8">
+        <Content components={mdxComponents} />
+      </div>
+
       {
-        stack.length > 0 && (
-          <>
-            <dt class="font-semibold">Stack</dt>
-            <dd>
-              {stack.map((s, i) => (
-                <>
-                  {i > 0 && ", "}
-                  <a href={`/stack#${s.id}`}>{s.data.name}</a>
-                </>
+        writtenIn.length > 0 && (
+          <section class="section-gap" aria-labelledby="written-h">
+            <h2 id="written-h" class="h2 mb-4">
+              Written about in
+            </h2>
+            <ul>
+              {writtenIn.map(p => (
+                <PostCard
+                  href={postUrl(p)}
+                  title={p.data.title}
+                  hub={p.data.hub}
+                  date={p.data.published}
+                  draft={p.data.draft}
+                />
               ))}
-            </dd>
-          </>
+            </ul>
+          </section>
         )
       }
-    </dl>
 
-    {data.repo && <RepoCard repo={data.repo} class="mt-4" />}
-
-    <div class="app-prose mt-8"><Content components={mdxComponents} /></div>
-
-    {
-      writtenIn.length > 0 && (
-        <section class="max-w-read section-gap" aria-labelledby="written-h">
-          <h2 id="written-h" class="h2 mb-4">
-            Written about in
-          </h2>
-          <ul>
-            {writtenIn.map(p => (
-              <PostCard
-                href={postUrl(p)}
-                title={p.data.title}
-                hub={p.data.hub}
-                date={p.data.published}
-                draft={p.data.draft}
-              />
-            ))}
-          </ul>
-        </section>
-      )
-    }
-
-    <p class="mt-8"><a href="/projects">← All projects</a></p>
-    <WorkWithMe text="Want to work together?" from={`project:${project.id}`} />
-  </article>
+      <p class="mt-8">
+        <a href="/projects" title="All projects by Uriel Papa">All projects</a>
+      </p>
+      <BookACall
+        text="Want something like this for your business?"
+        linkText="Book a free 15-minute call"
+        from={`project:${project.id}`}
+        align="start"
+      />
+    </article>
+  </div>
 </Layout>
+
+<style is:global>
+  /* The facts list: one hairline under each row, label column on the left. */
+  .project-facts > div {
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .project-facts dt {
+    color: var(--muted-foreground);
+  }
+
+  /* Wide tables scroll sideways inside the column. A soft shadow marks the
+     edge that has more to see, and disappears once you reach it. */
+  #project-body table {
+    background:
+      linear-gradient(to right, var(--background) 30%, transparent) left
+        center / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--background) 30%, transparent) right
+        center / 2.5rem 100% no-repeat local,
+      radial-gradient(
+          farthest-side at 0 50%,
+          color-mix(in srgb, var(--foreground) 25%, transparent),
+          transparent
+        )
+        left center / 0.875rem 100% no-repeat scroll,
+      radial-gradient(
+          farthest-side at 100% 50%,
+          color-mix(in srgb, var(--foreground) 25%, transparent),
+          transparent
+        )
+        right center / 0.875rem 100% no-repeat scroll;
+  }
+
+  /* On phones each table row becomes a short stack of label and value, as on
+     /events. The script below copies the column names into data-label. */
+  @media (max-width: 40rem) {
+    #project-body table.is-stacked {
+      display: block;
+      overflow: visible;
+      background: none;
+    }
+    #project-body table.is-stacked thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    #project-body table.is-stacked tbody,
+    #project-body table.is-stacked tr {
+      display: block;
+    }
+    #project-body table.is-stacked tr {
+      border-top: 1px solid var(--border);
+      padding: 0.75rem 0;
+    }
+    #project-body table.is-stacked tr:last-child {
+      border-bottom: 1px solid var(--border);
+    }
+    #project-body table.is-stacked td {
+      display: block;
+      border: 0;
+      padding: 0.125rem 0;
+      text-align: left;
+    }
+    #project-body table.is-stacked td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--muted-foreground);
+    }
+  }
+</style>
+
+<script>
+  // Label every cell with its column name, so a table can stack on phones.
+  for (const table of document.querySelectorAll<HTMLTableElement>(
+    "#project-body table"
+  )) {
+    const names = [...table.querySelectorAll("thead th")].map(
+      th => th.textContent?.trim() ?? ""
+    );
+    if (names.length === 0) continue;
+    for (const tr of table.querySelectorAll("tbody tr")) {
+      tr.querySelectorAll("td").forEach((td, i) => {
+        if (names[i]) td.dataset.label = names[i];
+      });
+    }
+    table.classList.add("is-stacked");
+  }
+</script>

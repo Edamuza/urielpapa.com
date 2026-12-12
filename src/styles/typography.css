@@ -49,7 +49,7 @@
     h2,
     h3,
     h4 {
-      font-family: var(--ff-display);
+      font-family: var(--ff-body);
       scroll-margin-top: 1.5rem;
     }
 
@@ -197,8 +197,17 @@
 .heading-anchor:focus-visible {
   opacity: 0.6;
 }
+/* Touch screens have no hover: show it at the muted text colour, which keeps
+   4.5:1 contrast (a faded 35% did not). */
 @media (hover: none) {
   .heading-anchor {
-    opacity: 0.35;
+    opacity: 1;
+    color: var(--muted-foreground);
   }
+}
+
+/* Dark mode: light screenshots get a 1px frame, so they don't glare
+   edge-to-edge on the near-black page (E11 in the Dec 2026 site audit). */
+[data-theme="dark"] .app-prose img {
+  border: 1px solid var(--border);
 }

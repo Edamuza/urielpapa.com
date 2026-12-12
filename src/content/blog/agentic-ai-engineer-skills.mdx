@@ -66,7 +66,7 @@ draft: false
 
 An agentic AI engineer in 2026 needs twelve skills that sit around the model, not inside it: context engineering, tool design, permissions, retry limits, idempotency, orchestration, verification, evals, observability, failure recovery, sandboxes and inference economics. Repository context is not production context, and most of this list is the gap between the two. None of it makes the model smarter. It makes the model's mistakes cheap, visible and recoverable.
 
-This guide is part of my [AI, in Depth](/topics/ai "AI, in Depth: Uriel Papa's articles on AI") writing. I build small agent systems by directing AI agents against written specs, including an [inbox agent where a person approves every action](/projects/inboxpilot "InboxPilot case study: an AI inbox agent with human approval") and a [13-agent CRM that sends nothing without my approval](/projects/job-client-crm "Job and Client Matching CRM case study"). The skills below are the ones those builds kept pointing me back to.
+I build small agent systems by directing AI agents against written specs, including an [inbox agent where a person approves every action](/projects/inboxpilot "InboxPilot case study: an AI inbox agent with human approval") and a [13-agent CRM that sends nothing without my approval](/projects/job-client-crm "Job and Client Matching CRM case study"). The skills below are the ones those builds kept pointing me back to.
 
 ## What are the 12 skills, in one list?
 
@@ -179,11 +179,7 @@ Both posts lead to the same habits:
 - Give each worker an objective, an output format, the tools to use and clear boundaries.
 - Split work where the pieces truly do not depend on each other, such as parallel research.
 - Keep decisions that must agree, such as a design style, in one agent.
-- Ask workers to return evidence, not just conclusions.
-
-![Two runners pass a relay baton on a red running track while other athletes wait in their lanes](../../assets/images/content/agentic-ai-engineer-skills-1.jpg "Two runners pass a relay baton on a red running track")
-
-*A handoff passes the baton, not everything the last runner saw. Photo: [Irish Defence Forces](https://commons.wikimedia.org/wiki/File:The_Medlay_Relay_Baton_Handover_%284663978109%29.jpg "Irish Defence Forces' photo on Wikimedia Commons"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
+- Ask workers to return evidence with their conclusions.
 
 Barry Zhang of Anthropic covers when an agent is worth building at all, and when a simpler workflow wins, in this AI Engineer talk:
 
@@ -224,10 +220,6 @@ At minimum, log for every run:
 
 OpenTelemetry now has [semantic conventions for generative AI](https://github.com/open-telemetry/semantic-conventions-genai "OpenTelemetry semantic conventions for generative AI on GitHub"), which define spans, metrics and events for GenAI clients, so traces can flow into the tools you already use. Claude's Agent SDK also returns cost, usage, turn count and a session ID with every result, even on errors.
 
-![An orange flight data recorder marked Black Box on display at a museum](../../assets/images/content/agentic-ai-engineer-skills-2.jpg "A flight data recorder marked Black Box at the HAL Museum")
-
-*A trace is an agent's flight recorder: you read it after something goes wrong. Photo: [Rameshng](https://commons.wikimedia.org/wiki/File:Flight_data_recorder_displayed_at_HAL_Museum_7893.JPG "Rameshng's photo on Wikimedia Commons"), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/ "Creative Commons Attribution-ShareAlike 3.0 license").*
-
 ## What happens when a run dies halfway?
 
 ### 10. Failure recovery and state reconstruction
@@ -252,10 +244,6 @@ A sandbox gives the agent somewhere to experiment, run code and test changes wit
 Isolation also makes agents faster to supervise. Anthropic reports that sandboxing cut permission prompts in Claude Code by 84% in its internal use, because safe actions inside the box no longer need a human to approve them. Claude Code on the web runs each session in its own isolated sandbox for the same reason.
 
 Sandboxes are not only containers. A dry-run mode, a test database, a local mail sink or a staging account all count. My [job and client CRM](/projects/job-client-crm "Job and Client Matching CRM case study") ran its full outreach loop against a local mail sink first, so no real email went out, and rehearsed the server setup in Docker before touching the real server. My take on the [OpenCode MCP flaw](/news/opencode-mcp-oauth-rce "OpenCode MCP OAuth remote code execution flaw") shows why untrusted tools belong in that box too.
-
-![Two crash test dummies, an adult and a child size, sitting on stands in a test lab](../../assets/images/content/agentic-ai-engineer-skills-3.jpg "Two crash test dummies on stands in a test lab")
-
-*Crash tests break cars on purpose, with dummies instead of people. A sandbox does the same for agents. Photo: [Human Crash Safety](https://commons.wikimedia.org/wiki/File:THOR-50M_%26_THOR-5F_Crash_Test_Dummies.jpg "Human Crash Safety's photo on Wikimedia Commons"), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/ "Creative Commons Attribution-ShareAlike 4.0 license").*
 
 ## Why do agents that work still fail to reach production?
 

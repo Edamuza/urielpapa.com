@@ -16,7 +16,7 @@ import StackChips from "@/components/StackChips.astro";
 import Syndication from "@/components/Syndication.astro";
 import ShareLinks from "@/components/ShareLinks.astro";
 import NewsletterBox from "@/components/NewsletterBox.astro";
-import WorkWithMe from "@/components/WorkWithMe.astro";
+import BookACall from "@/components/BookACall.astro";
 import TOC from "@/components/TOC.astro";
 import PostCard from "@/components/PostCard.astro";
 import { mdxComponents } from "@/components/mdx";
@@ -65,7 +65,7 @@ const crumbs: Crumb[] =
     : kind === "event"
       ? [
           { name: "Home", href: "/" },
-          { name: "Events", href: "/events" },
+          { name: "Events", href: "/about#events" },
           { name: data.title, href: postUrl(post) },
         ]
       : [
@@ -166,50 +166,51 @@ const schema = [
        show nothing. -->
   <div class="read-progress" aria-hidden="true"></div>
 
+  <!-- One reading column for every article type: left-aligned, and from xl
+       up it starts after the 14rem rail, whether or not a table of contents
+       fills it, so posts, news takes and event notes share one left edge. -->
   <div
     class="app-layout page-top xl:grid xl:grid-cols-[14rem_minmax(0,34rem)] xl:gap-12"
   >
-    <div class="hidden xl:block">
-      {kind === "post" && <TOC headings={headings} />}
-    </div>
+    {
+      kind === "post" && (
+        <div class="hidden xl:block">
+          <TOC headings={headings} />
+        </div>
+      )
+    }
 
-    <article data-pagefind-body class="min-w-0">
+    <article data-pagefind-body class="min-w-0 xl:col-start-2">
       <Breadcrumbs crumbs={crumbs} />
 
       <header>
-        <p class="meta mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <HubChip hub={data.hub} />
+        <p
+          class="meta mb-3 flex flex-wrap items-center gap-x-3 gap-y-1"
+          data-pagefind-ignore
+        >
+          {/* A post's breadcrumb already names its topic. */}
+          {kind !== "post" && <HubChip hub={data.hub} />}
           {kind === "news" && <span>News take</span>}
           {kind === "event" && <span>Event note</span>}
           <span>{minutes} min read</span>
         </p>
-        <h1 class="h1 max-w-read">{data.title}</h1>
+        <h1 class="h1 max-w-read [text-wrap:pretty]">{data.title}</h1>
         <p class="max-w-read mt-3 text-xl leading-snug">{data.dek}</p>
-        <p class="meta mt-4">
-          By <a href="/about" rel="author">{SITE.name}</a>{" · "}
-          {
-            kind === "news" ? (
-              <strong class="text-foreground">
-                <time datetime={isoDate(data.published)}>
-                  {formatDate(data.published, "D MMMM YYYY")}
-                </time>
-              </strong>
-            ) : (
-              <>
-                Published{" "}
-                <time datetime={isoDate(data.published)}>
-                  {formatDate(data.published)}
-                </time>
-              </>
-            )
-          }
+        <p class="meta mt-4" data-pagefind-ignore>
+          By <a href="/about" rel="author" title={`About ${SITE.name}`}
+            >{SITE.name}</a
+          >{" · "}
+          Published{" "}
+          <time datetime={isoDate(data.published)}>
+            {formatDate(data.published, "D MMMM YYYY")}
+          </time>
           {
             data.updated && kind !== "news" && (
               <>
                 {" "}
                 · Updated{" "}
                 <time datetime={isoDate(data.updated)}>
-                  {formatDate(data.updated)}
+                  {formatDate(data.updated, "D MMMM YYYY")}
                 </time>
               </>
             )
@@ -217,7 +218,7 @@ const schema = [
         </p>
         {
           data.updated && data.updateNote && kind !== "news" && (
-            <p class="bg-muted mt-4 rounded-lg px-4 py-2 text-sm">
+            <p class="bg-muted max-w-read mt-4 rounded-xl px-4 py-2 text-sm">
               <strong>Updated {formatDate(data.updated)}:</strong>{" "}
               {data.updateNote}
             </p>
@@ -227,7 +228,11 @@ const schema = [
           kind === "news" && data.sourceUrl && (
             <p class="mt-3 text-[0.95rem]">
               Source:{" "}
-              <a href={data.sourceUrl} rel="noopener">
+              <a
+                href={data.sourceUrl}
+                rel="noopener"
+                title={`Read the original source on ${new URL(data.sourceUrl).hostname.replace(/^www\./, "")}`}
+              >
                 {new URL(data.sourceUrl).hostname.replace(/^www\./, "")}
               </a>
             </p>
@@ -235,13 +240,19 @@ const schema = [
         }
       </header>
 
+      {kind !== "news" && <KeyTakeaways items={data.takeaways} />}
+
       {
         data.event && (
-          <dl class="border-border mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 rounded-lg border p-4 text-[0.95rem]">
+          <dl class="border-border max-w-read mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-y py-3 text-[0.95rem]">
             <dt class="font-semibold">Event</dt>
             <dd>
               {data.event.url ? (
-                <a href={data.event.url} rel="noopener">
+                <a
+                  href={data.event.url}
+                  rel="noopener"
+                  title={`Event page for ${data.event.name}`}
+                >
                   {data.event.name}
                 </a>
               ) : (
@@ -275,7 +286,7 @@ const schema = [
 
       {
         data.hero && (
-          <figure class="my-8">
+          <figure class="max-w-read my-8">
             <Image
               src={data.hero}
               alt={data.heroAlt ?? ""}
@@ -284,17 +295,15 @@ const schema = [
               sizes="(min-width: 1280px) 612px, (min-width: 640px) calc(100vw - 54px), calc(100vw - 34px)"
               loading="eager"
               fetchpriority="high"
-              class="rounded-lg"
+              class="rounded-xl"
             />
           </figure>
         )
       }
 
-      {kind !== "news" && <KeyTakeaways items={data.takeaways} />}
-
       {
         kind === "post" && (
-          <div class="xl:hidden">
+          <div class="max-w-read xl:hidden">
             <TOC headings={headings} collapsible />
           </div>
         )
@@ -318,7 +327,7 @@ const schema = [
   <div
     class="app-layout xl:grid xl:grid-cols-[14rem_minmax(0,34rem)] xl:gap-12"
   >
-    <div class="xl:col-start-2">
+    <div class="min-w-0 xl:col-start-2">
       <div class="max-w-read section-gap">
         <AuthorBox />
         <StackChips items={data.stack} />
@@ -334,6 +343,7 @@ const schema = [
         <p class="mb-4">
           More in <a
             href={`/topics/${data.hub}`}
+            title={`More posts in ${hub}`}
             data-event="next_post_click"
             data-event-to="hub">{hub}</a
           >.
@@ -360,7 +370,7 @@ const schema = [
       <NewsletterBox from={`${kind}-end`} align="start" />
       {
         kind === "post" && (
-          <WorkWithMe
+          <BookACall
             from={`post:${post.id}`}
             hub={post.data.hub}
             align="start"

@@ -5,6 +5,7 @@ import {
   PUBLIC_BING_SITE_VERIFICATION,
   PUBLIC_GA4_ID,
 } from "astro:env/client";
+import Spotlight from "@/components/Spotlight.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Analytics from "@/components/Analytics.astro";
@@ -66,21 +67,21 @@ const {
 // The site name is added only while the whole title stays within 60 characters,
 // so search results don't cut off the words that describe the page.
 const fullTitle = !title
-  ? `${SITE.name}: ${SITE.jobTitle} on AI, Automation and SEO`
+  ? `${SITE.name}: Business Websites, Systems and AI Automation`
   : `${title} | ${SITE.name}`.length <= 60
     ? `${title} | ${SITE.name}`
     : title;
 const path =
   Astro.url.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
 const canonicalURL = canonical ?? new URL(path, SITE.url).href;
-const isHome = path === "/";
+
 const socialImageURL = new URL(ogImage, SITE.url).href;
-// The default card shows a laptop with code; generated post cards show the
-// post's title beside a photo from the post.
+// The default card and post cards are type only; project cards show the
+// project's screenshot.
 const socialImageAlt =
   ogImageAlt ||
   (ogImage === "/og.png"
-    ? `urielpapa.com by ${SITE.name}: "What I learn building with AI, automation and SEO." beside a black and white photo of a laptop showing code`
+    ? `urielpapa.com by ${SITE.name}: "I build business websites, business systems and AI automation."`
     : ogImage.startsWith("/og/")
       ? `"${title ?? fullTitle}" by ${SITE.name}, on urielpapa.com`
       : (title ?? fullTitle));
@@ -152,15 +153,7 @@ const robots =
       cssVariable="--ff-body"
       preload={[
         { weight: 400, style: "normal" },
-        { weight: 500, style: "normal" },
         { weight: 600, style: "normal" },
-      ]}
-    />
-    <Font
-      cssVariable="--ff-display"
-      preload={[
-        { weight: 600, style: "normal" },
-        { weight: 700, style: "normal" },
       ]}
     />
     <Font cssVariable="--ff-mono" />
@@ -309,28 +302,21 @@ const robots =
       )
     }
     <Header />
-    <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
+    {
+      /* overflow-x-clip: decorations that bleed past their box (the hero
+        portrait's glow reaches 22% beyond it) are cut at the screen edge
+        instead of making the page scroll sideways. "clip", not "hidden", so
+        sticky sections inside keep working. */
+    }
+    <main
+      id="main-content"
+      tabindex="-1"
+      class="flex-1 overflow-x-clip focus:outline-none"
+    >
       <slot />
     </main>
     <Footer />
-    <!-- Pinned to the top on the homepage (the header below hides on scroll down);
-         on other pages it scrolls away so readers get the space back.
-         It sits last in the HTML and order-first puts it on top, so crawlers and AI
-         fetchers read each page's own text first. data-nosnippet keeps it out of snippets. -->
-    <p
-      data-nosnippet
-      class:list={[
-        "bg-accent text-accent-foreground z-50 order-first flex h-9 items-center justify-center px-4 text-center text-sm font-semibold whitespace-nowrap max-[22rem]:text-xs",
-        isHome ? "sticky top-0" : "relative",
-      ]}
-    >
-      <!-- One inline box, so flex layout keeps the spaces between the parts. -->
-      <span
-        ><q>It’s Showtime, folks!</q> · <cite class="not-italic"
-          >All That Jazz</cite
-        > (1979)</span
-      >
-    </p>
+    <Spotlight />
     <script>
       import "@/scripts/theme";
     </script>

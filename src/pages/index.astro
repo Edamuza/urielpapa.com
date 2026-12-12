@@ -1,758 +1,602 @@
 ---
-import eventsData from "@/data/events.json";
-import { getEntries, type CollectionEntry } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import { PERSON_ID } from "@/utils/schema";
-import PostCard from "@/components/PostCard.astro";
-import HubChip from "@/components/HubChip.astro";
-import SectionHeader from "@/components/SectionHeader.astro";
-import { Image } from "astro:assets";
+import HowIWork from "@/components/HowIWork.astro";
+import Services from "@/components/home/Services.astro";
+import Shipped from "@/components/home/Shipped.astro";
+import Recommendations from "@/components/home/Recommendations.astro";
+import WorkingTogether from "@/components/home/WorkingTogether.astro";
+import LatestWriting from "@/components/home/LatestWriting.astro";
 import NewsletterBox from "@/components/NewsletterBox.astro";
-import ProjectTile from "@/components/ProjectTile.astro";
-import ResultsStrip from "@/components/ResultsStrip.astro";
-import {
-  CAREER_START,
-  PROOF,
-  SITE,
-  WORK_WITH_ME_HREF,
-  WORK_WITH_ME_OFFER,
-} from "@/config";
-import { HUBS } from "@/data/hubs";
-import {
-  formatDate,
-  getAllBlogEntries,
-  getEventNotes,
-  getNewsTakes,
-  getNotes,
-  getPosts,
-  getProjects,
-  isoDate,
-  noteUrl,
-  postUrl,
-  readingTime,
-} from "@/utils/content";
-import { postThumb } from "@/utils/thumbnails";
+import IconCalendar from "@/assets/icons/IconCalendar.svg";
+import { SITE, BOOK_A_CALL_HREF, BOOKING } from "@/config";
+
+import { getPosts } from "@/utils/content";
 
 const posts = await getPosts();
-const allNews = await getNewsTakes();
-const latestNews = allNews[0];
-const railNews = allNews.slice(0, 5);
-const [featured, ...morePosts] = posts.slice(0, 4);
-const featuredThumb = featured && postThumb(featured);
-const notes = (await getNotes()).slice(0, 3);
-const events = (await getEventNotes()).slice(0, 2);
-const allBlog = await getAllBlogEntries();
-const allNotes = await getNotes();
-// The home page shows the top 5 of my own projects (agency work is left to
-// /projects) in a looping carousel: featured ones first, then the rest in their
-// set order. The full list lives on /projects.
-const projects = await getProjects();
-// Proof-of-work values with {years}, {projects} or {events} are filled in
-// here, so the numbers stay true as time passes and work is added.
-const careerYears = Math.floor(
-  (Date.now() - new Date(CAREER_START).getTime()) / (365.25 * 86_400_000)
-);
-const proof = PROOF.map(item => ({
-  ...item,
-  value: item.value
-    .replace("{years}", String(careerYears))
-    .replace("{projects}", String(projects.length))
-    .replace("{events}", String(eventsData.attended.length)),
-}));
-const homeProjects = projects.filter(p => p.data.showOnHome);
-const topProjects = [
-  ...homeProjects.filter(p => p.data.featured),
-  ...homeProjects.filter(p => !p.data.featured),
-].slice(0, 5);
-const topStacks = new Map(
-  await Promise.all(
-    topProjects.map(
-      async p =>
-        [
-          p.id,
-          (await getEntries(
-            p.data.stack.slice(0, 4)
-          )) as CollectionEntry<"stack">[],
-        ] as const
-    )
-  )
-);
+// The six newest posts for the "Latest writing" carousel.
+const latest = posts.slice(0, 6);
+// The line under both "Book a call" buttons: facts from BOOKING, so it
+// says something the button doesn't ("weekdays 9am to 5pm Philippine time").
+const hour = ([h]: [number, number]) =>
+  `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+const weekdays = BOOKING.days.join() === "1,2,3,4,5";
+// The hero's line is a joke that sends people to the calendar (Uriel, 11 Dec
+// 2026); the closing section keeps the real hours.
+const HERO_CALL_LINE =
+  "I'm available 24/7. My calendar disagrees. Book a slot and see who's right.";
+const CALL_DETAILS = `On Google Meet${weekdays ? ", weekdays" : ""} ${hour(BOOKING.hours[0])} to ${hour(BOOKING.hours[1])} Philippine time. No obligation.`;
+// "Start here" in Writing and news: the posts and projects that the old
+// "What changed" and "How I use AI tools" sections linked to.
+const START_HERE = [
+  {
+    href: "/blog/ai-search-for-philippine-businesses",
+    title: "AI Search for Philippine Businesses: What Your Website Needs",
+    label: "People now ask AI, not only Google",
+    note: "What your website needs for AI search",
+  },
+  {
+    href: "/blog/ai-is-cheaper-but-trust-is-expensive",
+    title: "AI Is Cheaper Now, So Why Is a Customer Chatbot Still Risky?",
+    label: "AI is cheaper now. Trust is still expensive",
+    note: "Why a cheap chatbot can still cost you customers",
+  },
+  {
+    href: "/blog/why-philippine-businesses-still-work-by-hand",
+    title:
+      "Why Philippine Businesses Still Work by Hand, and What to Fix First",
+    label: "A lot of work is still done by hand",
+    note: "What to fix before you automate",
+  },
+  {
+    href: "/blog/n8n-messenger-instagram-chatbot",
+    title: "How to Build an AI Chatbot for Messenger and Instagram with n8n",
+    label: "An AI chatbot for Messenger and Instagram",
+    note: "120 inquiries a month, with bookings and leads logged",
+  },
+  {
+    href: "/projects/inboxpilot",
+    title: "InboxPilot: a customer-inbox AI agent for a small café",
+    label: "InboxPilot: a café inbox with a person in charge",
+    note: "Checks the real data first, acts only when a person says yes",
+  },
+  {
+    href: "/projects/job-client-crm",
+    title: "Job and Client Matching CRM: 13 AI and automation agents",
+    label: "A tool that finds and scores jobs and clients for me",
+    note: "13 AI agents share the work. Nothing is sent until I approve it",
+  },
+];
 
-const hubCount = (id: string) =>
-  allBlog.filter(p => p.data.hub === id).length +
-  allNotes.filter(n => n.data.hub === id).length;
-// The line under the portrait: job title, city and country.
-const [city, country] = SITE.location.split(", ");
+// The roles above the headline, each kept whole on one line (Uriel, 11 Dec
+// 2026). Screen readers hear them as a list without the bars.
+const HERO_ROLES = [
+  "Founder",
+  "Builder",
+  "AI Engineer",
+  "AI Automation",
+  "Full-Stack",
+  "SDD & TDD",
+];
+/** Full names for the short forms, so readers and machines know what they mean. */
+const ABBR: Record<string, string> = {
+  SDD: "spec-driven development",
+  TDD: "test-driven development",
+};
 ---
 
 <Layout
   ogImage="/og/home.png"
-  ogImageAlt={`${SITE.name}, ${SITE.jobTitle.toLowerCase()} in the ${SITE.location}, beside the words "I see the problem. I build the solution. I grow the business."`}
-  description="Uriel Papa helps businesses in the Philippines get more customers and spend less time on manual work, with business websites, business systems, AI automation and SEO, and writes about what he learns."
+  ogImageAlt={`${SITE.name}, ${SITE.jobTitle} in the ${SITE.location}, beside the words "I see the problem. I build the solution. I grow the business."`}
+  description="Uriel Papa builds business websites, business systems and AI automation in the Philippines, with real numbers to show for it. Open to full-time roles."
   webPage={{ about: { "@id": PERSON_ID }, mainEntity: { "@id": PERSON_ID } }}
 >
-  {
-    latestNews && (
-      <div class="app-layout">
-        {/* Latest news take: always one line under the header; phones drop the date. */}
-        <aside
-          aria-label="Latest news take"
-          class="border-border flex items-baseline gap-x-3 border-b py-2 text-sm max-lg:min-h-16 max-lg:items-center max-lg:pe-16 sm:py-3"
-        >
-          <span class="label-caps text-muted-foreground">News</span>
-          <a
-            href={postUrl(latestNews)}
-            class="min-w-0 flex-1 truncate font-semibold"
-            title={`Read the latest news take: ${latestNews.data.title}`}
-          >
-            {latestNews.data.title}
-          </a>
-          <time
-            datetime={isoDate(latestNews.data.published)}
-            class="text-muted-foreground hidden shrink-0 sm:inline"
-          >
-            {formatDate(latestNews.data.published)}
-            {latestNews.data.draft && " · Draft"}
-          </time>
-          <a
-            href="/news"
-            aria-label="View all news"
-            title="See all of Uriel Papa's news takes"
-            class="shrink-0 whitespace-nowrap"
-          >
-            view all
-          </a>
-        </aside>
-      </div>
-    )
-  }
   <div class="app-layout">
+    {/* 1. Hero: who I help and the one action, "Book a call" (PRODUCT.md). */}
     <section
-      class="hero-intro border-border border-b pt-6 pb-8 sm:py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12"
+      class="hero-intro border-border border-b pt-6 pb-8 sm:pt-14 sm:pb-10 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12"
       aria-labelledby="intro-h"
     >
       <div class="hero-text max-w-3xl">
-        <h1 id="intro-h" class="h1">
+        <h1 id="intro-h" class="h1 hero-title rise-only" style="--i: 1">
           {
-            /* Name and service first, so search engines and AI read who this is
-              and what the work is from the H1; the slogan stays the big line. */
+            /* Greeting with the first name, then the roles, so search engines
+              and AI read who this is and what the work is from the H1; the
+              slogan stays the big line. */
           }
-          <span
-            class="label-caps text-muted-foreground mb-3 block leading-normal"
-            >{SITE.name}: business websites, business systems and AI automation
-            for businesses in the {SITE.location}</span
+          <span class="hero-hello mb-1 block">Hi, I'm Uriel.</span>{" "}
+          <span class="hero-kicker mb-4 block"
+            >{
+              HERO_ROLES.map((role, i) => (
+                <>
+                  {i > 0 && <span aria-hidden="true"> | </span>}
+                  <span class="whitespace-nowrap">
+                    {role
+                      .split(/(SDD|TDD)/)
+                      .map(part =>
+                        ABBR[part] ? (
+                          <abbr title={ABBR[part]}>{part}</abbr>
+                        ) : (
+                          part
+                        )
+                      )}
+                  </span>
+                </>
+              ))
+            }</span
           >{" "}
-          I&nbsp;see the problem. I&nbsp;build the solution. I&nbsp;grow the business.
+          <span class="block">I see the problem.</span>{" "}
+          <span class="block">I build the solution.</span>{" "}
+          <span class="block"
+            ><strong class="marker -ms-[0.1em]"
+              >I grow the&nbsp;business.</strong
+            ></span
+          >
         </h1>
-        <p class="hero-lead max-w-read mt-4 text-lg sm:mt-5">
-          <strong
-            >A lot of business owners don't need another app. They need the ones
-            they have to finally work together.</strong
+        <p
+          class="hero-lead max-w-read rise mt-5 text-lg sm:mt-6"
+          style="--i: 2"
+        >
+          <strong>Real talk. I know what it's like to carry a business.</strong
           >{" "}
-          That's where I come in. I build the website that gets you found, the business
-          system that replaces the spreadsheets, and the automation that gives your
-          team their hours back. So you save money, save time and watch the revenue
-          grow.
+          Few decisions matter more than who you hire. You want someone who knows
+          how a business makes money, respects people, and has a record you can trust.
+          That's the person I work to be. AI can do much of the work now, but it still
+          needs human judgment, and that's the part I bring. If you're not sure where
+          to start with AI, that's normal. The ones that adapt are the ones that grow.
         </p>
         <a
           href="/about"
-          class="see-more mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-[3px]"
+          style="--i: 2"
+          class="see-more rise mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-[3px]"
           title="Read more about Uriel Papa's background and experience"
-          >Read my story</a
+          >Wait, who is this guy?</a
         >
-        <p class="hero-actions mt-6 flex flex-wrap gap-3">
+        <p class="hero-actions rise mt-6 flex flex-wrap gap-3" style="--i: 3">
           <a
-            href={WORK_WITH_ME_HREF}
-            class="btn btn-filled btn-primary"
-            title="Work with Uriel Papa: book a free 15-minute discovery call"
+            href={BOOK_A_CALL_HREF}
+            class="btn-brand min-h-12 text-[1.0625rem]"
+            title="Book a free 15-minute discovery call with Uriel Papa"
             data-event="work_with_me_click"
             data-event-from="home-hero"
-            aria-describedby="hero-offer">Work with me</a
+            aria-describedby="hero-offer"
+            ><IconCalendar class="size-5" aria-hidden="true" />Book a free
+            15-minute call</a
           >
           <a
             href="/projects"
-            class="btn"
-            title="See the projects Uriel Papa has built">See my projects</a
+            class="btn-pill min-h-12 text-[1.0625rem]"
+            title="See the projects Uriel Papa has built"
+            data-event="projects_click"
+            data-event-from="home-hero">See my projects</a
           >
         </p>
-        <p id="hero-offer" class="hero-offer meta mt-2">
-          {WORK_WITH_ME_OFFER}.
+        <p id="hero-offer" class="hero-offer meta rise mt-2" style="--i: 3">
+          {HERO_CALL_LINE}
         </p>
       </div>
       {
-        /* Floating cut-out portrait. Large screens: beside the intro, with the
-          name and title under it. Phones and tablets: between the title and the
-          buttons, with a giant name behind it and the name and title over it. */
+        /* Round portrait with a green ring. Large screens: beside the intro,
+          with "Hi, I'm Uriel." under it. Phones and tablets: after the
+          buttons and "Wait, who is this guy?". */
       }
-      <figure class="hero-portrait">
-        <span class="hero-portrait__bigname" aria-hidden="true">Uriel Papa</span
-        >
-        <div class="hero-portrait__float">
-          <picture class="contents">
-            <source
-              type="image/avif"
-              srcset="/images/uriel-papa-portrait-320.avif 320w, /images/uriel-papa-portrait-480.avif 480w, /images/uriel-papa-portrait-560.avif 560w, /images/uriel-papa-portrait-800.avif 800w, /images/uriel-papa-portrait.avif 1200w"
-              sizes="(min-width: 1024px) 320px, 270px"
-            />
-            <img
-              src="/images/uriel-papa-portrait.webp"
-              srcset="/images/uriel-papa-portrait-320.webp 320w, /images/uriel-papa-portrait-480.webp 480w, /images/uriel-papa-portrait-560.webp 560w, /images/uriel-papa-portrait-800.webp 800w, /images/uriel-papa-portrait.webp 1200w"
-              sizes="(min-width: 1024px) 320px, 270px"
-              width="1200"
-              height="1787"
-              alt="Uriel Papa smiling, wearing black-framed glasses, a dark charcoal suit and a white open-collar shirt"
-              title="Uriel Papa"
-              loading="eager"
-              fetchpriority="high"
-              decoding="async"
-              class="hero-portrait__img"
-            />
-          </picture>
+      <figure class="hero-portrait rise-only" style="--i: 2">
+        <div class="hero-portrait__float" data-portrait>
+          <span class="hero-portrait__clip">
+            <picture class="contents">
+              <source
+                type="image/avif"
+                srcset="/images/uriel-papa-portrait-320.avif 320w, /images/uriel-papa-portrait-480.avif 480w, /images/uriel-papa-portrait-560.avif 560w, /images/uriel-papa-portrait-800.avif 800w, /images/uriel-papa-portrait.avif 1200w"
+                sizes="(min-width: 1280px) 301px, (min-width: 1024px) 256px, 200px"
+              />
+              <img
+                src="/images/uriel-papa-portrait.webp"
+                srcset="/images/uriel-papa-portrait-320.webp 320w, /images/uriel-papa-portrait-480.webp 480w, /images/uriel-papa-portrait-560.webp 560w, /images/uriel-papa-portrait-800.webp 800w, /images/uriel-papa-portrait.webp 1200w"
+                sizes="(min-width: 1280px) 301px, (min-width: 1024px) 256px, 200px"
+                width="1200"
+                height="1787"
+                alt="Uriel Papa smiling, wearing black-framed glasses, a dark charcoal suit and a white open-collar shirt"
+                title="Uriel Papa"
+                loading="eager"
+                fetchpriority="high"
+                decoding="async"
+                class="hero-portrait__img"
+              />
+            </picture>
+          </span>
         </div>
-        <figcaption class="relative mt-3 text-center">
-          <span class="block font-semibold">{SITE.name}</span>
-          <span class="text-muted-foreground block text-sm"
-            >{SITE.jobTitle}&nbsp;· {city}{country && `, ${country}`}</span
-          >
-        </figcaption>
+        <figcaption class="hero-portrait__hello">Hi, I'm Uriel.</figcaption>
       </figure>
     </section>
 
-    <section class="border-border border-b py-8" aria-labelledby="proof-h">
-      <h2 id="proof-h" class="label-caps text-muted-foreground mb-5">
-        Track record
-      </h2>
-      <ul class="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
-        {
-          proof.map(item => (
-            <li class="border-foreground border-t-2 pt-3">
-              <a
-                href={item.href}
-                class="block no-underline hover:underline"
-                title={item.title}
-              >
-                <span class="font-display block text-2xl leading-tight font-bold sm:text-3xl">
-                  {item.value}
-                </span>
-                <span class="meta mt-1 block">{item.label}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
+    {
+      /* 2. Shipped work and results: four featured projects, three numbers
+        and a "Book a call" line (replaces the old results ledger and the
+        old shipped grid). */
+    }
+    <Shipped />
 
-    <ResultsStrip from="home-results" />
-    <section class="border-border border-b py-8" aria-labelledby="shift-h">
-      <h2 id="shift-h" class="h2">What changed, and why it matters to you</h2>
-      <p class="max-w-read text-muted-foreground mt-2">
-        Technology moved really fast these past few years. Honestly, faster than
-        many businesses can keep up with. Here's what I keep seeing.
-      </p>
-      <ul class="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-3">
-        <li class="border-foreground border-t-2 pt-3">
-          <h3 class="font-display text-lg leading-snug font-bold">
-            People now ask AI, not only Google
-          </h3>
-          <p class="mt-2">
-            Your customers ask ChatGPT, Gemini and Google's AI answers who to
-            buy from. So your website has to be clear enough for people to
-            trust, and for AI to quote.
+    {
+      /* 3. How I work, "How I Build": the board. Moved up to
+        third by Uriel, 11 Dec 2026. */
+    }
+    <HowIWork />
+
+    {
+      /* 4. Where is your business right now: the services, in the layout of
+        ilzam.dev's "What I do" (Uriel, 11 Dec 2026). */
+    }
+    <Services />
+
+    {/* 5. What working with me looks like: four steps. */}
+    <WorkingTogether />
+
+    {/* 7. Proof: LinkedIn recommendations, word for word. */}
+    <Recommendations />
+
+    {/* 8. Writing: the newest posts and where to start. */}
+    <section class="pt-20 pb-16 lg:pt-28 lg:pb-24" aria-labelledby="writing-h">
+      <h2 id="writing-h" class="h-display mb-8 max-w-3xl">
+        I write down what I learn, so you can skip the expensive mistakes
+      </h2>
+      {
+        latest.length > 0 ? (
+          <LatestWriting posts={latest} />
+        ) : (
+          <p class="max-w-read">
+            The first posts are being written. Subscribe below to get them when
+            they're out.
           </p>
-          <a
-            href="/blog/ai-search-for-philippine-businesses"
-            class="meta mt-2 inline-flex min-h-11 items-center underline underline-offset-[3px]"
-            title="AI Search for Philippine Businesses: What Your Website Needs"
-            >What your website needs for AI search →</a
-          >
-        </li>
-        <li class="border-foreground border-t-2 pt-3">
-          <h3 class="font-display text-lg leading-snug font-bold">
-            AI is cheaper now. Trust is still expensive
-          </h3>
-          <p class="mt-2">
-            Running AI tools costs less every few months. But one chatbot that
-            makes up a price or a refund, and that customer is gone. That's why
-            I build AI that checks the real data first, and a person still makes
-            the final call.
-          </p>
-          <a
-            href="/blog/ai-is-cheaper-but-trust-is-expensive"
-            class="meta mt-2 inline-flex min-h-11 items-center underline underline-offset-[3px]"
-            title="AI Is Cheaper Now, So Why Is a Customer Chatbot Still Risky?"
-            >Why cheap AI is still risky →</a
-          >
-        </li>
-        <li class="border-foreground border-t-2 pt-3">
-          <h3 class="font-display text-lg leading-snug font-bold">
-            A lot of work is still done by hand
-          </h3>
-          <p class="mt-2">
-            Chats, spreadsheets, payroll done manually. In the Philippines, AI
-            adoption is still behind internet access. So I always start with the
-            basics, a clear process and clean data, then the automation.
-          </p>
-          <a
-            href="/blog/why-philippine-businesses-still-work-by-hand"
-            class="meta mt-2 inline-flex min-h-11 items-center underline underline-offset-[3px]"
-            title="Why Philippine Businesses Still Work by Hand, and What to Fix First"
-            >What to fix before you automate →</a
-          >
-        </li>
-      </ul>
-    </section>
-    <section class="border-border border-b py-8" aria-labelledby="ai-h">
-      <h2 id="ai-h" class="h2">How I use AI tools in real work</h2>
-      <p class="max-w-read text-muted-foreground mt-2">
-        I use AI tools every day, in my own work and in what I build. One rule
-        though: AI does the repetitive work, people keep the judgment.
-      </p>
-      <ol class="mt-6 grid gap-x-8 gap-y-6 md:grid-cols-2">
-        <li class="border-border border-t pt-3">
-          <h3 class="font-display text-lg leading-snug font-bold">
-            Answering customers, any time
-          </h3>
-          <p class="mt-2">
-            An AI chatbot on Messenger and Instagram handled 120 inquiries a
-            month. It booked the consultations and logged every lead too.
-          </p>
-          <a
-            href="/blog/n8n-messenger-instagram-chatbot"
-            class="meta mt-2 inline-flex min-h-11 items-center underline underline-offset-[3px]"
-            title="How to Build an AI Chatbot for Messenger and Instagram with n8n"
-            >How I built it →</a
-          >
-        </li>
-        <li class="border-border border-t pt-3">
-          <h3 class="font-display text-lg leading-snug font-bold">
-            A café inbox, with a person in charge
-          </h3>
-          <p class="mt-2">
-            This agent checks the real data before it drafts a reply or a
-            booking. No made-up prices. And it only acts when a person says yes.
-          </p>
-          <a
-            href="/projects/inboxpilot"
-            class="meta mt-2 inline-flex min-h-11 items-center underline underline-offset-[3px]"
-            title="InboxPilot: a customer-inbox AI agent for a small café"
-            >See InboxPilot →</a
-          >
-        </li>
-        <li class="border-border border-t pt-3">
-          <h3 class="font-display text-lg leading-snug font-bold">
-            Finding new clients and jobs
-          </h3>
-          <p class="mt-2">
-            My CRM runs 13 AI and automation agents. They find jobs and clients,
-            score the fit and write the email, for about US$0.0001 a job. But
-            nothing goes out until I approve it.
-          </p>
-          <a
-            href="/projects/job-client-crm"
-            class="meta mt-2 inline-flex min-h-11 items-center underline underline-offset-[3px]"
-            title="Job and Client Matching CRM: 13 AI and automation agents"
-            >See the CRM →</a
-          >
-        </li>
-        <li class="border-border border-t pt-3">
-          <h3 class="font-display text-lg leading-snug font-bold">
-            Building software from a spec
-          </h3>
-          <p class="mt-2">
-            I write the spec first. Then I direct AI agents to build each part
-            against it. The thinking stays mine, the typing just got faster.
-          </p>
-          <a
-            href="/projects/zeke"
-            class="meta mt-2 inline-flex min-h-11 items-center underline underline-offset-[3px]"
-            title="Zeke: an open-source update and security center for macOS"
-            >See how I built Zeke →</a
-          >
-        </li>
-      </ol>
+        )
+      }
+
+      <section class="mt-12" aria-labelledby="start-h">
+        <h3 id="start-h" class="h3">Start here</h3>
+        <ul class="mt-4 grid gap-x-8 sm:grid-cols-2">
+          {
+            START_HERE.map(item => (
+              <li class="border-border border-b">
+                <a
+                  href={item.href}
+                  title={item.title}
+                  class="group block min-h-14 py-3 no-underline"
+                >
+                  <span class="block font-semibold group-hover:underline">
+                    {item.label}
+                  </span>
+                  <span class="meta block">{item.note}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
     </section>
 
     {
-      projects.length > 0 && (
-        <section class="py-8" aria-labelledby="projects-h">
-          <SectionHeader
-            id="projects-h"
-            title="Working projects"
-            href="/projects"
-            linkText={`See all ${projects.length} →`}
-            linkTitle="See all of Uriel Papa's projects and case studies"
-            class="mb-2"
-          />
-          <p class="max-w-read text-muted-foreground mb-5">
-            Built outside the agency, and they actually work. Each case study
-            shows the problem, how I built it and what changed.
-          </p>
-          <div class="project-carousel relative" data-carousel>
-            <div class="carousel-viewport overflow-hidden py-2">
-              <ul
-                class="carousel-track flex w-max gap-5"
-                aria-label="Top projects"
-              >
-                {[false, true].map(clone =>
-                  topProjects.map(p => (
-                    <ProjectTile
-                      project={p}
-                      stack={topStacks.get(p.id)}
-                      showFeatured
-                      clone={clone}
-                      sizes="(min-width: 640px) 16rem, 15rem"
-                      class="carousel-card w-[15rem] shrink-0 sm:w-[16rem]"
-                    />
-                  ))
-                )}
-              </ul>
-            </div>
-          </div>
-        </section>
-      )
+      /* 9. The closing "Book a call" at full width, then the newsletter as a
+        quiet row under it (one action per view; the newsletter is the second
+        choice for people not ready to talk). */
     }
-
-    <div class="border-border with-rail border-t py-8">
-      <section aria-labelledby="latest-h" class="min-w-0">
-        <SectionHeader
-          id="latest-h"
-          title="Latest writing"
-          href="/blog"
-          linkText="All writing →"
-          linkTitle="All of Uriel Papa's writing"
-        />
-        {
-          featured ? (
-            <>
-              <article class="border-border grid gap-5 border-b pb-6 sm:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-                {featuredThumb && (
-                  <a
-                    href={postUrl(featured)}
-                    tabindex="-1"
-                    aria-hidden="true"
-                    class="border-border bg-muted block self-start overflow-hidden rounded-lg border"
-                    title={`Read: ${featured.data.title}`}
-                  >
-                    <Image
-                      src={featuredThumb.src}
-                      alt={featuredThumb.alt}
-                      title={featuredThumb.title}
-                      widths={[400, 640, 800]}
-                      sizes="(min-width: 1024px) 24rem, (min-width: 640px) 50vw, 100vw"
-                      class="aspect-[3/2] h-auto w-full object-cover"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </a>
-                )}
-                <div class="min-w-0">
-                  <p class="label-caps text-muted-foreground">Newest</p>
-                  <h3 class="h3 mt-2 text-xl leading-snug sm:text-2xl">
-                    <a
-                      href={postUrl(featured)}
-                      title={`Read: ${featured.data.title}`}
-                    >
-                      {featured.data.title}
-                    </a>
-                  </h3>
-                  <p class="mt-2">{featured.data.dek}</p>
-                  <p class="meta mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <HubChip hub={featured.data.hub} />
-                    <time datetime={isoDate(featured.data.published)}>
-                      {formatDate(featured.data.published)}
-                    </time>
-                    <span>{readingTime(featured.body)} min read</span>
-                  </p>
-                </div>
-              </article>
-              <ul class="pt-5">
-                {morePosts.map(p => (
-                  <PostCard
-                    href={postUrl(p)}
-                    title={p.data.title}
-                    hub={p.data.hub}
-                    date={p.data.published}
-                    minutes={readingTime(p.body)}
-                    draft={p.data.draft}
-                    thumb={postThumb(p)}
-                    variant="compact"
-                  />
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p class="max-w-read">
-              The first posts are being written. Subscribe below to get them
-              when they're out.
-            </p>
-          )
-        }
-      </section>
-
-      <aside class="flex flex-col gap-8" aria-label="News and topics">
-        {
-          railNews.length > 0 && (
-            <section aria-labelledby="rail-news-h">
-              <SectionHeader
-                id="rail-news-h"
-                title="Latest news"
-                href="/news"
-                linkText="All news →"
-                linkTitle="All of Uriel Papa's news takes"
-                level="h3"
-                class="mb-2"
-              />
-              <ul>
-                {railNews.map(n => (
-                  <li class="border-border grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 border-t py-3">
-                    <time
-                      datetime={isoDate(n.data.published)}
-                      class="text-muted-foreground pt-0.5 font-mono text-xs"
-                    >
-                      {formatDate(n.data.published, "D MMM")}
-                    </time>
-                    <a
-                      href={postUrl(n)}
-                      class="leading-snug font-medium"
-                      title={`Read: ${n.data.title}`}
-                    >
-                      {n.data.title}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        }
-        <section aria-labelledby="topics-h">
-          <SectionHeader
-            id="topics-h"
-            title="Topics"
-            href="/topics"
-            linkText="All topics →"
-            linkTitle="The seven topics Uriel Papa writes about"
-            level="h3"
-            class="mb-3"
-          />
-          <ul class="flex flex-wrap gap-2">
-            {
-              HUBS.map(h => (
-                <li>
-                  <a
-                    href={`/topics/${h.id}`}
-                    class="border-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium no-underline hover:underline"
-                    title={`${h.name}: ${hubCount(h.id)} posts by Uriel Papa`}
-                  >
-                    {h.name}
-                    <span class="text-muted-foreground font-mono text-xs">
-                      {hubCount(h.id)}
-                    </span>
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
-        </section>
-      </aside>
-    </div>
-
-    <div class="border-border grid gap-8 border-t py-8 md:grid-cols-2">
-      <section aria-labelledby="notes-h">
-        <h2 id="notes-h" class="h2 mb-4">Recent notes</h2>
-        {
-          notes.length > 0 ? (
-            <ul>
-              {notes.map(n => (
-                <PostCard
-                  href={noteUrl(n)}
-                  title={n.data.title}
-                  hub={n.data.hub}
-                  date={n.data.published}
-                  draft={n.data.draft}
-                />
-              ))}
-            </ul>
-          ) : (
-            <p>Short notes and quick tips will show up here.</p>
-          )
-        }
-        <p class="mt-4">
-          <a href="/notes" title="All of Uriel Papa's short notes and tips"
-            >All notes →</a
-          >
-        </p>
-      </section>
-
-      <section aria-labelledby="events-h">
-        <h2 id="events-h" class="h2 mb-4">Seminars and events</h2>
-        {
-          events.length > 0 ? (
-            <ul>
-              {events.map(e => (
-                <PostCard
-                  href={postUrl(e)}
-                  title={e.data.title}
-                  hub={e.data.hub}
-                  date={e.data.published}
-                  draft={e.data.draft}
-                />
-              ))}
-            </ul>
-          ) : (
-            <p>Notes from the seminars and trainings I attend.</p>
-          )
-        }
-        <p class="mt-4">
-          <a
-            href="/events"
-            title="Uriel Papa's notes from seminars, expos and events"
-            >All events →</a
-          >
-        </p>
-      </section>
-    </div>
-
-    <div class="grid gap-5 md:grid-cols-2">
-      <NewsletterBox from="home" variant="rail" />
+    <div
+      class="border-border grid gap-10 border-t pt-16 lg:pt-24 [&>*]:min-w-0"
+    >
       <section
-        class="bg-accent text-accent-foreground flex flex-col items-start rounded-lg p-5 sm:p-6"
+        class="closing-cta flex flex-col items-start rounded-xl p-6 sm:p-10"
         aria-labelledby="work-h"
       >
-        <h2 id="work-h" class="h3">What's slowing your business down?</h2>
-        <p class="mt-1 flex-1 opacity-85">
-          Tell me in a few lines. Website, business system, AI chatbot or SEO,
-          whatever it is. I read every message myself, and I'll tell you
-          straight if I can help.
+        <h2 id="work-h" class="h-display">
+          You scrolled all the way down. That's a project or a job offer.
+        </h2>
+        <p class="max-w-read mt-3 flex-1 opacity-90">
+          Tell me which in a few lines: a website, a business system, an AI
+          chatbot, or a seat on your team. I read every message myself, and I'll
+          tell you straight if I'm the right fit. Worst case, you get a free
+          second opinion.
         </p>
         <a
-          href={WORK_WITH_ME_HREF}
-          class="btn btn-primary border-accent-foreground bg-accent-foreground text-accent mt-5"
-          title="Work with Uriel Papa: book a free 15-minute discovery call"
+          href={BOOK_A_CALL_HREF}
+          class="closing-cta__btn btn-brand mt-6 min-h-12 max-w-full text-[1.0625rem] max-sm:py-2.5 max-sm:text-center max-sm:whitespace-normal"
+          title="Book a free 15-minute discovery call with Uriel Papa"
           data-event="work_with_me_click"
           data-event-from="home"
           aria-describedby="work-offer"
+          ><IconCalendar class="size-5" aria-hidden="true" />Book a free
+          15-minute call</a
         >
-          Work with me →
-        </a>
-        <p id="work-offer" class="mt-2 text-sm opacity-85">
-          {WORK_WITH_ME_OFFER}.
-        </p>
+        <p id="work-offer" class="mt-2 text-sm opacity-85">{CALL_DETAILS}</p>
       </section>
+      <div class="max-w-read self-start">
+        <NewsletterBox from="home" />
+      </div>
     </div>
   </div>
 </Layout>
 
+<script>
+  import { flightProgress, flightWindow } from "@/lib/portrait-flight.mjs";
+
+  // The hero portrait shrinks into the header avatar as the page scrolls, and
+  // back out when scrolling up (as on ilzam.dev). The photo and its green
+  // circle move as one piece: a copy of the whole figure is scaled, so the
+  // circle's curve stays fitted to the bottom of the photo all the way. It
+  // fades out on the way while the header avatar fades in (Uriel, 11 Dec
+  // 2026). The scroll window is in src/lib/portrait-flight.mjs.
+  const portrait = document.querySelector<HTMLElement>("[data-portrait]");
+  const slot = document.querySelector<HTMLElement>(".nav-avatar-slot");
+  const avatar = slot?.querySelector<HTMLElement>(".nav-avatar");
+  if (portrait && slot && avatar) {
+    const figure = portrait.closest("figure") ?? portrait;
+    const ghost = document.createElement("div");
+    ghost.className = "portrait-ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    const ghostFig = figure.cloneNode(true) as HTMLElement;
+    ghostFig.querySelector("[data-portrait]")?.removeAttribute("data-portrait");
+    ghostFig.querySelector("img")?.removeAttribute("fetchpriority");
+    ghostFig.style.margin = "0";
+    ghostFig.style.animation = "none";
+    const ghostCaption = ghostFig.querySelector<HTMLElement>("figcaption");
+    const ghostCircle = ghostFig.querySelector<HTMLElement>(
+      ".hero-portrait__float"
+    )!;
+    ghost.append(ghostFig);
+    document.body.append(ghost);
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    // The circle's centre and width inside the copy, at full size.
+    let circle = { cx: 0, cy: 0, w: 1 };
+    let distance = 400;
+    let start = 0;
+    let frame = 0;
+
+    // How far the page scrolls before the portrait lands, measured at the
+    // top of the page's layout (scroll position taken back out).
+    const measure = () => {
+      ghostFig.style.setProperty(
+        "--photo-w",
+        getComputedStyle(figure).getPropertyValue("--photo-w")
+      );
+      ghost.style.width = `${figure.getBoundingClientRect().width}px`;
+      ghost.style.transform = "none";
+      ghost.style.display = "block";
+      const g = ghost.getBoundingClientRect();
+      const c = ghostCircle.getBoundingClientRect();
+      circle = {
+        cx: c.left - g.left + c.width / 2,
+        cy: c.top - g.top + c.height / 2,
+        w: c.width || 1,
+      };
+      ghost.style.display = "";
+      const r = portrait.getBoundingClientRect();
+      ({ start, distance } = flightWindow(
+        r.top + scrollY,
+        r.height,
+        avatar.getBoundingClientRect().top,
+        innerHeight
+      ));
+      draw();
+    };
+
+    const draw = () => {
+      frame = 0;
+      const p = flightProgress(scrollY, distance, start);
+      // Smooth 0-to-1 ramp between two points of the trip.
+      const ease = (a: number, b: number) => {
+        const t = Math.min(Math.max((p - a) / (b - a), 0), 1);
+        return t * t * (3 - 2 * t);
+      };
+      const flying = p > 0 && p < 1 && !motion.matches;
+      // Reduced motion: no movement, the avatar just appears once the
+      // portrait has scrolled past.
+      slot.style.setProperty(
+        "--avatar-p",
+        String(motion.matches ? (p >= 1 ? 1 : 0) : p)
+      );
+      slot.style.setProperty(
+        "--avatar-on",
+        motion.matches ? (p >= 1 ? "1" : "0") : String(ease(0.6, 0.95))
+      );
+      // While it moves, the real figure hides and the copy moves instead.
+      figure.style.opacity = p > 0 && !motion.matches ? "0" : "";
+      ghost.toggleAttribute("data-on", flying);
+      if (!flying) return;
+      // From where the figure sits now to the avatar, shrinking to the
+      // avatar's width, eased so it starts and ends gently.
+      const t = ease(0, 1);
+      const f = figure.getBoundingClientRect();
+      const to = avatar.getBoundingClientRect();
+      const k = 1 + (to.width / circle.w - 1) * t;
+      const x0 = f.left + circle.cx;
+      const y0 = f.top + circle.cy;
+      const x = x0 + (to.left + to.width / 2 - x0) * t;
+      const y = y0 + (to.top + to.height / 2 - y0) * t;
+      ghost.style.transform = `translate(${x - circle.cx * k}px, ${y - circle.cy * k}px) scale(${k})`;
+      ghost.style.opacity = String(1 - ease(0.55, 0.85));
+      // The caption leaves first, before it can pass over the text below.
+      if (ghostCaption) {
+        ghostCaption.style.opacity = String(1 - ease(0, 0.2));
+      }
+    };
+
+    addEventListener(
+      "scroll",
+      () => {
+        if (!frame) frame = requestAnimationFrame(draw);
+      },
+      { passive: true }
+    );
+    addEventListener("resize", measure);
+    motion.addEventListener("change", measure);
+    document.fonts.ready.then(measure);
+    measure();
+  }
+</script>
+
 <style>
-  /* Hero portrait: a very soft radial glow behind it, a soft shadow so it
-     looks like it floats, and a gentle 6s bob that stops for reduced motion.
-     No light outline or strong white glow in dark mode, so no white shows
-     around it on the near-black background. The jacket fades out at the
-     bottom, right above the name. */
-  .hero-portrait {
-    --portrait-glow: rgb(0 0 0 / 0.07);
-    --portrait-outline: rgb(0 0 0 / 0);
-    --portrait-shadow: rgb(0 0 0 / 0.18);
-    position: relative;
-    isolation: isolate;
-    width: 240px;
-    margin: 2.5rem auto 0;
+  /* The copy of the hero figure (photo, circle, caption) that shrinks into
+     the header. Built by the script, so it is a global style. */
+  :global(.portrait-ghost) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 45;
+    display: none;
+    pointer-events: none;
+    transform-origin: 0 0;
+    will-change: transform, opacity;
+  }
+  :global(.portrait-ghost[data-on]) {
+    display: block;
+  }
+  /* The line above the slogan: name and services, inside the H1 for search
+     engines. Plain sentence case, not a mono caps kicker (slop audit S1). */
+  /* Same small size as the roles line, but in the body colour and normal
+     case, so it reads as a greeting, not another label. */
+  .hero-portrait__hello {
+    display: none;
   }
   @media (min-width: 1024px) {
+    .hero-hello {
+      display: none;
+    }
+    .hero-portrait__hello {
+      display: block;
+      margin-top: 0.75rem;
+      text-align: center;
+      font-family: var(--ff-body);
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--foreground);
+    }
+  }
+  .hero-hello {
+    font-family: var(--ff-body);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.4;
+    color: var(--foreground);
+  }
+  .hero-kicker {
+    max-width: 34rem;
+    font-family: var(--ff-body);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.5;
+    letter-spacing: 0;
+    color: var(--muted-foreground);
+  }
+  /* The hero's slogan: the largest, lightest type on the site. */
+  /* The slogan sits on three lines, one sentence each (Uriel, 11 Dec 2026). */
+  .hero-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1.08;
+  }
+  /* The closing call to action: a dark teal panel whose button flips the
+     colours. In dark mode the panel is the dark tint with normal text, and
+     only the button is mint, so it isn't the loudest thing on the page. */
+  .closing-cta {
+    background: var(--brand-fill);
+    color: var(--on-brand);
+  }
+  .closing-cta__btn {
+    background: var(--on-brand);
+    color: var(--brand-fill);
+  }
+  .closing-cta__btn:hover {
+    background: color-mix(in srgb, var(--on-brand) 88%, var(--brand-fill));
+  }
+  /* On the pine panel the focus ring is white, so it keeps 3:1 (A2). */
+  .closing-cta :global(:focus-visible) {
+    outline-color: var(--on-brand);
+  }
+  :global([data-theme="dark"]) .closing-cta {
+    background: var(--brand-tint);
+    color: var(--foreground);
+  }
+  :global([data-theme="dark"]) .closing-cta__btn {
+    background: var(--brand-fill);
+    color: var(--on-brand);
+  }
+  :global([data-theme="dark"]) .closing-cta__btn:hover {
+    background: color-mix(in srgb, var(--brand-fill) 85%, var(--foreground));
+  }
+  :global([data-theme="dark"]) .closing-cta :global(:focus-visible) {
+    outline-color: var(--foreground);
+  }
+
+  /* Hero portrait: a circle (Uriel, 11 Dec 2026) on the same light tile as
+     the header avatar (--portrait-bg), photo inset from the top of the hair
+     down. The flight into the header shrinks it and squares it up. */
+  .hero-portrait {
+    --photo-w: 250px;
+    margin: 2.5rem auto 0;
+  }
+  /* Large screens: the photo sits in the middle of the text's height
+     (lg:items-center), with "Hi, I'm Uriel." under it instead of above the
+     roles. Phones keep the greeting in the H1, since the photo comes after
+     the buttons there. Each screen shows it once. */
+  @media (min-width: 1024px) {
     .hero-portrait {
-      width: 320px;
+      --photo-w: 320px;
       margin: 0;
     }
   }
-  :global([data-theme="dark"]) .hero-portrait {
-    --portrait-glow: rgb(255 255 255 / 0.07);
-    --portrait-outline: rgb(255 255 255 / 0);
-    --portrait-shadow: rgb(0 0 0 / 0.6);
+  @media (min-width: 1280px) {
+    .hero-portrait {
+      --photo-w: 376px;
+    }
   }
-  .hero-portrait::before {
+  /* The cut-out stands in the circle and pops out of its top: the head and
+     shoulders overlap the ring, and the body shows down to where the circle
+     curves (Uriel, 11 Dec 2026). The top margin makes room for the head. */
+  .hero-portrait__float {
+    position: relative;
+    width: var(--photo-w);
+    aspect-ratio: 1;
+    margin: calc(var(--photo-w) * 0.2) auto 0;
+  }
+  /* The circle is always the light theme's button green (#134e4a), in both
+     themes (Uriel, 11 Dec 2026, from a screenshot of the button). */
+  .hero-portrait {
+    --portrait-ring: #134e4a;
+  }
+  /* The circle: filled with the button green, behind the photo (Uriel,
+     11 Dec 2026). */
+  .hero-portrait__float::before {
     content: "";
     position: absolute;
-    inset: 2% -22% 8%;
-    z-index: -1;
-    background: radial-gradient(
-      ellipse 55% 50% at 50% 38%,
-      var(--portrait-glow) 0%,
-      transparent 72%
-    );
-    pointer-events: none;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--portrait-ring);
   }
-  /* The outline and shadow go on the wrapper, so the image's bottom fade
-     (mask) doesn't clip them into a box. */
-  .hero-portrait__float {
-    animation: hero-float 6s ease-in-out infinite;
-    filter: drop-shadow(0 0 1px var(--portrait-outline))
-      drop-shadow(0 24px 40px var(--portrait-shadow));
+  /* Clips the photo to the inside of the circle's lower half, and leaves
+     it free above, so the head comes out of the top. */
+  .hero-portrait__clip {
+    position: absolute;
+    inset: calc(var(--photo-w) * -0.2) 0 0;
+    overflow: hidden;
+    /* Exactly the circle's lower curve, so the body ends on the circle's
+       edge, with no green rim under it (Uriel, 11 Dec 2026). */
+    border-radius: 0 0 calc(var(--photo-w) / 2) calc(var(--photo-w) / 2);
   }
   .hero-portrait__img {
+    position: absolute;
+    /* Placed so the circle's top edge meets the top of the glasses: the
+       forehead and hair pop out above it, with the edge a little above the
+       frames so it clears them at the sides too (Uriel, 11 Dec 2026). */
+    bottom: calc(var(--photo-w) * -0.07);
+    left: 50%;
     display: block;
-    width: 100%;
+    width: 80%;
+    max-width: none;
     height: auto;
-    mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+    translate: -50% 0;
   }
-  @keyframes hero-float {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-12px);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .hero-portrait__float {
-      animation: none;
-    }
-  }
+
   /* Phones and tablets: title, portrait, buttons, then the paragraph, so the
      title and both buttons are on the first screen. The text column flattens
      (display: contents) so its children can be reordered around the portrait,
      and the portrait's height follows the screen height. */
-  /* Giant "URIEL PAPA" behind the portrait: faint grey in light mode, a white
-     outline (no fill) in dark mode. */
-  .hero-portrait__bigname {
-    position: absolute;
-    top: 6%;
-    left: 0;
-    right: 0;
-    z-index: 0;
-    width: min-content;
-    margin-inline: auto;
-    font-family: var(--ff-display);
-    font-weight: 800;
-    font-size: 6.5rem;
-    line-height: 0.82;
-    letter-spacing: -0.03em;
-    text-transform: uppercase;
-    text-align: center;
-    color: var(--foreground);
-    opacity: 0.1;
-    pointer-events: none;
-    user-select: none;
-  }
-  :global([data-theme="dark"]) .hero-portrait__bigname {
-    /* An outline drawn with shadows rather than text-stroke, which would also
-       trace the font's overlapping inner contours. */
-    --o: rgb(255 255 255 / 0.5);
-    color: var(--background);
-    text-shadow:
-      1px 0 var(--o),
-      -1px 0 var(--o),
-      0 1px var(--o),
-      0 -1px var(--o),
-      1px 1px var(--o),
-      -1px -1px var(--o),
-      1px -1px var(--o),
-      -1px 1px var(--o);
-    opacity: 1;
-  }
-  .hero-portrait__float {
-    position: relative;
-    z-index: 1;
-  }
   @media (max-width: 1023px) {
     .hero-intro {
       display: flex;
@@ -766,107 +610,37 @@ const [city, country] = SITE.location.split(", ");
        largest heading on the page at every phone width. */
     .hero-intro h1 {
       order: 1;
-      font-size: clamp(1.75rem, 7.8vw, 2.25rem);
+      font-size: clamp(1.625rem, 7vw, 2rem);
     }
+    /* Phones, in the order of Uriel's reference screenshot (11 Dec 2026):
+       headline, portrait, buttons, call details, then the "Real talk"
+       paragraph and "Wait, who is this guy?". */
     .hero-intro .hero-portrait {
-      --portrait-h: clamp(215px, calc((100svh - 400px) * 0.95), 400px);
       order: 2;
-      width: 100%;
-      margin: 0.75rem 0 0;
-      overflow-x: clip;
+      margin: 1.5rem auto 0;
+    }
+    /* Short phones (iPhone SE): a smaller circle keeps the button on the
+       first screen. */
+    @media (max-height: 700px) {
+      .hero-intro .hero-portrait {
+        --photo-w: 210px;
+      }
     }
     .hero-actions {
       order: 3;
-      margin-top: 1rem;
+      margin-top: 1.5rem;
     }
     .hero-offer {
-      order: 3;
+      order: 4;
     }
     .hero-lead {
-      order: 4;
-      margin-top: 1.75rem;
+      order: 5;
+      margin-top: 1.5rem;
     }
     .see-more {
-      order: 5;
+      order: 6;
+      margin-top: 0.5rem;
       align-self: flex-start;
-    }
-    .hero-portrait::before {
-      display: none;
-    }
-    .hero-portrait__bigname {
-      font-size: min(29vw, calc(var(--portrait-h) * 0.4));
-    }
-    .hero-portrait__float {
-      width: fit-content;
-      margin-inline: auto;
-      filter: drop-shadow(0 0 1px var(--portrait-outline));
-    }
-    .hero-portrait__img {
-      width: auto;
-      height: var(--portrait-h);
-      mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
-    }
-    .hero-portrait figcaption {
-      position: absolute;
-      z-index: 2;
-      left: 0;
-      bottom: 0.25rem;
-      margin: 0;
-      text-align: left;
-    }
-    .hero-portrait figcaption > span:first-child {
-      font-size: 1.25rem;
-    }
-  }
-  /* Projects carousel: the list is rendered twice and the track slides left
-     by one copy's width, so the loop never shows a seam. It pauses on hover and
-     keyboard focus. On touch screens and narrow windows it does not move by
-     itself: it swipes, snapping to each card with the next one peeking in
-     (NN/g and Smashing advise against auto-rotation on phones). With reduced
-     motion it doesn't move at all and scrolls by hand instead. */
-  .carousel-viewport {
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      #000 4%,
-      #000 96%,
-      transparent
-    );
-  }
-  .carousel-track {
-    animation: carousel-scroll 40s linear infinite;
-  }
-  .project-carousel:hover .carousel-track,
-  .project-carousel:focus-within .carousel-track {
-    animation-play-state: paused;
-  }
-  @keyframes carousel-scroll {
-    to {
-      /* One copy's width: half the track, plus half of one gap. */
-      transform: translateX(calc(-50% - 0.625rem));
-    }
-  }
-  @media (hover: none), (max-width: 639px), (prefers-reduced-motion: reduce) {
-    .carousel-viewport {
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-padding-inline: 1rem;
-      margin-inline: -1rem;
-      padding-inline: 1rem;
-      scrollbar-width: none;
-      mask-image: linear-gradient(to right, #000 85%, transparent);
-    }
-    .carousel-viewport::-webkit-scrollbar {
-      display: none;
-    }
-    .carousel-track {
-      animation: none;
-    }
-    .carousel-track > :global(.carousel-card) {
-      scroll-snap-align: start;
-    }
-    .carousel-track > :global([aria-hidden="true"]) {
-      display: none;
     }
   }
 </style>

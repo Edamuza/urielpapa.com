@@ -1,7 +1,7 @@
 ---
 title: AI, in Depth
 seoTitle: "AI, in Depth: How LLMs, Tokens and Harnesses Work"
-description: How large language models really work, from tokenization and context windows to AI harnesses like Claude Code, Cursor and OpenCode, and local vs API models.
+description: How AI tools like ChatGPT and Claude really work, which ones I use for coding and automation, and when a model on your own computer is enough.
 summary: How large language models work, what tokens and context windows are, and the tools built around them.
 order: 1
 startHere:

@@ -4,8 +4,8 @@ seoTitle: "Client Quotation Portal Built With Next.js"
 updated: 2026-11-03
 description: A private Next.js portal where clients sign in with a one-time code to view, accept or reject quotations and download them as PDFs, with 174 tests.
 summary: >-
-  Sending quotations as email attachments made it hard to know which version a client saw and whether they accepted it. For VITE SEO Digital Advertising, the agency I founded and have since closed, I led and co-developed a private portal where clients sign in with a one-time code to view, accept or reject quotations and download them as PDFs. An admin side manages clients, quotes, access codes and sessions, and the portal adds Argon2-hashed access codes, Redis rate limiting and audit logs. It shipped with 174 automated tests.
-outcome: Clients review, accept or reject quotations in one private place, covered by 174 automated tests.
+  Sending quotations as email attachments made it hard to know which version a client saw and whether they accepted it. For VITE SEO Digital Advertising, the agency I founded and have since closed, I led and co-developed a private portal where clients sign in with a one-time code to view, accept or reject quotations and download them as PDFs. An admin side manages clients, quotes and access codes. The portal stores access codes in a form that can't be read back, limits repeated sign-in tries and logs what happens to each quotation. It shipped with 174 automatic checks on the code.
+outcome: Clients see their quotations in one private place and accept or reject them online. Covered by 174 automatic checks on the code.
 period: February 2026
 year: 2026
 role: Led and co-developed the portal
@@ -20,7 +20,7 @@ stack:
   - playwright
 hubs:
   - tech-stacks
-order: 4
+order: 3
 showOnHome: false
 draft: false
 cover: ../../assets/images/content/quotation-portal-quote-accept-reject.png
@@ -28,9 +28,9 @@ coverAlt: "A client's quotation in the Client Quotation Portal with line items, 
 repo: Edamuza/viteseo-client-portal
 ---
 
-## Abstract: the Client Quotation Portal in brief
+## In short
 
-Quotations sent as email attachments made it hard to know which version a client saw and what they agreed to. Email is also a common channel for business fraud. In 2025, the FBI's Internet Crime Complaint Center logged 24,768 business email compromise complaints, with about $3.05 billion in losses. Philippine law also recognizes offers and acceptances made electronically. For VITE SEO Digital Advertising, I led and co-developed a private Next.js portal to replace those attachments. Clients sign in with a one-time code to view, accept or reject quotations and download them as PDFs. Access codes are hashed with Argon2, Redis rate limiting guards the sign-in, and audit logs record what happened to each quotation. The portal has 174 automated tests.
+Email is also a common channel for business fraud. In 2025, the FBI's Internet Crime Complaint Center logged 24,768 business email compromise complaints, with about $3.05 billion in losses. And Philippine law recognizes offers and acceptances made electronically, so a client can agree to a quotation online.
 
 ## The problem we saw: quotations sent as email attachments
 
@@ -132,7 +132,7 @@ Each step answers one of the problems above. Step 2 is where guessing attacks ha
 
 ## Results: what the quotation portal shipped
 
-- 174 automated tests.
+- 174 automatic checks on the code.
 - One private place for clients to review, accept or reject quotations.
 - Audit logs that record what happened to each quotation.
 

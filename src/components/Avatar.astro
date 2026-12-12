@@ -1,11 +1,14 @@
 ---
 import { Image } from "astro:assets";
 import { SITE } from "@/config";
-import photo from "@/assets/images/uriel-papa.jpg";
+import photo from "@/assets/images/uriel-papa-square.jpg";
 
 /**
- * Set eager where the avatar is above the fold (home intro, About). The photo is
- * labelled with the name everywhere, so image checks and search see who it is.
+ * The one portrait used everywhere (DESIGN.md): the header's half-body
+ * cut-out on light grey, as a square with softly rounded corners (12px at
+ * the header's 44px, scaled to the size). Set eager where the avatar is above
+ * the fold. The photo is labelled with the name everywhere, so image checks
+ * and search see who it is.
  */
 type Props = { size?: number; class?: string; eager?: boolean; alt?: string };
 const {
@@ -26,8 +29,12 @@ const {
       height={size}
       densities={[1, 2]}
       loading={eager ? "eager" : "lazy"}
-      class:list={["shrink-0 rounded-full object-cover", className]}
-      style={{ width: `${size}px`, height: `${size}px` }}
+      class:list={["shrink-0 object-cover", className]}
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: `${Math.round((size * 12) / 44)}px`,
+      }}
     />
   ) : (
     // Placeholder monogram until a real photo is added (SITE.photo in src/config.ts)

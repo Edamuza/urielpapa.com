@@ -7,12 +7,21 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-tint: var(--brand-tint);
+  --color-brand-fill: var(--brand-fill);
   --font-app: var(--ff-body);
-  --font-display: var(--ff-display);
+  --font-display: var(--ff-body);
   --font-mono: var(--ff-mono);
 }
 
-/* Light theme: black and white */
+/* Light theme: black and white, with one pine brand colour (DESIGN.md).
+   --brand: rules, cursors and marks; pine, 9.5:1 on white.
+   --brand-ink: brand text, and text on --brand-tint.
+   --brand-fill: filled buttons and the closing panel, with --on-brand text.
+   --brand-tint: a pale pine wash for chip-sized things and the one hero
+     marker. Never a slab behind a section. */
 :root,
 [data-theme="light"] {
   --background: #ffffff;
@@ -22,9 +31,19 @@
   --muted: #f2f2f2;
   --muted-foreground: #5c5c5c;
   --border: #e5e5e5;
+  /* Borders of outlined buttons and controls: 3.5:1 on white. */
+  --control-border: #8a8a8a;
+  --brand: #134e4a;
+  --brand-ink: #134e4a;
+  --brand-fill: #134e4a;
+  --brand-tint: #dcebe8;
+  --on-brand: #ffffff;
+  /* Behind the cut-out photo in the header avatar. */
+  --portrait-bg: #e8e8e8;
 }
 
-/* Dark theme: white on near-black */
+/* Dark theme: white on near-black. Filled buttons are a deeper teal with
+   white text (5.5:1), not a bright mint pill. */
 [data-theme="dark"] {
   --background: #0a0a0a;
   --foreground: #f5f5f5;
@@ -33,4 +52,11 @@
   --muted: #1f1f1f;
   --muted-foreground: #a3a3a3;
   --border: #262626;
+  --control-border: #6e6e6e;
+  --brand: #4fa89b;
+  --brand-ink: #9cd3c9;
+  --brand-fill: #0f766e;
+  --brand-tint: #12302c;
+  --on-brand: #ffffff;
+  --portrait-bg: #ffffff;
 }

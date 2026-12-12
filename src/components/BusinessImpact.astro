@@ -1,16 +1,14 @@
 ---
+/** A plain section at the end of a post: an h2 and one paragraph made from
+ * the lines (DESIGN.md: no kicker, no box). */
 type Props = { lines: string[] };
-const { lines } = Astro.props;
+const text = Astro.props.lines
+  .map(l => l.trim())
+  .map(l => (/[.!?]$/.test(l) ? l : `${l}.`))
+  .join(" ");
 ---
 
-<section
-  class="border-foreground max-w-read my-10 rounded-lg border p-5"
-  aria-labelledby="business-impact"
->
-  <h2 id="business-impact" class="label-caps mb-3 font-sans">
-    How this affects business
-  </h2>
-  <ul class="space-y-2">
-    {lines.map(line => <li>{line}</li>)}
-  </ul>
+<section class="max-w-read section-gap" aria-labelledby="business-impact">
+  <h2 id="business-impact" class="h2 mb-3">How this affects business</h2>
+  <p>{text}</p>
 </section>

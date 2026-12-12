@@ -4,7 +4,7 @@ seoTitle: "DocuSift: AI Invoice and Receipt Extraction"
 updated: 2026-11-03
 description: Invoice and receipt extraction for Philippine documents. A vision model reads the fields, rules in code check the math, and a person reviews anything unsure.
 summary: >-
-  DocuSift reads Philippine sales invoices and official receipts with a vision model, and rules in code check the arithmetic, 12% VAT, TIN format and date. Anything the model was unsure about, or the rules rejected, goes to a person for review. In browser testing, it read every field of three fictional invoices correctly and caught a deliberate PHP 100.00 total error. It runs as a live demo with fictional sample data.
+  DocuSift reads Philippine sales invoices and official receipts with an AI model that reads images. Rules in code then check the arithmetic, the 12% VAT, the TIN format and the date. Anything the model was unsure about, or the rules rejected, goes to a person for review. In browser testing, it read every field of three fictional invoices correctly and caught a deliberate PHP 100.00 total error. It runs as a live demo with fictional sample data.
 outcome: Invoice extraction that read every field of three test invoices correctly and caught a deliberate PHP 100.00 total error.
 period: November 2026
 year: 2026
@@ -25,16 +25,16 @@ stack:
 hubs:
   - ai
   - automation
-order: 11
+order: 9
 draft: false
 cover: ../../assets/images/content/docusift-review-needs-review.png
 coverAlt: "DocuSift review screen for the fictional Mabilis Hardware invoice, marked Needs review, with the document on the left and extracted fields, confidence badges and a failed \"Totals reconcile\" rule on the right"
 repo: Edamuza/docusift-uriel
 ---
 
-## Abstract: DocuSift in brief
+## In short
 
-Bookkeepers in the Philippines still key invoices and official receipts into spreadsheets by hand, and a mistyped TIN or VAT amount surfaces months later. Those fields matter: a buyer's input VAT claim rests on the invoice showing the VAT amount and both parties' TINs. E-invoicing reaches covered taxpayers by December 31, 2026, but Micro taxpayers are exempt. I built DocuSift, which reads an invoice with a vision model. Rules in code check the math, the 12% VAT, the TIN format and the date, and doubtful documents go to a person. In browser testing, it read every field of three fictional invoices correctly and caught a deliberate PHP 100.00 total error. It runs as a live demo with fictional sample data.
+Bookkeepers in the Philippines still type invoices and official receipts into spreadsheets by hand, and a mistyped TIN or VAT amount can surface months later. Those fields matter: a buyer's input VAT claim rests on the invoice showing the VAT amount and both parties' TINs. E-invoicing reaches covered taxpayers by December 31, 2026, but Micro taxpayers are exempt, so paper and PDF invoices still need reading.
 
 ## The problem I saw: hand-keyed invoices in the Philippines
 

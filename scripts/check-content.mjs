@@ -152,11 +152,8 @@ for (const [type, rule] of Object.entries(TYPES)) {
     if (links.length < 2) say(`has ${links.length} in-body links; needs at least 2`);
 
     if (type === "releases") {
-      // Gate 6 for release notes: at least one real, credited image.
-      const credited = body
-        .split("\n")
-        .some((l, i, all) => l.trim().startsWith("![") && /^\*.*(creativecommons\.org|public domain|official).*\*$/i.test(all.slice(i + 1).find(x => x.trim())?.trim() ?? ""));
-      if (!credited) say("needs at least one image with a credit line under it (photo, screenshot or official asset)");
+      // Release notes need no image (no stock photos, DESIGN.md section 8);
+      // scripts/check-posts.mjs checks any image they do carry.
       if (data.tool && !id.startsWith(`${data.tool}-`)) say(`slug should start with the tool id "${data.tool}-"`);
       if (data.version && !title.includes(data.version)) say(`title should name the exact version (${data.version})`);
     }

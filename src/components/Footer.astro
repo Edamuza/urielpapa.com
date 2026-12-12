@@ -9,12 +9,33 @@ const year = new Date().getFullYear();
 
 const siteLinks = [
   { href: "/blog", label: "Writing", title: "All of Uriel Papa's writing" },
-  { href: "/notes", label: "Notes", title: "Short notes and quick tips" },
   { href: "/news", label: "News", title: "Uriel Papa's takes on tech news" },
   {
-    href: "/events",
+    href: "/projects",
+    label: "Projects",
+    title: "Uriel Papa's projects and case studies",
+  },
+  { href: "/about", label: "About", title: "Uriel Papa's story and work" },
+  {
+    href: "/about#events",
     label: "Events",
     title: "Notes from seminars, expos and events",
+  },
+  {
+    href: "/contact",
+    label: "Contact",
+    title: "Write to Uriel Papa or book a call",
+  },
+];
+
+/** Everything else, in one small row under the main links. */
+const moreLinks = [
+  { href: "/notes", label: "Notes", title: "Short notes and quick tips" },
+  { href: "/now", label: "Now", title: "What Uriel Papa is working on now" },
+  {
+    href: "/stack",
+    label: "Stack",
+    title: "The tools and tech stack Uriel Papa uses",
   },
   {
     href: "/answers",
@@ -31,18 +52,6 @@ const siteLinks = [
     label: "Releases",
     title: "Release notes for the tools Uriel Papa follows",
   },
-  {
-    href: "/projects",
-    label: "Projects",
-    title: "Uriel Papa's projects and case studies",
-  },
-  { href: "/now", label: "Now", title: "What Uriel Papa is working on now" },
-  {
-    href: "/stack",
-    label: "Stack",
-    title: "The tools and tech stack Uriel Papa uses",
-  },
-  { href: "/about", label: "About", title: "About Uriel Papa" },
   { href: "/colophon", label: "Colophon", title: "How this site is built" },
   {
     href: "/privacy",
@@ -54,7 +63,8 @@ const siteLinks = [
 
 <!-- The footer's top margin is the only space at the end of a page (see the
      rhythm note in global.css). On phones the three link lists share two
-     columns, and the long "Site" list runs in two columns at every width. -->
+     columns. "Site" holds the six main pages in two columns; the rest sit in
+     one small "More" row under them. -->
 <footer class="app-layout mt-10 sm:mt-12">
   <div
     class="border-border grid grid-cols-2 gap-x-6 gap-y-8 border-t py-8 md:grid-cols-[1.5fr_1fr_1.2fr_1fr] md:gap-x-8"
@@ -64,7 +74,7 @@ const siteLinks = [
         <Avatar size={40} />
         <a
           href="/about"
-          class="font-display text-lg font-bold no-underline"
+          class="font-display text-lg font-semibold no-underline"
           title="About Uriel Papa">{SITE.name}</a
         >
       </div>
@@ -79,23 +89,23 @@ const siteLinks = [
           title="Follow new posts by RSS feed"
           ><IconRss class="size-4" aria-hidden="true" />RSS</a
         >
-        <a href="/contact" title="Contact Uriel Papa">Contact</a>
         <a
           href="/contact#work"
-          title="Work with Uriel Papa: book a free 15-minute discovery call"
+          title="Book a free 15-minute discovery call with Uriel Papa"
           data-event="work_with_me_click"
-          data-event-from="footer">Work with me</a
+          data-event-from="footer">Book a call</a
         >
       </p>
     </div>
 
     <nav aria-label="Topics">
       <h2 class="label-caps text-muted-foreground mb-3">Topics</h2>
-      <ul class="space-y-2 text-sm">
+      <ul class="space-y-1 text-sm">
         {
           HUBS.map(h => (
             <li>
               <a
+                class="inline-block py-1.5"
                 href={`/topics/${h.id}`}
                 title={`Read Uriel Papa's writing on ${h.name}`}
               >
@@ -109,11 +119,23 @@ const siteLinks = [
 
     <nav aria-label="Site" class="max-md:order-last max-md:col-span-2">
       <h2 class="label-caps text-muted-foreground mb-3">Site</h2>
-      <ul class="columns-2 space-y-2 gap-x-6 text-sm">
+      <ul class="columns-2 space-y-1 gap-x-6 text-sm">
         {
           siteLinks.map(l => (
             <li>
-              <a href={l.href} title={l.title}>
+              <a class="inline-block py-1.5" href={l.href} title={l.title}>
+                {l.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="meta mt-4">More</p>
+      <ul class="meta flex flex-wrap gap-x-3 gap-y-0" aria-label="More pages">
+        {
+          moreLinks.map(l => (
+            <li>
+              <a class="inline-block py-1.5" href={l.href} title={l.title}>
                 {l.label}
               </a>
             </li>
@@ -124,14 +146,14 @@ const siteLinks = [
 
     <div>
       <h2 class="label-caps text-muted-foreground mb-3">Elsewhere</h2>
-      <ul class="space-y-2 text-sm">
+      <ul class="space-y-1 text-sm">
         {
           SOCIALS.map(s => (
             <li>
               <a
                 href={s.url}
                 rel="me noopener"
-                class="inline-flex items-center gap-1.5"
+                class="inline-flex items-center gap-1.5 py-1.5"
                 title={`Uriel Papa on ${s.label}`}
                 data-event="outbound_profile_click"
                 data-event-network={s.name}
@@ -143,7 +165,11 @@ const siteLinks = [
           ))
         }
         <li>
-          <a href={`mailto:${SITE.email}`} title="Email Uriel Papa">
+          <a
+            class="inline-block py-1.5"
+            href={`mailto:${SITE.email}`}
+            title="Email Uriel Papa"
+          >
             {SITE.email}
           </a>
         </li>
@@ -153,9 +179,18 @@ const siteLinks = [
   <div
     class="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t py-4"
   >
-    <p class="meta flex flex-wrap items-center gap-x-4">
+    <p class="meta flex flex-wrap items-center gap-x-4 gap-y-1">
       <span>© {year} {SITE.name}</span>
-      <a href="#top" title="Back to the top of this page">Back to top ↑</a>
+      <a
+        href="#top"
+        class="inline-block py-2"
+        title="Back to the top of this page">Back to top</a
+      >
+      {/* The movie quote, as a signature (it used to sit above every page). */}
+      <span data-nosnippet
+        ><q>It’s Showtime, folks!</q>{" "}
+        <cite class="not-italic">All That Jazz</cite> (1979)</span
+      >
     </p>
     {
       TRUST_BADGES.length > 0 && (

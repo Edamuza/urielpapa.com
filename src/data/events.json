@@ -135,12 +135,27 @@
       "hub": "tech-stacks"
     },
     {
+      "name": "App Builders PH, first event",
+      "organizer": "App Builders PH",
+      "date": "2026-07",
+      "dateLabel": "July 2026",
+      "hub": "tech-stacks"
+    },
+    {
       "name": "Level-Up Leadership: Agile, Able, Adapt",
       "organizer": "Francis Kong",
       "date": "2026-06",
       "dateLabel": "June 2026",
       "hub": "founder-journey",
       "note": "level-up-leadership-francis-kong"
+    },
+    {
+      "name": "AI at Work PH",
+      "organizer": "Symph, with Google Workspace and Google Cloud",
+      "date": "2026-06",
+      "dateLabel": "June 2026",
+      "hub": "ai",
+      "note": "ai-at-work-ph-2026-seda-bgc"
     },
     {
       "name": "Philippine SME Business Expo",
@@ -151,12 +166,20 @@
       "note": "philippine-sme-business-expo-technology-adoption"
     },
     {
+      "name": "4th Annual Research Colloquium (presented TravelEase)",
+      "organizer": "Technological University of the Philippines Manila, College of Science",
+      "date": "2026-05",
+      "dateLabel": "May 2026",
+      "hub": "founder-journey",
+      "note": "tup-research-colloquium-2026-travelease"
+    },
+    {
       "name": "Franchise & Business Seminars Asia Philippines 2026",
       "organizer": "Franchise & Business Seminars Asia",
       "date": "2026-04",
       "dateLabel": "April 2026",
       "hub": "tech-and-business",
-      "note": ""
+      "note": "franchise-asia-philippines-2026"
     },
     {
       "name": "The Premier Branding and Marketing Conference of 2026",
@@ -164,7 +187,7 @@
       "date": "2026-02",
       "dateLabel": "February 2026",
       "hub": "marketing",
-      "note": ""
+      "note": "speakerscon-2026-redefining-authenticity"
     },
     {
       "name": "Breakfast Club",
@@ -180,7 +203,7 @@
       "date": "2026-02",
       "dateLabel": "February 2026",
       "hub": "tech-and-business",
-      "note": ""
+      "note": "gdg-cloud-manila-iwd-2026-break-the-pattern"
     },
     {
       "name": "Philippine SME Business Expo",

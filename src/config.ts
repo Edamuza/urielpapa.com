@@ -13,21 +13,23 @@ export const SITE = {
   title: "Uriel Papa",
   /** Default meta description (home page and fallbacks). */
   description:
-    "Uriel Papa is a builder and founder in the Philippines writing about AI, automation, SEO, GEO and AEO, tech stacks, marketing and the founder's journey.",
+    "Uriel Papa builds business websites, business systems and AI automation in the Philippines, and writes about what he learns doing it.",
   lang: "en",
   locale: "en_PH",
   timezone: "Asia/Manila",
   /** Shown in the header, About, author box and Person schema. Confirm. */
-  jobTitle: "Builder and Founder",
+  jobTitle: "Builder, AI Engineer, Full-Stack Developer and Technopreneur",
   location: "Philippines",
   email: "work@urielpapa.com",
   /** One-line bio used in the footer and author box. */
-  bio: "Builder and founder in the Philippines. I share what I've learned building and running a company: AI, automation, tech stacks, SEO, GEO and AEO, marketing and how technology affects business, plus tech news.",
+  bio: "Builder and founder in the Philippines. I build business websites, business systems and AI automation, and write about what I learn doing it.",
   /**
-   * Public URL of the 480×480 photo, used in the Person schema. Avatar shows an
-   * optimized copy (src/assets/images/uriel-papa.jpg); set null for the monogram.
+   * Public URL of the 480×480 photo, used in the Person schema: the same
+   * half-body portrait as the header (one portrait everywhere, DESIGN.md).
+   * Avatar shows an optimized copy (src/assets/images/uriel-papa-square.jpg);
+   * set null for the monogram.
    */
-  photo: "/images/uriel-papa.jpg" as string | null,
+  photo: "/images/uriel-papa-square.jpg" as string | null,
 } as const;
 
 /**
@@ -100,13 +102,13 @@ export const NEWSLETTER = {
 export const CONTACT = {
   /** Draft wording; Uriel may rewrite it. */
   kindOfWork:
-    "I take on a small number of projects: web apps and business systems, AI automation and chatbots, and SEO or GEO setup for websites.",
+    "I take on a small number of projects: business websites, business systems and AI automation.",
   /** Draft wording; Uriel may rewrite it. */
   replyTime: "I usually reply within a few days.",
 };
 
 /** Header navigation (ux-ui-spec.md §4). */
-/** Desktop header links. "Work with me" sits after them as the one button. */
+/** Desktop header links. "Book a call" sits after them as the one button. */
 export const NAV = [
   { href: "/blog", label: "Writing" },
   { href: "/news", label: "News" },
@@ -122,18 +124,17 @@ export const MENU = [
   { href: "/news", label: "News" },
   { href: "/projects", label: "Projects" },
   { href: "/topics", label: "Topics" },
-  { href: "/events", label: "Events" },
+  { href: "/about#events", label: "Events" },
   { href: "/about", label: "About" },
   { href: "/contact", label: "Contact" },
 ];
 
-/** Where every "Work with me" link goes: the contact form with "Work together" picked. */
-export const WORK_WITH_ME_HREF = "/contact#work";
+/** Where every "Book a call" link goes: the contact form with "Work together"
+ * picked, which offers the discovery call (GLOSSARY.md). */
+export const BOOK_A_CALL_HREF = "/contact#work";
 
-/** The first step a "Work with me" click leads to (approved by Uriel, Nov 2026).
- * Shown under every "Work with me" button and at the top of the contact form. */
-export const WORK_WITH_ME_OFFER =
-  "Free 15-minute discovery call, no obligation";
+/** The first step a "Book a call" click leads to (approved by Uriel, Nov 2026).
+ * Shown under the main "Book a call" buttons and at the top of the contact form. */
 
 /**
  * Booking for the free discovery call: the contact form shows free slots from
@@ -199,7 +200,7 @@ export const WORK_QUESTIONS = {
 };
 
 /**
- * Client results for the home page's results strip, next to "Work with me".
+ * Client results for the home page's results strip, next to "Book a call".
  * Only real, sourced numbers: each one links to a page that states the same
  * figure. Never add an estimate or an example figure here. Ordered like a
  * business funnel: getting leads, closing them, serving them, then money
@@ -215,43 +216,44 @@ export const RESULTS: {
 }[] = [
   {
     kind: "Marketing",
-    value: "33 lead conversations",
-    text: "from just 5 days of Meta ads. We spent around US$8 a day, so every lead cost about US$1",
+    value: "33 new inquiries",
+    text: "from 5 days of Facebook and Instagram ads. We spent about US$8 a day, so each one cost about US$1.",
     href: "/blog/organic-content-vs-paid-ads",
-    title: "Read how a small Meta ads budget brought in 33 lead conversations",
+    title:
+      "Read how a small Facebook and Instagram ads budget brought in 33 new inquiries",
   },
   {
     kind: "Sales",
-    value: "15% to 30% close rate",
-    text: "doubled across 40 consultations, just by fixing the sales process: clear service packages, a fit-check form and one standard proposal",
+    value: "From 15% to 30%",
+    text: "of consultations turned into paying clients, across 40 calls. We fixed the sales process: clear packages, a short form to check fit, and one standard proposal.",
     href: "/blog/closing-my-agency",
     title: "Read the story of the agency Uriel Papa built and closed",
   },
   {
     kind: "Automation",
     value: "120 inquiries a month",
-    text: "handled by an AI chatbot on Messenger and Instagram. It answers, books the consultation and logs the lead, so nobody has to",
+    text: "handled by an AI chatbot on Messenger and Instagram. It answers questions, books the consultation and saves the lead, so nobody has to do it by hand.",
     href: "/blog/n8n-messenger-instagram-chatbot",
     title: "Read how Uriel Papa built a Messenger and Instagram lead chatbot",
   },
   {
     kind: "Save money",
     value: "About US$390 a month",
-    text: "back in the budget (about ₱25,000). We dropped the per-seat HR, CRM and project tools and built one ERP instead, in under 3 months",
+    text: "back in the budget (about ₱25,000). We stopped paying per person for separate HR, sales and project apps, and built one system of our own in under 3 months.",
     href: "/projects/vite-seo-erp",
     title: "Read the ERP case study and the tool fees it replaced",
   },
   {
     kind: "Save time",
     value: "2 hours to 10 minutes",
-    text: "for every client SEO audit. Our own WordPress plugins do the checking, and stop posts that miss the SEO basics",
+    text: "for every SEO check on a client's website. Plugins we built do the checking, and block posts that miss the basics Google looks for.",
     href: "/projects/wordpress-seo-plugins",
     title: "Read the WordPress SEO plugin suite case study",
   },
   {
     kind: "Revenue",
-    value: "150 NFC cards sold",
-    text: "in the first 2 months of a brand-new product line. Sold on TikTok Shop and straight to business owners around Makati",
+    value: "150 tap-to-share business cards sold",
+    text: "in the first 2 months of a brand-new product line. Sold on TikTok Shop and straight to business owners around Makati.",
     href: "/projects/nfc-card-platform",
     title: "Read the NFC business card platform case study",
   },
@@ -309,7 +311,7 @@ export const PROOF = [
   {
     value: "{events} events",
     label: "expos, seminars and a hackathon where I keep learning",
-    href: "/events",
+    href: "/about#events",
     title: "See Uriel Papa's notes from seminars and events",
   },
 ];

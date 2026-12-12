@@ -1,0 +1,211 @@
+---
+// Section 5, "What working with me looks like": Uriel's
+// version of the "Working together" section on ilzam.dev (Uriel, 11 Dec
+// 2026). Heading on the left, kept in view on large screens; four numbered
+// steps on the right joined by a line that fills as the reader scrolls, and
+// each step lights up when its number passes the reading line.
+//
+// Facts from Uriel (9 Dec 2026): the call is free and 15 minutes; the plan is
+// written down before work starts; working pieces along the way; one month
+// of support after launch. Not on the site, so left out: prices, a weekly
+// demo cadence, retainers or monthly plans, code hand-over terms.
+//
+// Without JavaScript, or with reduced motion, every step shows in full.
+const STEPS = [
+  {
+    title: "A free 15-minute call",
+    text: "Fifteen minutes to tell me what's driving you crazy and where you're stuck. I'll ask why before we get to how, and I'll tell you straight away if I'm the wrong person for the job.",
+  },
+  {
+    title: "A plan you can actually read",
+    text: "I cut the work down to what solves the real problem and pick the simplest tools that fit. You get it in writing, in plain words, before any work starts.",
+  },
+  {
+    title: "You see it working as it's built",
+    text: "AI agents write the first draft and I review every change before it ships. You get working pieces to try along the way, so you can change course early and nothing surprises you at the end.",
+  },
+  {
+    title: "Launch, then a month of support",
+    text: "I put it live, then stay on it for one month and fix what comes up while your team gets used to it.",
+  },
+] as const;
+---
+
+<section
+  id="working-together"
+  class="wt pt-20 pb-4 lg:pt-28"
+  aria-labelledby="together-h"
+  data-wt
+>
+  <div class="wt-layout">
+    <h2 id="together-h" class="wt-heading h-display">
+      What <span class="marker">working with me</span> looks like
+    </h2>
+
+    <div class="wt-steps" data-wt-steps>
+      <span class="wt-line" aria-hidden="true">
+        <span class="wt-line__fill" data-wt-fill></span>
+      </span>
+      <ol class="wt-list">
+        {
+          STEPS.map((s, i) => (
+            <li class="wt-step" data-wt-step data-on>
+              <span class="wt-num" aria-hidden="true">
+                {i + 1}
+              </span>
+              <div>
+                <h3 class="wt-title">{s.title}</h3>
+                <p class="wt-text">{s.text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { fillLength, stepsReached } from "@/lib/timeline.mjs";
+
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  for (const root of document.querySelectorAll<HTMLElement>("[data-wt]")) {
+    const steps = [...root.querySelectorAll<HTMLElement>("[data-wt-step]")];
+    const nums = steps.map(s => s.querySelector<HTMLElement>(".wt-num")!);
+    const box = root.querySelector<HTMLElement>("[data-wt-steps]")!;
+    const fill = root.querySelector<HTMLElement>("[data-wt-fill]")!;
+    let frame = 0;
+
+    const paint = () => {
+      frame = 0;
+      if (motion.matches) {
+        root.removeAttribute("data-live");
+        steps.forEach(s => s.setAttribute("data-on", ""));
+        return;
+      }
+      root.setAttribute("data-live", "");
+      // The reading line sits a little below the middle of the screen.
+      const line = innerHeight * 0.6;
+      const centres = nums.map(n => {
+        const r = n.getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+      const reached = stepsReached(centres, line);
+      steps.forEach((s, i) => s.toggleAttribute("data-on", i < reached));
+      const first = centres[0];
+      const last = centres[centres.length - 1];
+      const line0 = first - box.getBoundingClientRect().top;
+      fill.parentElement!.style.top = `${line0}px`;
+      fill.parentElement!.style.height = `${last - first}px`;
+      fill.style.height = `${fillLength(first, last, line)}px`;
+    };
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    addEventListener("scroll", queue, { passive: true });
+    addEventListener("resize", queue);
+    motion.addEventListener("change", queue);
+    paint();
+  }
+</script>
+
+<style>
+  .wt-layout {
+    display: grid;
+    gap: 2.5rem;
+    @media (min-width: 64rem) {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      gap: 4rem;
+      align-items: start;
+    }
+  }
+  /* Large screens: the heading stays in view beside the steps. */
+  .wt-heading {
+    max-width: 34rem;
+    @media (min-width: 64rem) {
+      position: sticky;
+      top: 7rem;
+    }
+  }
+
+  .wt-steps {
+    position: relative;
+  }
+  .wt-list {
+    display: grid;
+    gap: 2.5rem;
+    @media (min-width: 64rem) {
+      gap: 4rem;
+    }
+  }
+  /* The line runs behind the numbers, from the first to the last; the
+     script sets its exact top and height. */
+  .wt-line {
+    position: absolute;
+    top: 1.375rem;
+    bottom: 1.375rem;
+    left: calc(1.375rem - 1px);
+    width: 2px;
+    background: var(--border);
+  }
+  .wt-line__fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    background: var(--brand);
+  }
+  /* Before the script runs (or with reduced motion), the line is full. */
+  .wt:not([data-live]) .wt-line__fill {
+    height: 100%;
+  }
+
+  .wt-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .wt-num {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--background);
+    font-weight: 600;
+    transition:
+      background-color 300ms ease-out,
+      border-color 300ms ease-out,
+      color 300ms ease-out;
+  }
+  .wt-step[data-on] .wt-num {
+    border-color: transparent;
+    background: var(--brand-fill);
+    color: var(--on-brand);
+  }
+  .wt-title {
+    margin-top: 0.5rem;
+    font-size: clamp(1.125rem, 1.6vw, 1.375rem);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .wt-text {
+    max-width: 56ch;
+    margin-top: 0.5rem;
+    line-height: 1.7;
+    color: var(--muted-foreground);
+  }
+  /* Steps not reached yet are quieter until the reader gets there: the
+     title drops to the muted text colour (still 4.5:1, so it stays
+     readable) and the number circle stays empty. Fading with opacity took
+     the text down to 2:1. */
+  .wt-title {
+    transition: color 300ms ease-out;
+  }
+  .wt[data-live] .wt-step:not([data-on]) .wt-title {
+    color: var(--muted-foreground);
+  }
+</style>

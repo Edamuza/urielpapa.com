@@ -3,12 +3,13 @@ import { getEntries, type CollectionEntry } from "astro:content";
 import Layout from "@/layouts/Layout.astro";
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import PageIntro from "@/components/PageIntro.astro";
-import FeaturedProject from "@/components/FeaturedProject.astro";
 import ProjectTile from "@/components/ProjectTile.astro";
+import { BOOK_A_CALL_HREF, BOOKING } from "@/config";
 import { getProjects, projectUrl } from "@/utils/content";
 import { breadcrumbNode, collectionNode } from "@/utils/schema";
 
 const projects = await getProjects();
+// Three tools per tile, as on the homepage: the case study lists the rest.
 const stacks = new Map(
   await Promise.all(
     projects.map(
@@ -16,48 +17,58 @@ const stacks = new Map(
         [
           p.id,
           (await getEntries(
-            p.data.stack.slice(0, 5)
+            p.data.stack.slice(0, 3)
           )) as CollectionEntry<"stack">[],
         ] as const
     )
   )
 );
 
-// Featured projects come first as large cards, then apps built with Lovable,
-// then the systems built with my teams.
-const featured = projects.filter(p => p.data.featured);
-const listed = projects.filter(p => !p.data.featured);
-const builtWithLovable = (p: (typeof projects)[number]) =>
+// Three honest groups, every project in exactly one, in each project's own
+// order: work that ran inside the agency, things anyone can open today, and
+// tools and side projects. Group sizes (4, 6, 4) fill their grid rows.
+const agencyIds = new Set([
+  "vite-seo-erp",
+  "nfc-card-platform",
+  "quotation-portal",
+  "wordpress-seo-plugins",
+]);
+const isDemo = (p: (typeof projects)[number]) =>
   p.data.stack.some(s => s.id === "lovable");
 const groups = [
   {
-    id: "lovable",
-    heading: "AI apps built with Lovable",
+    id: "agency",
+    heading: "Built inside my agency",
     intro:
-      "I built these by directing AI agents in Lovable. Each one is live with fictional sample data, and each case study shows how it was tested.",
-    items: listed.filter(builtWithLovable),
-    note: {
-      title: "How I built them",
-      text: "For each app, one AI agent turned my brief into a spec and built it in Lovable. A separate QA agent then tested the live app in a real browser, and the bugs it found were fixed.",
-    },
+      "Built with the in-house team at VITE SEO Digital Advertising: one company system for HR, sales, projects and accounting, business cards you tap to open a profile, a page where clients accept quotations, and plugins that check a website's SEO. The agency closed, so the code stays private.",
+    items: projects.filter(p => agencyIds.has(p.id)),
   },
   {
-    id: "systems",
-    heading: "Systems and products",
+    id: "open",
+    heading: "Open these and try them",
     intro:
-      "Systems I built with my teams or on my own, from an agency ERP to tools for my own Mac. Most are private, so their case studies describe them in detail.",
-    items: listed.filter(p => !builtWithLovable(p)),
-    note: {
-      title: "Building something like this?",
-      text: "I take on systems, automation and AI work for businesses. Tell me what you need and I'll tell you how I'd build it.",
-      cta: "Let's talk →",
-    },
+      "TravelEase, my capstone thesis, is a live travel website for Tagaytay. The other five are small apps with sample data, not real customers. For each one, I wrote what it should do, one AI agent built it, and a second one tested it in a real browser.",
+    items: projects.filter(p => p.id === "travelease" || isDemo(p)),
+  },
+  {
+    id: "own",
+    heading: "Tools and side projects",
+    intro:
+      "Two tools I built for my own work: one finds and tracks job and client leads, and one keeps my Mac's software up to date. Plus a tool we used to save old web pages for site rebuilds, and an app from a hackathon.",
+    items: projects.filter(
+      p => !agencyIds.has(p.id) && p.id !== "travelease" && !isDemo(p)
+    ),
   },
 ].filter(g => g.items.length > 0);
 
+// Columns that fill every row: four across for groups of 4, three for groups
+// of 3 or 6 (no lone tile, no empty slot).
+const gridCols = (n: number) =>
+  n % 4 === 0 ? "lg:grid-cols-4" : n % 3 === 0 ? "lg:grid-cols-3" : "";
+
 const title = "Projects";
 const intro =
-  "Things I've built, from my own job and client CRM and Mac tools to AI apps made in Lovable and the ERP I led at my agency. Each one has a case study on the problem, the evidence and the results.";
+  "Systems I built for my agency and its clients, apps you can open and try, and tools I made for my own work. Each one has a write-up: the problem, what I built, and the result.";
 const crumbs = [
   { name: "Home", href: "/" },
   { name: title, href: "/projects" },
@@ -71,70 +82,62 @@ const schema = [
   }),
   breadcrumbNode(crumbs),
 ];
+// The call's facts from BOOKING, worded as under the homepage buttons.
+const hour = ([h]: [number, number]) =>
+  `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+const weekdays = BOOKING.days.join() === "1,2,3,4,5";
+const callDetails = `On Google Meet${weekdays ? ", weekdays" : ""} ${hour(BOOKING.hours[0])} to ${hour(BOOKING.hours[1])} Philippine time. No obligation.`;
 ---
 
 <Layout
   title="Projects"
-  description="Projects Uriel Papa has built: a job and client CRM, the Zeke Mac update tool, five AI apps made in Lovable, an ERP, the TravelEase portal and more."
+  description="Projects Uriel Papa has built: systems for his agency, live demos you can try, and his own tools, each with a write-up of the problem and the result."
   schema={schema}
 >
   <div class="app-layout page-top">
     <Breadcrumbs crumbs={crumbs} />
     <PageIntro title={title} intro={intro} />
     {
-      featured.length > 0 && (
-        <section aria-labelledby="featured-h" class="section-gap-end last:mb-0">
-          <h2 id="featured-h" class="sr-only">
-            Featured projects
-          </h2>
-          <div class="grid gap-5">
-            {featured.map(p => (
-              <FeaturedProject project={p} stack={stacks.get(p.id)} />
-            ))}
-          </div>
-        </section>
-      )
-    }
-    {
       groups.map(g => (
         <section
           aria-labelledby={`${g.id}-h`}
-          class="section-gap-end last:mb-0"
+          class="border-border mt-12 border-t pt-8 first-of-type:mt-10"
         >
-          <div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-            <h2 id={`${g.id}-h`} class="h2">
-              {g.heading}
-            </h2>
-            <p class="meta">
-              {g.items.length} project{g.items.length === 1 ? "" : "s"}
-            </p>
-          </div>
-          <p class="max-w-read text-muted-foreground -mt-2 mb-6">{g.intro}</p>
-          <ul class="grid gap-x-5 sm:grid-cols-2 sm:gap-y-5 lg:grid-cols-3 xl:grid-cols-4">
+          <h2 id={`${g.id}-h`} class="h2">
+            {g.heading}
+          </h2>
+          <p class="meta mt-1">
+            {g.items.length} project{g.items.length === 1 ? "" : "s"}
+          </p>
+          <p class="max-w-read mt-3 mb-6">{g.intro}</p>
+          <ul
+            class:list={[
+              "grid sm:grid-cols-2 sm:gap-5",
+              gridCols(g.items.length),
+            ]}
+          >
             {g.items.map(p => (
               <ProjectTile project={p} stack={stacks.get(p.id)} layout="row" />
             ))}
-            {g.note && (
-              <li class="bg-muted mt-3 flex flex-col justify-end rounded-xl p-5 sm:mt-0">
-                <h3 class="h3">{g.note.title}</h3>
-                <p class="mt-2 text-sm leading-relaxed">{g.note.text}</p>
-                {"cta" in g.note && (
-                  <p class="mt-4">
-                    <a
-                      href="/contact#work"
-                      class="btn btn-filled"
-                      data-event="work_with_me_click"
-                      data-event-from="projects"
-                    >
-                      {g.note.cta}
-                    </a>
-                  </p>
-                )}
-              </li>
-            )}
           </ul>
         </section>
       ))
     }
+    <section
+      aria-labelledby="projects-call-h"
+      class="border-border mt-12 border-t pt-8"
+    >
+      <h2 id="projects-call-h" class="h2">
+        Want something like this for your business?
+      </h2>
+      <a
+        href={BOOK_A_CALL_HREF}
+        class="btn-brand mt-5 min-h-12 text-[1.0625rem]"
+        title="Book a free 15-minute discovery call with Uriel Papa"
+        data-event="work_with_me_click"
+        data-event-from="projects">Book a free 15-minute call</a
+      >
+      <p class="meta mt-3">{callDetails}</p>
+    </section>
   </div>
 </Layout>

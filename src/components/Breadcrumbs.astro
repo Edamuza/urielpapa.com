@@ -3,26 +3,32 @@ import type { Crumb } from "@/utils/schema";
 
 type Props = { crumbs: Crumb[] };
 const { crumbs } = Astro.props;
+// The current page is the title right below, so it is left out. A trail of
+// just "Home" says nothing, so top-level pages show no breadcrumb at all; the
+// BreadcrumbList schema is built separately and stays on every page.
+const trail = crumbs.slice(0, -1);
 ---
 
-<nav aria-label="Breadcrumb" class="meta mb-4">
-  <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
-    {
-      crumbs.map((c, i) => (
-        <li
-          class:list={[
-            "flex items-center gap-x-2",
-            i === crumbs.length - 1 && i > 0 && "max-sm:hidden",
-          ]}
-        >
-          {i > 0 && <span aria-hidden="true">›</span>}
-          {i === crumbs.length - 1 ? (
-            <span aria-current="page">{c.name}</span>
-          ) : (
-            <a href={c.href}>{c.name}</a>
-          )}
-        </li>
-      ))
-    }
-  </ol>
-</nav>
+{
+  trail.length > 1 && (
+    <nav aria-label="Breadcrumb" class="meta mb-4" data-pagefind-ignore>
+      <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {trail.map((c, i) => (
+          <li class="flex items-center gap-x-2">
+            {i > 0 && <span aria-hidden="true">›</span>}
+            <a
+              href={c.href}
+              title={
+                c.href === "/"
+                  ? "Uriel Papa's home page"
+                  : `Back to ${c.name} on urielpapa.com`
+              }
+            >
+              {c.name}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}

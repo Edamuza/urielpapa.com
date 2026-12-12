@@ -1,0 +1,79 @@
+{
+  "_source": "Received recommendations on Uriel's LinkedIn profile, copied word for word on 9 Dec 2026 (https://www.linkedin.com/in/uriel-papa-vitese01/details/recommendations/). Do not edit the text; add new ones the same way.",
+  "recommendations": [
+    {
+      "name": "Ivan Reeve Lopez",
+      "headline": "Building at Fuseable Technologies | Agentic AI for Wealth Management",
+      "relation": "Worked on the same team",
+      "date": "2026-12-08",
+      "text": [
+        "Working with Uriel professionally has been a great experience. He has been a reliable and consistent team player across many of our projects. As his former colleague, I have personally witnessed his approach to managing and solving business problems.",
+        "Despite being young, he has an early entrepreneurial background in web and software. He is a hybrid talent that combines his broad domain knowledge with a deep understanding of low-level, technical components in AI Automation, SEO, and Product Development.",
+        "But apart from his skills and technical background, he is a person of good character outside work and possesses agency. He is receptive to new ideas, willing to learn and is consistently trying to improve himself, which I think is a more important quality especially in an ever-evolving industry that constantly demands learning the latest trends.",
+        "This combination of breadth and depth is what I appreciate about his craft."
+      ],
+      "profile": "https://www.linkedin.com/in/ivan-reeve-lopez/",
+      "photo": "ivan"
+    },
+    {
+      "name": "Ferdinand Cadorna",
+      "headline": "SEO Team Lead for 5 Employees | Handling International Clients & SEO Campaigns",
+      "relation": "Reported to Uriel directly",
+      "date": "2026-12-04",
+      "text": [
+        "I had a great experience working with Uriel, my former boss and CEO of ViteSEO. His leadership, guidance, and support contributed to my professional growth. I highly recommend him for his professionalism, expertise, and ability to lead and develop his team."
+      ],
+      "profile": "https://www.linkedin.com/in/ferdinand-cadorna-738720391/",
+      "photo": "ferdinand"
+    },
+    {
+      "name": "Vaughn Joshua Barit",
+      "headline": "Aspiring Software Developer | Early in My Tech Journey | Focused on Learning, Fundamentals & Real-World Experience",
+      "relation": "Worked on the same team",
+      "date": "2026-12-02",
+      "text": [
+        "Uriel helped keep the quality of our project consistent from start to finish. He played a big part in turning our idea into a working website, and his understanding of system architecture helped us choose the right technologies and tech stack.",
+        "He also helped deploy the website to the public, which was an important milestone for our team. Uriel is reliable, technically skilled, and committed to the success of the team.",
+        "I'd recommend him to any team looking for a dependable teammate with a solid technical background."
+      ],
+      "profile": "https://www.linkedin.com/in/vaughn-joshua-barit/",
+      "photo": "vaughn"
+    },
+    {
+      "name": "Edgar Justin P. Dionisio",
+      "headline": "Information Systems Graduate | IT Support | Systems Analysis | Project Management | Data Analytics",
+      "relation": "Reported to Uriel directly",
+      "date": "2026-12-05",
+      "text": [
+        "I had the opportunity to work with him, and I can confidently say that he is a reliable, professional, and dedicated individual. He consistently demonstrates integrity, independence, and a strong sense of responsibility in everything he does.",
+        "I highly recommend him to any company looking for someone who is dependable, hardworking, and committed to contributing to the team's success."
+      ],
+      "profile": "https://www.linkedin.com/in/dionisio-edgar-justin-p-5605093a3/",
+      "photo": "edgar"
+    },
+    {
+      "name": "Mark Joel Comia",
+      "headline": "Aspiring Data Analyst || Web Developer || Programmer",
+      "relation": "Worked on the same team",
+      "date": "2026-12-04",
+      "text": [
+        "Working with Uriel has been a great experience. He is reliable, proactive, and consistently brings a positive attitude and strong problem-solving skills to the team. He communicates clearly, meets his commitments, and is always willing to step in and help others succeed. Any team would be lucky to have him."
+      ],
+      "profile": "https://www.linkedin.com/in/mark-joel-comia-445b18338/",
+      "photo": "mark"
+    },
+    {
+      "name": "Josh Khovick Fermano",
+      "headline": "Building Generative AI Applications and Agentic Systems for Private Bank and Wealth Management",
+      "relation": "Worked together at a hackathon",
+      "date": "2026-12-04",
+      "text": [
+        "I had the opportunity to work alongside Uriel during a hackathon, where I got to know him and appreciate his technical knowledge and approach to problem-solving. I was particularly impressed by his understanding of AI automation, SEO, and web development. He has a good grasp of how these areas work and how they can be applied to build practical solutions.",
+        "What I also appreciate about Uriel is his positive attitude and mindset. He is open to ideas, brings valuable perspectives to discussions, and approaches challenges with enthusiasm. It was a pleasure getting to know and collaborate with him, and I believe he would be a valuable addition to any team."
+      ],
+      "profile": "https://www.linkedin.com/in/joshfermano/",
+      "photo": "josh"
+    }
+  ],
+  "_photos": "Profile photos cropped from each person's public LinkedIn profile on 11 Dec 2026 (src/assets/images/recommenders/); profile links from Uriel's recommendations page."
+}

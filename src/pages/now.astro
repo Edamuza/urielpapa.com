@@ -21,16 +21,18 @@ const crumbs = [
   schema={[breadcrumbNode(crumbs)]}
   webPage={{ about: { "@id": PERSON_ID } }}
 >
-  <div class="app-layout max-w-read page-top">
-    <Breadcrumbs crumbs={crumbs} />
-    <h1 class="h1">{page.data.title}</h1>
-    <p class="meta mt-3">
-      Updated <time datetime={isoDate(page.data.updated)}
-        >{formatDate(page.data.updated, "D MMMM YYYY")}</time
-      >. This is a <a href="https://nownownow.com/about" rel="noopener"
-        >now page</a
-      >.
-    </p>
-    <div class="app-prose mt-6"><Content /></div>
+  <div class="app-layout page-top">
+    <div class="max-w-read xl:ms-68">
+      <Breadcrumbs crumbs={crumbs} />
+      <h1 class="h1">{page.data.title}</h1>
+      <p class="meta mt-3">
+        Updated <time datetime={isoDate(page.data.updated)}
+          >{formatDate(page.data.updated, "D MMMM YYYY")}</time
+        >. This is a <a href="https://nownownow.com/about" rel="noopener"
+          >now page</a
+        >.
+      </p>
+      <div class="app-prose mt-6"><Content /></div>
+    </div>
   </div>
 </Layout>

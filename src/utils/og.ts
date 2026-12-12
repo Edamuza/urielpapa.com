@@ -10,12 +10,11 @@ import { SITE } from "@/config";
  * read straight from disk.
  */
 const root = process.cwd();
-const CONTENT_IMAGES = path.join(root, "src/assets/images/content");
 
 /** Transparent cut-out of the hero portrait. Used on the home card only. */
 const PORTRAIT = path.join(root, "public/images/uriel-papa-portrait-800.webp");
 
-/** A photo on the right half of the card, with its credit line. */
+/** A project screenshot on the right half of the card. */
 export type OgPhoto = {
   /** Absolute path on disk. */
   file: string;
@@ -24,22 +23,11 @@ export type OgPhoto = {
   position?: "left" | "centre" | "right" | "attention";
 };
 
-/**
- * Photo for pages without a card of their own: a laptop with code, CC0 from
- * Wikimedia Commons (already used in the n8n templates post).
- * https://commons.wikimedia.org/wiki/File:Two_Loves_(Unsplash).jpg
- */
-export const SITE_PHOTO: OgPhoto = {
-  file: path.join(CONTENT_IMAGES, "free-n8n-workflow-templates-github-2.jpg"),
-  credit: "Photo: Ehud Neuhaus · CC0",
-  position: "left",
-};
-
 let fonts: Promise<{ display: ArrayBuffer; body: ArrayBuffer }> | null = null;
 
 function loadFonts(url: URL) {
   fonts ??= (async () => {
-    const display = getFontPathByWeight(fontData["--ff-display"], 700, {
+    const display = getFontPathByWeight(fontData["--ff-body"], 700, {
       format: "woff",
     });
     const body = getFontPathByWeight(fontData["--ff-body"], 500, {
@@ -56,35 +44,6 @@ function loadFonts(url: URL) {
   return fonts;
 }
 
-const IMAGE_MD =
-  /!\[[^\]]*\]\((?:\.\.\/)+assets\/images\/content\/([^\s)]+)[^)]*\)\s*\n\s*\n?\s*(\*[^\n]*\*)/g;
-const CREDIT =
-  /(Photo|Image|Illustration|Diagram)s?: \[([^\]]+)\]\([^)]*\)[^*]*?(?:\[([^\]]+)\]\([^)]*\)|(public domain))\.\*\s*$/;
-
-/**
- * The freely licensed photo for a post's card: the first image in the post
- * whose caption credits a third-party author and licence (so never Uriel's own
- * photos or screenshots), preferring one without ShareAlike. Undefined when the
- * post has none.
- */
-export function postPhoto(body: string | undefined): OgPhoto | undefined {
-  const found: { photo: OgPhoto; sa: boolean }[] = [];
-  for (const m of (body ?? "").matchAll(IMAGE_MD)) {
-    const c = m[2].match(CREDIT);
-    if (!c) continue;
-    const license = c[3] ?? c[4];
-    const kind = c[1] === "Diagram" ? "Image" : c[1];
-    found.push({
-      photo: {
-        file: path.join(CONTENT_IMAGES, m[1]),
-        credit: `${kind}: ${c[2]} · ${license}`,
-      },
-      sa: /SA/.test(license),
-    });
-  }
-  return (found.find(f => !f.sa) ?? found[0])?.photo;
-}
-
 /** A project's cover screenshot, read from its frontmatter. */
 export async function projectPhoto(
   filePath: string | undefined
@@ -97,9 +56,9 @@ export async function projectPhoto(
 }
 
 /**
- * 1200×630 social card in the home hero's style: black, title on the left.
- * The home card ("portrait") has Uriel's portrait on the right; every other
- * card has a freely licensed photo there instead.
+ * 1200×630 social card: black, title on the left, the name in a pine pill.
+ * The home card ("portrait") has Uriel's portrait on the right; project cards
+ * have the project's screenshot; every other card is type only ("none").
  */
 export async function renderOgImage(opts: {
   title: string;
@@ -107,10 +66,12 @@ export async function renderOgImage(opts: {
   lines?: string[];
   label?: string;
   url: URL;
-  art: "portrait" | OgPhoto;
+  art: "portrait" | "none" | OgPhoto;
 }) {
   let art: OgCardArt;
-  if (opts.art === "portrait") {
+  if (opts.art === "none") {
+    art = { kind: "none" };
+  } else if (opts.art === "portrait") {
     art = { kind: "portrait", image: await readFile(PORTRAIT) };
   } else {
     art = {

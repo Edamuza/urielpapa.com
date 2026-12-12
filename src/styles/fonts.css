@@ -9,45 +9,27 @@
  * and Arial Bold; recompute them if the font packages change.
  */
 @font-face {
-  font-family: "Albert Sans Fallback";
+  font-family: "IBM Plex Sans Fallback";
   src: local("Arial"), local("Liberation Sans"), local("Arimo");
   font-weight: 100 600;
-  size-adjust: 103.8581%;
-  ascent-override: 91.471%;
-  descent-override: 24.0713%;
+  size-adjust: 101.1663%;
+  ascent-override: 101.3184%;
+  descent-override: 27.183%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Albert Sans Fallback";
+  font-family: "IBM Plex Sans Fallback";
   src: local("Arial Bold"), local("Liberation Sans Bold"), local("Arimo Bold");
   font-weight: 700 900;
-  size-adjust: 96.4623%;
-  ascent-override: 98.4841%;
-  descent-override: 25.9169%;
+  size-adjust: 93.9622%;
+  ascent-override: 109.0865%;
+  descent-override: 29.2671%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: "Bricolage Grotesque Fallback";
-  src: local("Arial"), local("Liberation Sans"), local("Arimo");
-  font-weight: 100 600;
-  size-adjust: 108.3444%;
-  ascent-override: 85.8374%;
-  descent-override: 24.9205%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "Bricolage Grotesque Fallback";
-  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Arimo Bold");
-  font-weight: 700 900;
-  size-adjust: 100.6291%;
-  ascent-override: 92.4186%;
-  descent-override: 26.8312%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: "JetBrains Mono Fallback";
+  font-family: "IBM Plex Mono Fallback";
   src: local("Courier New"), local("Liberation Mono"), local("Cousine");
   size-adjust: 99.9837%;
-  ascent-override: 102.0166%;
-  descent-override: 30.0049%;
+  ascent-override: 102.5167%;
+  descent-override: 27.5045%;
 }

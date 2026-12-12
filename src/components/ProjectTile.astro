@@ -1,39 +1,38 @@
 ---
-// A compact card for one project, used in the home carousel and the project
-// grids on /projects. The whole card opens the case study; the live demo link
-// sits above that so it stays clickable on its own.
+// One project as a tile: screenshot, year and honest status, title, the full
+// result, and the main tools in mono (DESIGN.md section 6). The homepage's
+// shipped work and the /projects groups use the same tile. The whole tile
+// opens the case study; the live link sits above that so it stays clickable
+// on its own.
 //
-// Sizes follow the Nov 2026 card review: cards stay under about half the
-// screen height (Smashing, NN/g), so the stack chips and the separate
-// "Case study" row are gone and the outcome is clamped. The full outcome and
-// stack are on the case study page.
+// Nothing is clamped (DESIGN.md section 7). Tiles in a grid row stretch to
+// the tallest one and the tools line sits at the bottom, so the bottom edges
+// and the tools lines line up.
 //
-// layout "row" (the /projects grid): on phones the card becomes a list row
-// with a small thumbnail, since a list scans better than cards for similar
-// items (NN/g); from the sm breakpoint up it is a normal card.
+// layout "row": on phones the tile becomes a list row with a small
+// thumbnail, since a list scans better than cards for similar items (NN/g);
+// from the sm breakpoint up it is a normal tile.
 import type { CollectionEntry } from "astro:content";
 import ProjectCover from "@/components/ProjectCover.astro";
 import { projectUrl } from "@/utils/content";
 
 type Props = {
   project: CollectionEntry<"projects">;
-  /** Kept for callers; the compact card no longer shows stack chips. */
+  /** The project's main tools, shown in mono at the bottom of the tile. */
   stack?: CollectionEntry<"stack">[];
   headingLevel?: 2 | 3;
-  /** Says "Featured" instead of the year, for featured projects. */
-  showFeatured?: boolean;
   /** A copy that only fills a looping carousel: hidden from screen readers and skipped by Tab. */
   clone?: boolean;
   /** Overrides the image sizes hint, e.g. for a fixed-width carousel card. */
   sizes?: string;
-  /** "card" everywhere (carousel), or "row" on phones and a card from sm up (grid). */
+  /** "card" everywhere, or "row" on phones and a card from sm up (grids). */
   layout?: "card" | "row";
   class?: string;
 };
 const {
   project,
+  stack = [],
   headingLevel = 3,
-  showFeatured = false,
   clone = false,
   sizes,
   layout = "card",
@@ -45,16 +44,30 @@ const { data } = project;
 const href = projectUrl(project);
 const Heading = `h${headingLevel}` as "h2" | "h3";
 const liveHost = data.liveUrl ? new URL(data.liveUrl).hostname : undefined;
-const eyebrow =
-  showFeatured && data.featured
-    ? `Featured · ${data.year}`
-    : data.status.startsWith("Live")
-      ? `${data.year} · Live`
-      : String(data.year);
+
+// The status labels from DESIGN.md section 10, read from the project's full
+// status line: "Internal system (the agency has closed)" becomes "Internal
+// system". The section note and the case study say the rest.
+function statusLabel(status: string) {
+  if (/^live demo/i.test(status)) return "Live demo (sample data)";
+  if (/^live\b/i.test(status)) return "Live";
+  if (/^open source/i.test(status)) return "Open source";
+  if (/^private client portal/i.test(status)) return "Private client portal";
+  if (/agency has closed/i.test(status)) return "Internal system";
+  return status.split(/\s*[(,]/)[0];
+}
+const meta = `${data.year} · ${statusLabel(data.status)}`;
+
+// The agency's two systems carry its full name in their titles. A tile shows
+// the short name their case studies use ("VITE SEO ERP").
+const tileTitle = data.title.replace(
+  /^VITE SEO Digital Advertising /,
+  "VITE SEO "
+);
 const imageSizes =
   sizes ??
   (row
-    ? "(min-width: 1280px) 18rem, (min-width: 1024px) 22rem, (min-width: 640px) calc(50vw - 2.5rem), 5.5rem"
+    ? "(min-width: 1280px) 22rem, (min-width: 1024px) 30vw, (min-width: 640px) calc(50vw - 2.5rem), 5.5rem"
     : "18rem");
 ---
 
@@ -64,16 +77,18 @@ const imageSizes =
     className,
     "group relative",
     row
-      ? "border-border flex items-start gap-3 border-b py-3 last:border-b-0 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-xl sm:border sm:py-0 sm:last:border-b"
+      ? "border-border flex items-start gap-3 border-b py-4 last:border-b-0 sm:flex-col sm:items-stretch sm:gap-0 sm:overflow-hidden sm:rounded-xl sm:border sm:py-0 sm:last:border-b"
       : "border-border flex flex-col overflow-hidden rounded-xl border",
-    "bg-background sm:hover:border-foreground/70 transition duration-200 motion-reduce:hover:translate-y-0 sm:hover:-translate-y-0.5 sm:hover:shadow-[0_12px_32px_-16px_rgb(0_0_0/0.35)]",
+    // Hover changes the border colour only: no lift, shadow or zoom (slop
+    // audit S15).
+    "bg-background sm:hover:border-foreground/70 transition-colors duration-200",
   ]}
 >
   <div
     class:list={[
       "bg-muted border-border shrink-0 overflow-hidden",
       row
-        ? "w-[5.5rem] rounded-md border sm:w-auto sm:rounded-none sm:border-0 sm:border-b"
+        ? "w-[5.5rem] rounded-xl border sm:w-auto sm:rounded-none sm:border-0 sm:border-b"
         : "border-b",
     ]}
   >
@@ -84,46 +99,49 @@ const imageSizes =
       widths={row ? [176, 400, 560, 720] : [320, 480, 640]}
       sizes={imageSizes}
       aspect={row ? "aspect-[4/3] sm:aspect-[16/10]" : "aspect-[16/10]"}
-      class="w-full text-2xl transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:group-hover:scale-100"
+      class="w-full text-2xl"
     />
   </div>
   <div class:list={["flex min-w-0 flex-1 flex-col", row ? "sm:p-4" : "p-4"]}>
     <p
-      class="label-caps text-muted-foreground flex items-baseline justify-between gap-3"
+      class="text-muted-foreground flex flex-wrap items-baseline justify-between gap-x-3 text-[0.8125rem] leading-normal"
     >
-      <span>{eyebrow}</span>
+      <span>{meta}</span>
       {
         liveHost && (
           <a
             href={data.liveUrl}
             rel="noopener"
-            title={`Open the live ${data.title} demo at ${liveHost}`}
+            title={`Open ${data.title} at ${liveHost}`}
             tabindex={tabIndex}
-            class="text-foreground relative z-10 hidden normal-case sm:inline"
+            class="text-foreground relative z-10 hidden font-semibold sm:inline"
           >
-            Live ↗
+            Open ↗
           </a>
         )
       }
     </p>
     <Heading
-      class="font-display mt-1 line-clamp-2 text-base leading-snug font-semibold sm:text-lg"
+      class="font-display mt-1 text-base leading-snug font-semibold sm:text-lg"
     >
       <a
         href={href}
         title={`${data.title} case study`}
         tabindex={tabIndex}
         class="no-underline group-hover:underline after:absolute after:inset-0 after:content-['']"
-        >{data.title}</a
+        >{tileTitle}</a
       >
     </Heading>
-    <p
-      class:list={[
-        "text-muted-foreground mt-1.5 text-sm leading-normal",
-        row ? "line-clamp-2 sm:line-clamp-3" : "line-clamp-2",
-      ]}
-    >
+    <p class="text-foreground mt-1.5 text-sm leading-normal sm:mb-3">
       {data.outcome}
     </p>
+    {
+      stack.length > 0 && (
+        <p class="text-muted-foreground border-border mt-2 font-mono text-xs sm:mt-auto sm:border-t sm:pt-3">
+          <span class="sr-only">Built with </span>
+          {stack.map(t => t.data.name).join(" · ")}
+        </p>
+      )
+    }
   </div>
 </li>

@@ -89,7 +89,7 @@ const grid =
   <blockquote
     data-social-card
     cite={url}
-    class="border-border rounded-lg border p-5 text-base leading-relaxed"
+    class="border-border rounded-xl border p-5 text-base leading-relaxed"
   >
     <p class="mb-3 flex items-center gap-2 text-sm">
       <Icon class="size-4 shrink-0" aria-hidden="true" />
@@ -115,9 +115,10 @@ const grid =
       media.length > 0 && (
         <div
           class:list={[
-            "border-border mt-4 overflow-hidden rounded-lg border",
+            "border-border mt-4 overflow-hidden rounded-xl border",
             grid,
           ]}
+          data-social-media
         >
           {media.map((m, i) => (
             <a
@@ -129,6 +130,7 @@ const grid =
               }
               rel="noopener"
               data-social-play={m.type === "video" ? "" : undefined}
+              data-social-photo
               class:list={[
                 "relative block bg-black/5",
                 media.length === 3 && i === 0 && "row-span-2",
@@ -148,6 +150,7 @@ const grid =
                 height={m.height}
                 loading="lazy"
                 decoding="async"
+                data-social-img
                 class:list={[
                   media.length === 1
                     ? "max-h-[44rem] w-full object-cover object-top"
@@ -177,7 +180,7 @@ const grid =
           href={card.url}
           title={`${card.title}, on ${card.domain}`}
           rel="noopener"
-          class="border-border mt-4 block overflow-hidden rounded-lg border no-underline hover:bg-black/5"
+          class="border-border mt-4 block overflow-hidden rounded-xl border no-underline hover:bg-black/5"
         >
           {card.image && (
             <img
@@ -188,6 +191,7 @@ const grid =
               height="314"
               loading="lazy"
               decoding="async"
+              data-social-img
               class="aspect-[1.91/1] w-full object-cover"
             />
           )}
@@ -217,7 +221,7 @@ const grid =
       type="button"
       data-social-load
       aria-label={`Show full post from ${site}, with replies and video`}
-      class="border-border rounded-lg border px-3 py-1.5 font-medium hover:underline"
+      class="border-border rounded-full border px-3 py-1.5 font-medium hover:underline"
     >
       Show full post
     </button>
@@ -290,6 +294,21 @@ const grid =
       await new Promise(r => setTimeout(r, 200));
     }
     return false;
+  }
+
+  // A remote image that fails to load (a deleted post, a blocker, an expired
+  // link preview) is dropped, so its alt text never sits in an empty frame.
+  function dropBrokenImage(img: HTMLImageElement) {
+    const photo = img.closest<HTMLElement>("[data-social-photo]");
+    const media = img.closest<HTMLElement>("[data-social-media]");
+    (photo ?? img).remove();
+    if (media && !media.querySelector("[data-social-photo]")) media.remove();
+  }
+  for (const img of document.querySelectorAll<HTMLImageElement>(
+    "[data-social-img]"
+  )) {
+    if (img.complete && img.naturalWidth === 0) dropBrokenImage(img);
+    else img.addEventListener("error", () => dropBrokenImage(img));
   }
 
   for (const figure of document.querySelectorAll<HTMLElement>(

@@ -50,9 +50,12 @@ const shown = groups.filter(g => g.items.length > 0);
 
 <article class="app-layout max-w-read page-top" data-pagefind-body>
   <Breadcrumbs crumbs={crumbs} />
-  <p class="meta mb-2">{kind}</p>
+  <p class="meta mb-2" data-pagefind-ignore>{kind}</p>
   <h1 class="h1">{heading}</h1>
-  <p class="meta mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+  <p
+    class="meta mt-3 flex flex-wrap items-center gap-x-3 gap-y-1"
+    data-pagefind-ignore
+  >
     <HubChip hub={hub} />
     <span
       >By <a href="/about" rel="author" title={`About ${SITE.name}`}

@@ -10,12 +10,16 @@
   * {
     @apply border-border;
     scrollbar-width: auto;
-    scrollbar-color: var(--color-muted) transparent;
+    /* A thumb you can see: about 3:1 on both themes (was near invisible). */
+    scrollbar-color: color-mix(in srgb, var(--foreground) 40%, transparent)
+      transparent;
   }
   html {
     font-size: 106.25%; /* 17px body */
-    /* Keep anchor targets clear of the sticky quote bar and header. */
-    scroll-padding-top: 6.5rem;
+    /* Keep anchor targets clear of the floating header. */
+    scroll-padding-top: 6rem;
+    /* A quick start and a long, soft landing (ilzam.dev's easing). */
+    --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   }
   @media (min-width: 768px) {
     html {
@@ -28,7 +32,7 @@
   h1,
   h2,
   h3 {
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     line-height: 1.2;
     text-wrap: balance;
   }
@@ -57,12 +61,19 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  /* Placeholders at the muted text colour (4.5:1 or better), on every input. */
+  ::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* Reduced motion: no movement. The entrance (rise) keeps its short fade,
+     written for these visitors further down, so it is left out here. */
   @media (prefers-reduced-motion: reduce) {
-    *,
+    *:not(.rise, .rise-only),
     *::before,
     *::after {
       transition-duration: 0ms !important;
@@ -100,30 +111,63 @@
   margin-bottom: 2rem;
 }
 
-/* About 75 characters a line in Albert Sans (68ch ran to ~93, since "ch" is
-   the width of a zero, wider than the average letter). */
+/* About 75 characters a line in IBM Plex Sans ("ch" is the width of a zero,
+   wider than the average letter, so a ch-based width runs long). */
 @utility max-w-read {
   max-width: 34rem;
 }
 
+/* Page titles: one heading scale for every page, set at 600 with slightly
+   tight tracking (DESIGN.md). Words in <strong> inside a title go to 700. */
 @utility h1 {
-  font-family: var(--ff-display);
-  font-weight: 700;
+  font-family: var(--ff-body);
+  font-weight: 600;
   font-size: clamp(2rem, 5vw, 2.9rem);
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  & strong {
+    font-weight: 700;
+  }
 }
 
 @utility h2 {
-  font-family: var(--ff-display);
+  font-family: var(--ff-body);
   font-weight: 600;
   font-size: 1.6rem;
 }
 
 @utility h3 {
-  font-family: var(--ff-display);
+  font-family: var(--ff-body);
   font-weight: 600;
   font-size: 1.25rem;
+}
+
+/* Small mono labels (stage names, status lines). Never as a kicker above a
+   section heading: the heading carries its own weight (slop audit S1). */
+@utility eyebrow {
+  font-family: var(--ff-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+@utility h-display {
+  font-family: var(--ff-body);
+  font-weight: 600;
+  font-size: clamp(1.875rem, 4.2vw, 3rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* A half-height highlighter, used once on the site: the hero's punchline.
+   Half height so it never paints over the descenders of the line above. */
+@utility marker {
+  padding: 0 0.1em;
+  background: linear-gradient(transparent 58%, var(--brand-tint) 58%);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 @utility label-caps {
@@ -139,16 +183,70 @@
   @apply text-muted-foreground text-sm leading-normal;
 }
 
-/* Filled buttons (contact form submit, homepage About me) and outlined buttons */
+/* Outlined buttons, and filled ones with btn-filled (contact form submit,
+   page calls to action). Pills like the homepage's: filled ones in the teal
+   brand, outlined ones with a quiet border that darkens on hover. */
+/* Outlined buttons get a border you can see (3:1 or better), so they never
+   look disabled next to a dark-bordered input. */
 @utility btn {
-  @apply border-foreground inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 py-2 font-semibold no-underline;
+  border-color: var(--control-border);
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-5 py-2 font-semibold no-underline;
+  transition:
+    border-color 150ms,
+    background-color 150ms,
+    transform 150ms;
+  &:hover {
+    border-color: var(--foreground);
+  }
+  &:active {
+    transform: scale(0.97);
+  }
 }
 
 @utility btn-filled {
-  @apply bg-accent text-accent-foreground border-accent;
+  background: var(--brand-fill);
+  border-color: var(--brand-fill);
+  color: var(--on-brand);
+  &:hover {
+    background: color-mix(in srgb, var(--brand-fill) 85%, var(--foreground));
+    border-color: color-mix(in srgb, var(--brand-fill) 85%, var(--foreground));
+  }
 }
 
-/* The commercial call to action ("Work with me"): a little taller and wider
+/* "Book a call" (GLOSSARY.md), the site's one call to action: a pine pill
+   with a calendar icon. Hover darkens it a little and a press shrinks it, so
+   it answers the pointer. Same colours as btn-filled. */
+@utility btn-brand {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 font-semibold whitespace-nowrap no-underline;
+  background: var(--brand-fill);
+  color: var(--on-brand);
+  transition:
+    background-color 150ms,
+    transform 150ms;
+  &:hover {
+    background: color-mix(in srgb, var(--brand-fill) 85%, var(--foreground));
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* The outlined partner of btn-brand ("See my projects"). */
+@utility btn-pill {
+  border-color: var(--control-border);
+  @apply inline-flex items-center justify-center gap-2 rounded-full border px-5 font-semibold no-underline;
+  transition:
+    border-color 150ms,
+    transform 150ms;
+  &:hover {
+    border-color: var(--foreground);
+  }
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* The commercial call to action ("Book a call"): a little taller and wider
    than other buttons, so it reads as the main step next to secondary ones. */
 @utility btn-primary {
   @apply min-h-12 px-6 text-lg;
@@ -156,6 +254,44 @@
 
 :target {
   scroll-margin-block: 1.5rem;
+}
+
+/* Entrance, as on ilzam.dev: things rise 1rem and fade in on load, one after
+   another (set --i for the order; each step waits 0.11s). "rise-only" skips
+   the fade, for the page's largest text and image, so the browser counts
+   them as shown right away (Largest Contentful Paint). Reduced motion: no
+   movement, a short fade at most. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+@keyframes rise-only {
+  from {
+    transform: translateY(1rem);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.rise,
+.rise-only {
+  animation: rise 0.7s var(--ease-out-strong) backwards;
+  animation-delay: calc(var(--i, 0) * 0.11s);
+}
+.rise-only {
+  animation-name: rise-only;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: fade-in 0.3s ease-out backwards;
+  }
+  .rise-only {
+    animation: none;
+  }
 }
 
 /* Page-to-page cross-fade (CSS view transitions, no JavaScript). Browsers
@@ -178,8 +314,10 @@
 }
 
 /* A boxed group in a side rail. */
+/* Side-rail blocks: a hairline above, no box (DESIGN.md: hairlines, not
+   boxes). */
 @utility rail-box {
-  @apply border-border rounded-lg border p-5;
+  @apply border-border border-t pt-4;
 }
 
 /* Post rows: on hover the title underline thickens (links do that already)

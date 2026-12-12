@@ -7,7 +7,6 @@ import { STACK_GROUPS } from "@/data/hubs";
 import {
   getAllBlogEntries,
   getProjects,
-  postUrl,
   projectUrl,
   toolUrl,
 } from "@/utils/content";
@@ -19,19 +18,18 @@ const items = (await getCollection("stack")).sort(
 );
 const posts = await getAllBlogEntries();
 const projects = await getProjects();
-const usedIn = (id: string) => [
-  ...posts
+// "Used in" lists projects only; posts that mention a tool are a count.
+const usedIn = (id: string) =>
+  projects
     .filter(p => p.data.stack.some(s => s.id === id))
-    .map(p => ({ href: postUrl(p), title: p.data.title })),
-  ...projects
-    .filter(p => p.data.stack.some(s => s.id === id))
-    .map(p => ({ href: projectUrl(p), title: p.data.title })),
-];
+    .map(p => ({ href: projectUrl(p), title: p.data.title }));
+const postCount = (id: string) =>
+  posts.filter(p => p.data.stack.some(s => s.id === id)).length;
 const crumbs = [
   { name: "Home", href: "/" },
   { name: "Stack", href: "/stack" },
 ];
-const title = "Stack: The Tools and Technologies I Use";
+const title = "Stack: the tools and technologies I use";
 const description =
   "The languages, frameworks, databases, AI tools, automation and SEO tools Uriel Papa uses, each linked to the posts and projects that use it.";
 const schema = [
@@ -46,64 +44,83 @@ const schema = [
 ---
 
 <Layout title={title} description={description} schema={schema}>
-  <div class="app-layout max-w-read page-top">
-    <Breadcrumbs crumbs={crumbs} />
-    <PageIntro
-      title="Stack"
-      intro="The tools and technologies I use, grouped, with what I use each one for and where I've written about it."
-    />
-    {
-      STACK_GROUPS.map(g => {
-        const list = items.filter(i => i.data.group === g.id);
-        return (
-          list.length > 0 && (
-            <section class="section-gap" aria-labelledby={`g-${g.id}`}>
-              <h2 id={`g-${g.id}`} class="h2 mb-3">
-                {g.label}
-              </h2>
-              <dl class="divide-border divide-y">
-                {list.map(i => {
-                  const refs = usedIn(i.id);
-                  return (
-                    <div id={i.id} class="py-3 last:pb-0">
-                      <dt class="font-semibold">
-                        {i.data.about ? (
-                          <a
-                            href={toolUrl(i)}
-                            title={`${i.data.name}: how I use it, cost and alternatives`}
-                          >
-                            {i.data.name}
-                          </a>
-                        ) : i.data.url ? (
-                          <a href={i.data.url} rel="noopener">
-                            {i.data.name}
-                          </a>
-                        ) : (
-                          i.data.name
+  <div class="app-layout page-top">
+    <div class="max-w-read xl:ms-68">
+      <Breadcrumbs crumbs={crumbs} />
+      <PageIntro
+        title="Stack"
+        intro="The tools and technologies I use, grouped, with what I use each one for and the projects I built with it."
+      >
+        <p class="max-w-read mt-3">
+          This page is for technical readers. If you run a business, <a
+            href="/projects"
+            title="Uriel Papa's projects and what each one did for the business"
+            >Projects</a
+          > shows what these tools built.
+        </p>
+      </PageIntro>
+      {
+        STACK_GROUPS.map(g => {
+          const list = items.filter(i => i.data.group === g.id);
+          return (
+            list.length > 0 && (
+              <section class="section-gap" aria-labelledby={`g-${g.id}`}>
+                <h2 id={`g-${g.id}`} class="h2 mb-3">
+                  {g.label}
+                </h2>
+                <dl class="divide-border divide-y">
+                  {list.map(i => {
+                    const refs = usedIn(i.id);
+                    return (
+                      <div id={i.id} class="py-3 last:pb-0">
+                        <dt class="font-semibold">
+                          {i.data.about ? (
+                            <a
+                              href={toolUrl(i)}
+                              class="no-underline hover:underline"
+                              title={`${i.data.name}: how I use it, cost and alternatives`}
+                            >
+                              {i.data.name}
+                            </a>
+                          ) : (
+                            i.data.name
+                          )}
+                        </dt>
+                        {!i.data.use.startsWith("[") && (
+                          <dd class="text-[0.95rem]">{i.data.use}</dd>
                         )}
-                      </dt>
-                      {!i.data.use.startsWith("[") && (
-                        <dd class="text-[0.95rem]">{i.data.use}</dd>
-                      )}
-                      {refs.length > 0 && (
-                        <dd class="meta mt-1">
-                          Used in:{" "}
-                          {refs.map((r, n) => (
-                            <>
-                              {n > 0 && " · "}
-                              <a href={r.href}>{r.title}</a>
-                            </>
-                          ))}
-                        </dd>
-                      )}
-                    </div>
-                  );
-                })}
-              </dl>
-            </section>
-          )
-        );
-      })
-    }
+                        {refs.length > 0 && (
+                          <dd class="meta mt-1">
+                            Used in:{" "}
+                            {refs.map((r, n) => (
+                              <>
+                                {n > 0 && " · "}
+                                <a
+                                  href={r.href}
+                                  class="no-underline hover:underline"
+                                  title={`${r.title} case study`}
+                                >
+                                  {r.title}
+                                </a>
+                              </>
+                            ))}
+                          </dd>
+                        )}
+                        {postCount(i.id) > 0 && (
+                          <dd class="meta mt-1">
+                            Written about in {postCount(i.id)}{" "}
+                            {postCount(i.id) === 1 ? "post" : "posts"}
+                          </dd>
+                        )}
+                      </div>
+                    );
+                  })}
+                </dl>
+              </section>
+            )
+          );
+        })
+      }
+    </div>
   </div>
 </Layout>

@@ -22,7 +22,6 @@ const FIXED: Record<string, string> = {
   "/notes": `Notes by ${SITE.name}`,
   "/projects": `Projects by ${SITE.name}`,
   "/topics": `Topics ${SITE.name} writes about`,
-  "/events": `Events and talks, ${SITE.name}`,
   "/contact": `Contact ${SITE.name}`,
   "/newsletter": `${SITE.name}'s newsletter`,
   "/stack": `${SITE.name}'s tech stack`,

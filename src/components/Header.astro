@@ -3,14 +3,21 @@ import IconMenuDeep from "@/assets/icons/IconMenuDeep.svg";
 import IconSunHigh from "@/assets/icons/IconSunHigh.svg";
 import IconSearch from "@/assets/icons/IconSearch.svg";
 import IconMoon from "@/assets/icons/IconMoon.svg";
+import IconCalendar from "@/assets/icons/IconCalendar.svg";
 import IconX from "@/assets/icons/IconX.svg";
-import { MENU, NAV, SITE, WORK_WITH_ME_HREF } from "@/config";
+import { MENU, NAV, SITE, BOOK_A_CALL_HREF } from "@/config";
+import { AVATAR, faceCrop } from "@/lib/portrait-flight.mjs";
 
 const path = Astro.url.pathname.replace(/\.html$/, "");
 const section = "/" + (path.split("/")[1] ?? "");
-// The quote bar stays pinned on the homepage only; elsewhere it scrolls away,
-// so the header sticks to the very top.
+// The quote bar scrolls away on every page, so the header sticks to the very
+// top. On the homepage the header's "Book a call" starts outlined, because
+// the hero's own teal button sits right below it.
 const isHome = path === "/" || path === "";
+// The small square photo before the name (half body, as in the hero). On the homepage it starts hidden
+// and the hero portrait flies into it as the page scrolls (index.astro);
+// everywhere else it is simply there.
+const crop = faceCrop(AVATAR);
 const isActive = (href: string) =>
   section === href ||
   // Notes are part of "Writing"
@@ -25,42 +32,57 @@ const isActive = (href: string) =>
   Skip to content
 </a>
 
-<!-- Sticks under the quote bar (h-9) on the homepage, at the top elsewhere; slides up out of view while scrolling down.
-     Below lg there is no bar and it takes no space: only the round menu button shows,
-     at the top right of the page. It stays at the top with the page and scrolls away
-     with it, so it never floats over the content. -->
+<!-- A floating pill, as on ilzam.dev. It sticks to the top of the screen and
+     never hides. At the very top of the
+     page the pill is see-through; once the page scrolls, it fades in a frosted
+     background, a hairline border and a soft shadow (data-scrolled). It rises
+     in when the page loads. -->
 <header
   id="site-header"
-  data-min-top={isHome ? "36" : "0"}
-  class:list={[
-    "lg:bg-background pointer-events-none sticky z-40 transition-[translate,opacity] duration-200 ease-out data-[hidden]:-translate-y-full motion-reduce:transition-none max-lg:relative max-lg:top-0 max-lg:h-0 lg:pointer-events-auto",
-    isHome ? "top-9" : "top-0",
-  ]}
+  data-home={isHome ? "" : undefined}
+  class="site-header rise pointer-events-none sticky top-0 z-40 pt-3 md:pt-4"
 >
   <div class="app-layout">
     <div
-      class="lg:border-border flex items-center justify-end gap-4 py-2 lg:justify-between lg:border-b lg:py-3"
+      class="site-header__bar pointer-events-auto relative flex h-14 items-center justify-between gap-2 rounded-full pr-2 pl-3.5 lg:pr-2.5 lg:pl-4"
     >
       <a
         href="/"
-        class="font-display hidden text-2xl font-bold whitespace-nowrap no-underline lg:block"
+        class="font-display relative flex items-center text-[0.9375rem] font-semibold whitespace-nowrap no-underline sm:text-lg lg:text-xl"
         title="Uriel Papa, home page"
       >
+        <span
+          class="nav-avatar-slot"
+          aria-hidden="true"
+          style={isHome ? "--avatar-p: 0; --avatar-on: 0" : undefined}
+        >
+          <span class="nav-avatar">
+            <img
+              src="/images/uriel-papa-portrait-320.webp"
+              alt="Uriel Papa"
+              title="Uriel Papa"
+              width="320"
+              height="477"
+              decoding="async"
+              style={`width: ${crop.w}px; max-width: none; transform: translate(${crop.x}px, ${crop.y}px)`}
+            />
+          </span>
+        </span>
         {SITE.name}
       </a>
 
-      <nav aria-label="Main" class="hidden lg:block">
-        <ul class="flex items-center gap-x-1 lg:gap-x-2">
+      <nav aria-label="Main" class="relative hidden lg:block">
+        <ul class="flex items-center gap-x-1">
           {
             NAV.map(item => (
               <li>
                 <a
                   href={item.href}
                   class:list={[
-                    "block px-2 py-2 font-medium",
+                    "block rounded-full px-3 py-2 font-medium transition-colors duration-150",
                     isActive(item.href)
                       ? "underline decoration-2 underline-offset-8"
-                      : "no-underline hover:underline",
+                      : "no-underline hover:bg-[var(--muted)]",
                   ]}
                   aria-current={isActive(item.href) ? "page" : undefined}
                   title={`${item.label}, Uriel Papa`}
@@ -70,100 +92,64 @@ const isActive = (href: string) =>
               </li>
             ))
           }
-          <li>
-            <a
-              href={WORK_WITH_ME_HREF}
-              class:list={[
-                "border-foreground ms-2 block rounded-lg border px-3 py-1.5 font-semibold no-underline transition-colors duration-150 hover:bg-[var(--foreground)] hover:text-[var(--background)]",
-                isActive("/contact") &&
-                  "bg-[var(--foreground)] text-[var(--background)]",
-              ]}
-              title="Work with Uriel Papa: book a free 15-minute discovery call"
-              data-event="work_with_me_click"
-              data-event-from="header"
-            >
-              Work with me
-            </a>
-          </li>
         </ul>
       </nav>
 
-      <div class="flex items-center gap-1">
-        <!-- Desktop only: on phones and tablets, search and the theme toggle sit inside the menu. -->
-        <div class="hidden items-center gap-1 lg:flex">
-          <a
-            href="/search"
-            class="flex size-11 items-center justify-center rounded-lg no-underline"
-            aria-label="Search"
-            title="Search Uriel Papa's articles, projects and news"
-          >
-            <IconSearch class="size-6" aria-hidden="true" />
-          </a>
-          <button
-            id="theme-btn"
-            type="button"
-            data-theme-toggle
-            class="flex size-11 items-center justify-center rounded-lg"
-            title="Toggle dark theme"
-            aria-label="Toggle dark theme"
-          >
-            <IconMoon class="size-6 dark:hidden" aria-hidden="true" />
-            <IconSunHigh class="hidden size-6 dark:block" aria-hidden="true" />
-          </button>
-        </div>
+      <!-- z-10, not relative: it must paint above the pill's frosted layer
+           (::before) while the menu sheet stays anchored to the pill. -->
+      <div class="z-10 flex items-center gap-0.5 sm:gap-1">
+        <!-- Search and the theme toggle sit in the pill at every width. -->
+        <a
+          href="/search"
+          data-spotlight
+          class="pill-icon"
+          aria-label="Search (Command K)"
+          title="Search Uriel Papa's articles, projects and news (Cmd+K)"
+        >
+          <IconSearch class="size-5" aria-hidden="true" />
+        </a>
+        <button
+          id="theme-btn"
+          type="button"
+          data-theme-toggle
+          class="pill-icon"
+          title="Toggle dark theme"
+          aria-label="Toggle dark theme"
+        >
+          <IconMoon class="size-5 dark:hidden" aria-hidden="true" />
+          <IconSunHigh class="hidden size-5 dark:block" aria-hidden="true" />
+        </button>
+        <a
+          href={BOOK_A_CALL_HREF}
+          class="header-cta btn-brand ms-1 min-h-10 px-4 text-[0.95rem] max-sm:hidden"
+          title="Book a free 15-minute discovery call with Uriel Papa"
+          aria-current={isActive("/contact") ? "page" : undefined}
+          data-event="work_with_me_click"
+          data-event-from="header"
+        >
+          <IconCalendar class="size-4" aria-hidden="true" />
+          <span>Book a call</span>
+        </a>
 
-        <!-- Mobile menu: a native <details> so it works without JavaScript -->
-        <details class="group lg:hidden" id="mobile-menu">
+        <!-- Phones and tablets: the pill drops a frosted sheet below itself.
+             A native <details>, so it opens and closes without JavaScript. -->
+        <details class="menu lg:hidden" id="mobile-menu">
           <summary
-            class="border-foreground bg-background/90 pointer-events-auto relative z-50 flex size-12 cursor-pointer list-none items-center justify-center rounded-full border shadow-md backdrop-blur transition-transform duration-150 active:scale-90 motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
+            class="pill-icon menu__toggle"
             aria-label="Open menu"
             title="Open the menu"
           >
-            <IconMenuDeep class="size-6 group-open:hidden" aria-hidden="true" />
-            <IconX class="hidden size-6 group-open:block" aria-hidden="true" />
+            <IconMenuDeep class="menu__open size-6" aria-hidden="true" />
+            <IconX class="menu__close size-6" aria-hidden="true" />
           </summary>
-          <nav
-            aria-label="Mobile"
-            class="bg-background pointer-events-auto fixed inset-x-0 top-0 bottom-0 z-40 overflow-y-auto px-4 pt-2 pb-8"
-          >
-            <!-- Search and the theme toggle first, level with the round close button,
-                 then the same pages as the
-                 desktop menu, then the smaller sections below. -->
-            <div class="flex gap-3 pe-16 pt-0 pb-4">
-              <a
-                href="/search"
-                class="border-border flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border font-medium no-underline"
-                title="Search Uriel Papa's articles, projects and news"
-              >
-                <IconSearch class="size-5" aria-hidden="true" />
-                Search
-              </a>
-              <button
-                type="button"
-                data-theme-toggle
-                class="border-border flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border font-medium"
-                title="Switch between light and dark mode"
-                aria-label="Toggle dark theme"
-              >
-                <IconMoon class="size-5 dark:hidden" aria-hidden="true" />
-                <IconSunHigh
-                  class="hidden size-5 dark:block"
-                  aria-hidden="true"
-                />
-                <span class="dark:hidden">Dark mode</span>
-                <span class="hidden dark:inline">Light mode</span>
-              </button>
-            </div>
-            <ul class="border-border divide-border divide-y border-y text-lg">
+          <nav aria-label="Mobile" class="menu__sheet">
+            <ul class="menu__grid">
               {
                 MENU.map(item => (
                   <li>
                     <a
                       href={item.href}
-                      class:list={[
-                        "flex min-h-12 items-center py-3 font-medium",
-                        isActive(item.href) ? "underline" : "no-underline",
-                      ]}
+                      class="menu__link"
                       aria-current={isActive(item.href) ? "page" : undefined}
                       title={`${item.label}, Uriel Papa`}
                     >
@@ -173,16 +159,7 @@ const isActive = (href: string) =>
                 ))
               }
             </ul>
-            <a
-              href={WORK_WITH_ME_HREF}
-              class="btn btn-filled mt-5 w-full"
-              title="Work with Uriel Papa: book a free 15-minute discovery call"
-              data-event="work_with_me_click"
-              data-event-from="menu"
-            >
-              Work with me
-            </a>
-            <ul class="mt-4 flex flex-wrap gap-x-6">
+            <ul class="menu__more">
               {
                 [
                   { href: "/notes", label: "Notes" },
@@ -191,10 +168,6 @@ const isActive = (href: string) =>
                   <li>
                     <a
                       href={item.href}
-                      class:list={[
-                        "flex min-h-11 items-center",
-                        isActive(item.href) ? "underline" : "no-underline",
-                      ]}
                       aria-current={isActive(item.href) ? "page" : undefined}
                       title={`${item.label}, Uriel Papa`}
                     >
@@ -204,6 +177,16 @@ const isActive = (href: string) =>
                 ))
               }
             </ul>
+            <a
+              href={BOOK_A_CALL_HREF}
+              class="btn-brand menu__cta"
+              title="Book a free 15-minute discovery call with Uriel Papa"
+              data-event="work_with_me_click"
+              data-event-from="menu"
+            >
+              <IconCalendar class="size-5" aria-hidden="true" />
+              Book a call
+            </a>
           </nav>
         </details>
       </div>
@@ -212,24 +195,253 @@ const isActive = (href: string) =>
 </header>
 
 <style is:global>
-  /* The mobile menu fades and slides in a little when it opens. */
-  @media (prefers-reduced-motion: no-preference) {
-    #mobile-menu[open] > nav {
-      animation: mobile-menu-in 180ms ease-out;
+  /* The avatar before the name: its slot opens as --avatar-p goes 0 to 1
+     (44px photo plus a 10px gap) and the photo shows with --avatar-on. It is
+     built to the header's own measurements: the same height as the "Book a
+     call" button and the same gap from the pill's edge on top, bottom and
+     left, so the two ends of the pill mirror each other. */
+  .nav-avatar-slot {
+    position: relative;
+    flex: none;
+    width: calc(var(--avatar-p, 1) * (44px + var(--avatar-gap, 10px)));
+    height: 44px;
+  }
+  @media (width < 40rem) {
+    .nav-avatar-slot {
+      --avatar-gap: 8px;
     }
   }
-  @keyframes mobile-menu-in {
-    from {
-      opacity: 0;
-      transform: translateY(-0.5rem);
+  .nav-avatar {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    /* Square, with the corners softened just enough to sit in a round pill. */
+    border-radius: 12px;
+    /* Light grey behind the cut-out photo in the light theme, white in the
+       dark (--portrait-bg in theme.css). No outline: the tile sits flush in
+       the pill, and a soft inner shade at the bottom grounds the photo. */
+    background: var(--portrait-bg);
+    box-shadow: inset 0 -10px 14px -12px rgb(0 0 0 / 0.18);
+    opacity: var(--avatar-on, 1);
+  }
+  .nav-avatar img {
+    position: absolute;
+    inset: 0 auto auto 0;
+    height: auto;
+  }
+  /* The pill's frosted background lives on a layer behind its content, not on
+     the pill itself: a backdrop-filter on the pill would trap the mobile
+     menu's fixed panel inside it. */
+  .site-header__bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    transition:
+      background-color 300ms var(--ease-out-strong),
+      border-color 300ms var(--ease-out-strong),
+      box-shadow 300ms var(--ease-out-strong),
+      backdrop-filter 300ms var(--ease-out-strong);
+  }
+  /* Glass pill, after Apple's Liquid Glass (Uriel, 11 Dec 2026): a light
+     tint of the page colour, a strong blur with boosted colour, a bright
+     highlight along the top edge and a soft shadow under it. The tint is
+     thick enough (72%) and the blur strong enough that text passing behind
+     reads as a soft smear, never as words under the links (final audit F9). */
+  #site-header[data-scrolled] .site-header__bar::before,
+  #site-header:has(#mobile-menu[open]) .site-header__bar::before {
+    border-color: var(--glass-edge);
+    background:
+      linear-gradient(to bottom, var(--glass-sheen), transparent 55%),
+      color-mix(in srgb, var(--background) 72%, transparent);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      inset 0 -1px 0 rgb(0 0 0 / 0.04),
+      0 8px 24px -8px rgb(0 0 0 / 0.18),
+      0 2px 6px -2px rgb(0 0 0 / 0.08);
+  }
+  .site-header__bar {
+    --glass-edge: rgb(255 255 255 / 0.55);
+    --glass-sheen: rgb(255 255 255 / 0.35);
+    --glass-highlight: rgb(255 255 255 / 0.9);
+  }
+  [data-theme="dark"] .site-header__bar {
+    --glass-edge: rgb(255 255 255 / 0.14);
+    --glass-sheen: rgb(255 255 255 / 0.07);
+    --glass-highlight: rgb(255 255 255 / 0.18);
+  }
+  /* Once scrolled, a strip of page colour fills the gap above the pill and
+     fades out under it, so text never shows sliced above the header. */
+  #site-header[data-scrolled]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: -1;
+    height: 2.75rem;
+    background: linear-gradient(to bottom, var(--background) 70%, transparent);
+    pointer-events: none;
+  }
+  /* Homepage, before scrolling: the header's call to action is outlined, so
+     it doesn't compete with the hero's teal button just below it. */
+  #site-header[data-home]:not([data-scrolled]) .header-cta {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--foreground);
+  }
+  #site-header[data-home]:not([data-scrolled]) .header-cta:hover {
+    border-color: var(--foreground);
+  }
+  /* Round icon buttons in the pill (search, theme, menu): 44px, 40px on
+     the narrowest phones so the name still fits beside them. */
+  .pill-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      transform 150ms ease;
+  }
+  .pill-icon:hover {
+    background: var(--muted);
+  }
+  .pill-icon:active {
+    transform: scale(0.92);
+  }
+  @media (width < 23rem) {
+    .pill-icon {
+      width: 2.5rem;
+      height: 2.5rem;
     }
   }
-  /* Lock page scroll while the mobile menu is open; the panel scrolls itself.
-     Pure CSS, so it works without JavaScript. Only below the lg breakpoint, where
-     the menu is shown: a menu left open when the window widens must not lock it. */
+
+  /* Mobile menu: the glass pill drops a frosted sheet just below itself.
+     The sheet is positioned against the pill (absolute), never the viewport,
+     so no ancestor transform or filter can trap or resize it. */
+  .menu__toggle {
+    list-style: none;
+  }
+  .menu__toggle::-webkit-details-marker {
+    display: none;
+  }
+  .menu__close,
+  .menu[open] .menu__open {
+    display: none;
+  }
+  .menu[open] .menu__close {
+    display: block;
+  }
+  .menu__sheet {
+    position: absolute;
+    inset: calc(100% + 0.5rem) 0 auto;
+    display: grid;
+    gap: 1rem;
+    max-height: calc(100svh - 6rem);
+    padding: 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--glass-edge);
+    border-radius: 1.5rem;
+    background:
+      linear-gradient(to bottom, var(--glass-sheen), transparent 40%),
+      color-mix(in srgb, var(--background) 90%, transparent);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 24px 48px -16px rgb(0 0 0 / 0.3),
+      0 4px 12px -4px rgb(0 0 0 / 0.1);
+  }
+  .menu__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+  .menu__link {
+    display: flex;
+    align-items: center;
+    min-height: 3.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 1rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-decoration: none;
+    transition: background-color 150ms ease;
+  }
+  .menu__link:hover {
+    background: var(--muted);
+  }
+  /* The page you're on: a tinted tile with brand-coloured text. */
+  .menu__link[aria-current="page"] {
+    background: var(--brand-tint);
+    color: var(--brand-ink);
+  }
+  .menu__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    padding: 0.25rem 1rem 0;
+    border-top: 1px solid var(--border);
+  }
+  .menu__more a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--muted-foreground);
+    text-decoration: none;
+  }
+  .menu__more a:hover,
+  .menu__more a[aria-current="page"] {
+    color: var(--foreground);
+    text-decoration: underline;
+  }
+  .menu__cta {
+    width: 100%;
+    min-height: 3rem;
+  }
+  /* While the sheet is open the pill turns solid glass, and the page behind
+     is dimmed. The dim layer sits on <body>, outside the header, so it
+     covers the whole screen; a tap on it closes the menu (script below). */
   @media (width < 64rem) {
     html:has(#mobile-menu[open]) {
       overflow: hidden;
+    }
+    body:has(#mobile-menu[open])::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgb(0 0 0 / 0.35);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .menu[open] .menu__sheet {
+      transform-origin: top right;
+      animation: menu-in 220ms var(--ease-out-strong);
+    }
+    body:has(#mobile-menu[open])::after {
+      animation: menu-dim 220ms ease-out;
+    }
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.5rem) scale(0.97);
+    }
+  }
+  @keyframes menu-dim {
+    from {
+      opacity: 0;
     }
   }
 </style>
@@ -255,46 +467,22 @@ const isActive = (href: string) =>
   panel?.addEventListener("click", e => {
     if ((e.target as HTMLElement).closest("a")) close();
   });
+  // A tap anywhere outside the menu (on the dimmed page) closes it.
+  document.addEventListener("click", e => {
+    if (menu?.open && !menu.contains(e.target as Node)) close();
+  });
   const desktop = window.matchMedia("(min-width: 64rem)");
   desktop.addEventListener("change", e => {
     if (e.matches) close();
   });
 
-  // On desktop, hide the header while scrolling down and show it again on a short
-  // scroll up. It always shows near the top and the bottom of the page, while the
-  // menu is open, or while it has keyboard focus. On phones the round menu button
-  // is not sticky at all: it sits at the top of the page and scrolls with it.
-  // (A mouse click also focuses a button, such as the theme toggle; that must not pin it.)
+  // The pill gets its frosted background once the page has scrolled a little
+  // (as on ilzam.dev, past about 16px) and loses it back at the top.
   if (header) {
-    const show = () => header.removeAttribute("data-hidden");
-    const hide = () => header.setAttribute("data-hidden", "");
-    // Read the scroll position on the first scroll, not while the page is still
-    // loading, where reading it would force an extra layout.
-    let lastY: number | undefined;
-    // How far the page has moved in the current direction; small jitters and
-    // momentum bounces don't flip it.
-    let travel = 0;
     let ticking = false;
     const update = () => {
       ticking = false;
-      const y = window.scrollY;
-      if (lastY === undefined) {
-        lastY = y;
-        return;
-      }
-      const delta = y - lastY;
-      lastY = y;
-      if (delta === 0) return;
-      travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
-      const nearEdge =
-        y < 80 ||
-        y + window.innerHeight >= document.documentElement.scrollHeight - 80;
-      const keep =
-        nearEdge ||
-        menu?.open ||
-        header.querySelector(":focus-visible") !== null;
-      if (keep || !desktop.matches || travel < -24) show();
-      else if (travel > 24) hide();
+      header.toggleAttribute("data-scrolled", window.scrollY > 16);
     };
     window.addEventListener(
       "scroll",
@@ -306,30 +494,12 @@ const isActive = (href: string) =>
       },
       { passive: true }
     );
-    header.addEventListener("focusin", e => {
-      if ((e.target as HTMLElement).matches(":focus-visible")) show();
-    });
+    update();
     menu?.addEventListener("toggle", () => {
       // The button's label says what tapping it does next.
       const open = menu.open;
       summary?.setAttribute("aria-label", open ? "Close menu" : "Open menu");
       summary?.setAttribute("title", open ? "Close the menu" : "Open the menu");
-      if (summary) summary.removeAttribute("style");
-      if (!open || !panel) return;
-      show();
-      // Open the panel from the top of the header, but never under the pinned quote
-      // bar on the homepage. The round button stays on top of it as the close
-      // button; if the page is scrolled so the button is partly out of view, it is
-      // held in view while the menu is open.
-      const minTop = Number(header.dataset.minTop ?? 0);
-      const top = Math.max(minTop, header.getBoundingClientRect().top);
-      panel.style.top = `${top}px`;
-      const r = summary?.getBoundingClientRect();
-      if (summary && r && r.top < top + 8) {
-        summary.style.position = "fixed";
-        summary.style.top = `${top + 8}px`;
-        summary.style.left = `${r.left}px`;
-      }
     });
   }
 </script>

@@ -15,9 +15,9 @@ const { base, page, pages, label } = Astro.props;
               href={pageHref(base, page - 1)}
               rel="prev"
               title={`Newer ${label.toLowerCase()}, page ${page - 1}`}
-              class="border-border block rounded-lg border px-3 py-2 font-medium no-underline hover:underline"
+              class="border-border block rounded-xl border px-3 py-2 font-medium no-underline hover:underline"
             >
-              ← Newer
+              Newer
             </a>
           </li>
         )}
@@ -26,7 +26,7 @@ const { base, page, pages, label } = Astro.props;
             {n === page ? (
               <span
                 aria-current="page"
-                class="bg-foreground text-background block rounded-lg px-3 py-2 font-semibold"
+                class="bg-foreground text-background block rounded-xl px-3 py-2 font-semibold"
               >
                 {n}
               </span>
@@ -35,7 +35,7 @@ const { base, page, pages, label } = Astro.props;
                 href={pageHref(base, n)}
                 aria-label={`${label}, page ${n}`}
                 title={`${label}, page ${n}`}
-                class="border-border block rounded-lg border px-3 py-2 no-underline hover:underline"
+                class="border-border block rounded-xl border px-3 py-2 no-underline hover:underline"
               >
                 {n}
               </a>
@@ -48,9 +48,9 @@ const { base, page, pages, label } = Astro.props;
               href={pageHref(base, page + 1)}
               rel="next"
               title={`Older ${label.toLowerCase()}, page ${page + 1}`}
-              class="border-border block rounded-lg border px-3 py-2 font-medium no-underline hover:underline"
+              class="border-border block rounded-xl border px-3 py-2 font-medium no-underline hover:underline"
             >
-              Older →
+              Older
             </a>
           </li>
         )}

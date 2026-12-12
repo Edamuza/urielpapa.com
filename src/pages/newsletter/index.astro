@@ -19,48 +19,42 @@ const crumbs = [
   description={`Uriel Papa's newsletter: ${NEWSLETTER.what}, ${NEWSLETTER.frequency}, on AI, automation, SEO, tech stacks and marketing. Free, double opt-in.`}
   schema={[breadcrumbNode(crumbs)]}
 >
-  <div class="app-layout max-w-read page-top">
-    <Breadcrumbs crumbs={crumbs} />
-    <h1 class="h1">Newsletter</h1>
-    <div class="mt-4 space-y-3 text-lg">
-      <p>
-        If you're interested in the same things I write about, this is the
-        easiest way to keep up. You get {NEWSLETTER.what}, {
-          NEWSLETTER.frequency
-        }.
+  <div class="app-layout page-top">
+    <div class="max-w-read xl:ms-68">
+      <Breadcrumbs crumbs={crumbs} />
+      <h1 class="h1">Newsletter</h1>
+      <p class="mt-4 text-lg">
+        One email {NEWSLETTER.frequency} with {NEWSLETTER.what}. It's free, you
+        confirm your address once, and every issue has an unsubscribe link. The
+        first issue hasn't gone out yet.
       </p>
-      <p>
-        It's free. You'll get one email to confirm your address, and every issue
-        has an unsubscribe link.
-      </p>
-    </div>
-    <NewsletterBox heading="Subscribe" from="newsletter-page" />
+      <NewsletterBox
+        from="newsletter-page"
+        variant="bare"
+        align="start"
+        primary
+      />
 
-    <section aria-labelledby="past-h">
-      <h2 id="past-h" class="h2 mb-4">Past issues</h2>
       {
-        issues.length > 0 ? (
-          <ul>
-            {issues.map(i => (
-              <PostCard
-                href={`/newsletter/${i.id}`}
-                title={i.data.title}
-                summary={i.data.description}
-                date={i.data.published}
-                draft={i.data.draft}
-              />
-            ))}
-          </ul>
-        ) : (
-          <p>
-            The first issue hasn't gone out yet. Past issues will be listed
-            here.
-          </p>
+        issues.length > 0 && (
+          <section class="mt-12" aria-labelledby="past-h">
+            <h2 id="past-h" class="h2 mb-4">
+              Past issues
+            </h2>
+            <ul>
+              {issues.map(i => (
+                <PostCard
+                  href={`/newsletter/${i.id}`}
+                  title={i.data.title}
+                  summary={i.data.description}
+                  date={i.data.published}
+                  draft={i.data.draft}
+                />
+              ))}
+            </ul>
+          </section>
         )
       }
-    </section>
-    <p class="mt-8">
-      Prefer not to give an email address? <a href="/rss.xml">Follow by RSS</a> instead.
-    </p>
+    </div>
   </div>
 </Layout>

@@ -15,7 +15,8 @@ const { hub, active = false, size = "sm" } = Astro.props;
     size === "sm"
       ? "relative px-2.5 py-1 text-xs after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
       : "px-3 py-1 text-sm max-lg:min-h-11",
-    active && "bg-accent text-accent-foreground border-accent",
+    active &&
+      "border-[var(--brand-ink)] bg-[var(--brand-tint)] text-[var(--brand-ink)]",
   ]}
   aria-current={active ? "page" : undefined}
 >

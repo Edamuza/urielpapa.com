@@ -1,0 +1,503 @@
+---
+/* Site search as a floating panel, after Apple's Spotlight (Uriel, 11 Dec
+   2026): opens from the header's search button, Cmd+K / Ctrl+K or "/", a
+   big search field on frosted glass, results you move through with the
+   arrow keys and open with Enter. Without JavaScript the search links still
+   go to the /search page. Results come from Pagefind, which the build
+   indexes; the pure helpers are in src/lib/spotlight.mjs. */
+import IconSearch from "@/assets/icons/IconSearch.svg";
+import { BOOK_A_CALL_HREF, NAV } from "@/config";
+
+const SUGGESTIONS = [
+  ...NAV.map(n => ({ ...n, title: `Go to ${n.label}` })),
+  {
+    href: BOOK_A_CALL_HREF,
+    label: "Book a call",
+    title: "Book a free 15-minute call with Uriel Papa",
+  },
+];
+---
+
+<dialog
+  id="spotlight"
+  class="spotlight"
+  aria-label="Search the site"
+  data-bundle-path="/pagefind/"
+>
+  <div class="spotlight__panel">
+    <label class="spotlight__field">
+      <IconSearch class="spotlight__icon" aria-hidden="true" />
+      <span class="sr-only">Search articles, projects and news</span>
+      <input
+        id="spotlight-input"
+        type="search"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="Search articles, projects and news"
+        role="combobox"
+        aria-expanded="false"
+        aria-controls="spotlight-list"
+        aria-autocomplete="list"
+      />
+      <kbd class="spotlight__esc" aria-hidden="true">esc</kbd>
+    </label>
+    <div class="spotlight__body">
+      <p class="spotlight__label" id="spotlight-heading">Suggestions</p>
+      <ul
+        id="spotlight-list"
+        class="spotlight__list"
+        role="listbox"
+        aria-labelledby="spotlight-heading"
+      >
+        {
+          SUGGESTIONS.map((s, i) => (
+            <li role="presentation">
+              <a
+                href={s.href}
+                title={s.title}
+                class="spotlight__row"
+                role="option"
+                id={`spotlight-opt-${i}`}
+                aria-selected={i === 0 ? "true" : "false"}
+              >
+                <span class="spotlight__title">{s.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="spotlight__status" role="status" aria-live="polite"></p>
+    </div>
+    <p class="spotlight__keys" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> to move</span>
+      <span><kbd>enter</kbd> to open</span>
+      <span><kbd>esc</kbd> to close</span>
+    </p>
+  </div>
+</dialog>
+
+<script>
+  import {
+    moveSelection,
+    opensSpotlight,
+    resultKind,
+  } from "@/lib/spotlight.mjs";
+
+  type Pagefind = {
+    debouncedSearch: (
+      q: string,
+      opts?: object,
+      ms?: number
+    ) => Promise<{
+      results: { data: () => Promise<PagefindData> }[];
+    } | null>;
+  };
+  type PagefindData = {
+    url: string;
+    excerpt: string;
+    meta: { title?: string };
+  };
+
+  const dialog = document.querySelector<HTMLDialogElement>("#spotlight");
+  const input = document.querySelector<HTMLInputElement>("#spotlight-input");
+  const list = document.querySelector<HTMLUListElement>("#spotlight-list");
+  const heading = document.querySelector<HTMLElement>("#spotlight-heading");
+  const status = dialog?.querySelector<HTMLElement>(".spotlight__status");
+
+  if (dialog && input && list && heading && status) {
+    const suggestions = list.innerHTML;
+    const bundle = dialog.dataset.bundlePath ?? "/pagefind/";
+    let pagefind: Promise<Pagefind | null> | null = null;
+    let selected = 0;
+    let lastQuery = "";
+
+    // Pagefind is only loaded the first time the panel opens.
+    const loadPagefind = () => {
+      pagefind ??= import(/* @vite-ignore */ `${bundle}pagefind.js`)
+        .then(async (pf: Pagefind & { init?: () => Promise<void> }) => {
+          await pf.init?.();
+          return pf;
+        })
+        .catch(() => null);
+      return pagefind;
+    };
+
+    const rows = () => [
+      ...list.querySelectorAll<HTMLAnchorElement>(".spotlight__row"),
+    ];
+
+    const select = (i: number, scroll = true) => {
+      const all = rows();
+      selected = i;
+      all.forEach((row, n) =>
+        row.setAttribute("aria-selected", n === i ? "true" : "false")
+      );
+      const row = all[i];
+      if (row) {
+        input.setAttribute("aria-activedescendant", row.id);
+        if (scroll) row.scrollIntoView({ block: "nearest" });
+      } else {
+        input.removeAttribute("aria-activedescendant");
+      }
+    };
+
+    const showSuggestions = () => {
+      heading.textContent = "Suggestions";
+      list.innerHTML = suggestions;
+      status.textContent = "";
+      input.setAttribute("aria-expanded", "true");
+      select(0, false);
+    };
+
+    // Excerpts come from Pagefind with <mark> around the matched words; keep
+    // only those tags, as text otherwise.
+    const safeExcerpt = (html: string) => {
+      const box = document.createElement("span");
+      for (const part of html.split(/(<\/?mark>)/)) {
+        if (part === "<mark>") {
+          box.append(document.createElement("mark"));
+        } else if (part === "</mark>") {
+          continue;
+        } else {
+          const last = box.lastElementChild;
+          if (last?.tagName === "MARK" && !last.textContent) {
+            last.textContent = part;
+          } else {
+            box.append(document.createTextNode(part));
+          }
+        }
+      }
+      return box;
+    };
+
+    const render = (items: PagefindData[], q: string) => {
+      heading.textContent = items.length ? "Top results" : "No results";
+      list.replaceChildren(
+        ...items.map((item, i) => {
+          const li = document.createElement("li");
+          li.setAttribute("role", "presentation");
+          const a = document.createElement("a");
+          const title = item.meta.title ?? item.url;
+          a.href = item.url;
+          a.title = `Open ${title}`;
+          a.className = "spotlight__row";
+          a.id = `spotlight-opt-${i}`;
+          a.setAttribute("role", "option");
+          const kind = document.createElement("span");
+          kind.className = "spotlight__kind";
+          kind.textContent = resultKind(item.url);
+          const name = document.createElement("span");
+          name.className = "spotlight__title";
+          name.textContent = title;
+          const excerpt = document.createElement("span");
+          excerpt.className = "spotlight__excerpt";
+          excerpt.append(safeExcerpt(item.excerpt));
+          a.append(name, kind, excerpt);
+          li.append(a);
+          return li;
+        })
+      );
+      // The last row always offers the full results page.
+      const li = document.createElement("li");
+      li.setAttribute("role", "presentation");
+      const all = document.createElement("a");
+      all.href = `/search?q=${encodeURIComponent(q)}`;
+      all.title = `See every result for ${q} on the search page`;
+      all.className = "spotlight__row spotlight__row--all";
+      all.id = `spotlight-opt-${items.length}`;
+      all.setAttribute("role", "option");
+      all.textContent = `See all results for “${q}”`;
+      li.append(all);
+      list.append(li);
+      status.textContent = items.length
+        ? `${items.length} results`
+        : `Nothing found for ${q}`;
+      select(0, false);
+    };
+
+    const search = async () => {
+      const q = input.value.trim();
+      lastQuery = q;
+      if (!q) return showSuggestions();
+      const pf = await loadPagefind();
+      if (!pf) {
+        heading.textContent = "Search isn't ready here";
+        list.replaceChildren();
+        status.textContent =
+          "Search works on the built site. Run pnpm build to try it locally.";
+        return;
+      }
+      const found = await pf.debouncedSearch(q, {}, 120);
+      if (!found || q !== lastQuery) return;
+      const items = await Promise.all(
+        found.results.slice(0, 7).map(r => r.data())
+      );
+      if (q === lastQuery) render(items, q);
+    };
+
+    const open = () => {
+      if (dialog.open) return;
+      showSuggestions();
+      dialog.showModal();
+      input.value = "";
+      input.focus();
+      loadPagefind();
+    };
+    const close = () => dialog.open && dialog.close();
+
+    input.addEventListener("input", search);
+    input.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        select(
+          moveSelection(selected, rows().length, e.key === "ArrowDown" ? 1 : -1)
+        );
+      } else if (e.key === "Enter") {
+        const row = rows()[selected];
+        if (row) {
+          e.preventDefault();
+          row.click();
+        }
+      }
+    });
+    list.addEventListener("mousemove", e => {
+      const row = (e.target as Element).closest<HTMLAnchorElement>(
+        ".spotlight__row"
+      );
+      const i = row ? rows().indexOf(row) : -1;
+      if (i >= 0 && i !== selected) select(i, false);
+    });
+    list.addEventListener("click", e => {
+      if ((e.target as Element).closest("a")) close();
+    });
+    // A click on the dimmed backdrop (the dialog itself, outside the panel)
+    // closes it.
+    dialog.addEventListener("click", e => {
+      if (e.target === dialog) close();
+    });
+    dialog.addEventListener("close", () => {
+      input.setAttribute("aria-expanded", "false");
+    });
+
+    // Any search link on the page opens the panel instead of the search page.
+    document.addEventListener("click", e => {
+      const link = (e.target as Element).closest<HTMLAnchorElement>(
+        "a[data-spotlight]"
+      );
+      if (!link || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      // The mobile menu closes first, so the panel isn't opened behind it.
+      const menu = document.querySelector<HTMLDetailsElement>("#mobile-menu");
+      if (menu?.open) menu.open = false;
+      open();
+    });
+    document.addEventListener("keydown", e => {
+      const el = document.activeElement as HTMLElement | null;
+      const typing =
+        !!el &&
+        (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      if (!dialog.open && opensSpotlight(e, typing)) {
+        e.preventDefault();
+        open();
+      }
+    });
+  }
+</script>
+
+<style is:global>
+  /* The panel floats in the upper third of the screen, like Spotlight, on a
+     dimmed and blurred page. */
+  .spotlight {
+    width: min(40rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: none;
+    margin: min(18vh, 9rem) auto auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    overflow: visible;
+  }
+  .spotlight::backdrop {
+    background: rgb(0 0 0 / 0.35);
+    backdrop-filter: blur(10px) saturate(140%);
+  }
+  [data-theme="dark"] .spotlight::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  /* Frosted glass, the same recipe as the header pill, a little thicker so
+     the page behind never competes with the results. Only the unprefixed
+     backdrop-filter: next to a -webkit- copy the CSS build kept just the
+     prefixed one, which Chrome ignores. */
+  .spotlight__panel {
+    --glass-edge: rgb(255 255 255 / 0.6);
+    --glass-highlight: rgb(255 255 255 / 0.9);
+    overflow: hidden;
+    border: 1px solid var(--glass-edge);
+    border-radius: 12px;
+    background:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.25), transparent 40%),
+      color-mix(in srgb, var(--background) 85%, transparent);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 var(--glass-highlight),
+      0 24px 60px -12px rgb(0 0 0 / 0.35),
+      0 4px 12px -4px rgb(0 0 0 / 0.12);
+  }
+  [data-theme="dark"] .spotlight__panel {
+    --glass-edge: rgb(255 255 255 / 0.14);
+    --glass-highlight: rgb(255 255 255 / 0.16);
+    background:
+      linear-gradient(to bottom, rgb(255 255 255 / 0.06), transparent 40%),
+      color-mix(in srgb, var(--background) 82%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .spotlight[open] .spotlight__panel {
+      animation: spotlight-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+  }
+  @keyframes spotlight-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(-6px);
+    }
+  }
+  .spotlight__field {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1.125rem;
+    height: 3.75rem;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--foreground) 10%, transparent);
+  }
+  .spotlight__icon {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    opacity: 0.6;
+  }
+  .spotlight__field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.375rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    outline: none;
+  }
+  .spotlight__field input::placeholder {
+    color: var(--muted-foreground);
+  }
+  .spotlight__field input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .spotlight kbd {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 0.05em 0.4em;
+    border: 1px solid color-mix(in srgb, var(--foreground) 15%, transparent);
+    border-radius: 6px;
+    font-family: var(--ff-body);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+  .spotlight__body {
+    max-height: min(26rem, 55vh);
+    overflow-y: auto;
+    padding: 0.5rem;
+    overscroll-behavior: contain;
+  }
+  .spotlight__label {
+    padding: 0.375rem 0.625rem 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .spotlight__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .spotlight__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    row-gap: 0.125rem;
+    padding: 0.625rem 0.75rem;
+    border-radius: 10px;
+    color: inherit;
+    text-decoration: none;
+  }
+  /* The selected row is filled with the site's green, like Spotlight's blue. */
+  .spotlight__row[aria-selected="true"] {
+    background: var(--brand-fill);
+    color: var(--on-brand);
+  }
+  .spotlight__title {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .spotlight__kind {
+    align-self: center;
+    font-size: 0.75rem;
+    opacity: 0.7;
+  }
+  .spotlight__excerpt {
+    grid-column: 1 / -1;
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    opacity: 0.75;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .spotlight__excerpt mark {
+    background: none;
+    color: inherit;
+    font-weight: 600;
+  }
+  .spotlight__row--all {
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+  .spotlight__status {
+    padding: 0 0.625rem;
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  .spotlight__status:empty {
+    display: none;
+  }
+  .spotlight__keys {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--foreground) 8%, transparent);
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .spotlight__keys kbd {
+    margin-inline-end: 0.2em;
+  }
+  /* Phones: no keyboard hints, and the panel sits higher so the on-screen
+     keyboard doesn't cover the results. */
+  @media (width < 40rem) {
+    .spotlight {
+      margin-top: 1rem;
+    }
+    .spotlight__keys,
+    .spotlight .spotlight__esc {
+      display: none;
+    }
+  }
+</style>

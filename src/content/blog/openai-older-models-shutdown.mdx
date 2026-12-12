@@ -49,15 +49,9 @@ draft: false
 ---
 OpenAI shut down GPT-4, GPT-3.5 Turbo, o1, o3-mini and several other older models in its API on October 23, 2026. Any app, plugin or automation that still calls one of those model names now gets an error instead of an answer. The fix is usually one line: change the model name to the replacement OpenAI lists, then test.
 
-This take is part of my [AI, in Depth](/topics/ai) writing.
-
 ## What happened?
 
 On April 22, 2026, OpenAI announced the deprecation of a group of older models, with access ending on October 23, 2026. That date has now passed. The full list is on [OpenAI's deprecations page](https://developers.openai.com/api/docs/deprecations), which also names a recommended replacement for each model.
-
-![An old computer on display at the Design Museum in London](../../assets/images/content/openai-older-models-shutdown-1.jpg "An old computer on display at the Design Museum in London")
-
-*Apps that still call the retired model names now get errors. Photo: [Jim Linwood](https://commons.wikimedia.org/wiki/File:An_Old_Computer_In_The_Design_Museum_-_London.jpg "Jim Linwood's photo on Wikimedia Commons"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
 
 ## Which models were shut down?
 
@@ -75,10 +69,6 @@ These are the main models from [OpenAI's deprecations page](https://developers.o
 | o4-mini | gpt-5.6-terra |
 | gpt-image-1 | gpt-image-2.5-sunburst or gpt-image-2.5-flare |
 
-![A Cray X-MP supercomputer on display](../../assets/images/content/openai-older-models-shutdown-2.jpg "A Cray X-MP supercomputer on display")
-
-*OpenAI lists a GPT-5.6 replacement for each model it shut down. Photo: [brewbooks](https://commons.wikimedia.org/wiki/File:Cray_XMP-24_Mainframe_%283319730327%29.jpg "brewbooks's photo on Wikimedia Commons"), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/ "Creative Commons Attribution-ShareAlike 2.0 license").*
-
 [OpenAI's deprecations page](https://developers.openai.com/api/docs/deprecations) says fine-tuned models follow the shutdown schedule of their base models, so fine-tunes of GPT-3.5 Turbo, GPT-4, GPT-4.1 nano and o4-mini ended on the same date. babbage-002 and davinci-002 were on an earlier list, with a September 28, 2026 shutdown. Note that only the dated gpt-4o-2024-05-13 snapshot is on the list.
 
 ## What does it mean for businesses and site owners?
@@ -93,10 +83,6 @@ The upside is that the replacements are newer models. My post on [GPT-6 Sol and 
 * **Swap in the listed replacement and test.** Check the answer length, format and tool calls, since a newer model can behave differently.
 * **Check your error logs from October 23.** Failed calls since that date show where something was missed.
 * **Fine-tune again if you need to.** A fine-tuned model on a retired base has to be rebuilt on a newer base model.
-
-![A utility disconnect switch mounted on a wall](../../assets/images/content/openai-older-models-shutdown-3.jpg "A utility disconnect switch mounted on a wall")
-
-*Check your code for the old model names and switch each one to the replacement OpenAI lists. Photo: [Rsparks3](https://commons.wikimedia.org/wiki/File:Utility_Disconnect_Switch.png "Rsparks3's photo on Wikimedia Commons"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
 
 ## Where can you learn more?
 

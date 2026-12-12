@@ -1,0 +1,1447 @@
+---
+// "How I work": one card, "Answer from our own documents", travels across a four-column board
+// (Grill, Spec, Design, Test, Review) while the explanation above it
+// changes. Scrolling drives it: the section pins while the visitor scrolls
+// through it, the card and the column highlight glide from stage to stage,
+// and cursors for me and two AI agents move over the card, each writing or
+// checking their own lines. Scrolling back up plays it backwards.
+//
+// The stages, who does what, and the timeline live in src/lib/how-i-work.mjs;
+// the script below only draws the position it returns.
+//
+// Picking a stage scrolls to the point where it is complete. Without pinning
+// (reduced motion, or a screen too short for the whole board) the section is
+// a normal block and picking a stage is the only way it changes. The server
+// renders the first stage complete, so it reads fine without JavaScript.
+import Avatar from "@/components/Avatar.astro";
+import {
+  ACTORS,
+  EXAMPLES,
+  FEATURE,
+  STAGES,
+  lastBeat,
+} from "@/lib/how-i-work.mjs";
+
+const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
+---
+
+<section
+  id="how-i-work"
+  class="hiw"
+  aria-labelledby="hiw-h"
+  data-hiw
+  data-stage="0"
+  data-mode="still"
+  style={`--pos: 0; --cols: ${STAGES.length}`}
+>
+  <div class="hiw-pin">
+    <div class="hiw-frame">
+      <div class="hiw-head">
+        <div>
+          <h2 id="hiw-h" class="hiw-heading">How I Build</h2>
+          <div
+            class="hiw-examples"
+            role="group"
+            aria-label="Pick a problem to watch"
+          >
+            {
+              EXAMPLES.map((ex, n) => (
+                <button
+                  type="button"
+                  class="hiw-example"
+                  data-hiw-example={n}
+                  aria-pressed={n === 0 ? "true" : "false"}
+                  title={`Watch the board build: ${ex.feature}`}
+                >
+                  {ex.label}
+                </button>
+              ))
+            }
+          </div>
+        </div>
+        <div>
+          <div class="hiw-stack" data-hiw-explain aria-live="polite">
+            {
+              STAGES.map((s, i) => (
+                <div
+                  class="hiw-copy"
+                  data-hiw-copy={i}
+                  data-active={i === 0 ? "" : undefined}
+                >
+                  <h3 class="hiw-title">
+                    <span class="sr-only">
+                      Stage {i + 1} of {STAGES.length}:{" "}
+                    </span>
+                    {s.title}
+                  </h3>
+                  <p class="hiw-desc">{s.description}</p>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="hiw-board">
+        <div
+          class="hiw-tabs"
+          role="tablist"
+          aria-label="Stages of the workflow"
+        >
+          <span class="hiw-pill" aria-hidden="true"></span>
+          {
+            STAGES.map((s, i) => (
+              <button
+                type="button"
+                role="tab"
+                id={`hiw-tab-${i}`}
+                class="hiw-tab"
+                style={`grid-column: ${i + 1}`}
+                aria-selected={i === 0 ? "true" : "false"}
+                aria-controls="hiw-card"
+                tabindex={i === 0 ? 0 : -1}
+                data-hiw-tab={i}
+                data-active={i === 0 ? "" : undefined}
+              >
+                {s.column}
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="hiw-lanes">
+          {
+            /* On desktop, each finished stage leaves a full copy of its card
+               in its own column (filled in by the script). */
+            STAGES.map((_, i) => (
+              <div
+                class="hiw-lane"
+                style={`grid-column: ${i + 1}`}
+                data-hiw-lane={i}
+                aria-hidden="true"
+              />
+            ))
+          }
+          {
+            /* Where the card would go: shown while the mouse is over a column. */
+          }
+          <span class="hiw-ghost" aria-hidden="true"></span>
+          <div
+            id="hiw-card"
+            class="hiw-card"
+            role="tabpanel"
+            aria-labelledby="hiw-tab-0"
+            tabindex="0"
+          >
+            <div class="hiw-chips" aria-hidden="true">
+              {
+                STAGES.map((s, i) => (
+                  <span
+                    class="hiw-chip"
+                    data-hiw-chip={i}
+                    data-active={i === 0 ? "" : undefined}
+                  >
+                    {s.chip}
+                  </span>
+                ))
+              }
+            </div>
+            <p class="hiw-card__title">{FEATURE}</p>
+            <div class="hiw-panels">
+              {
+                STAGES.map((s, i) => (
+                  <ul
+                    class="hiw-panel"
+                    data-hiw-panel={i}
+                    data-active={i === 0 ? "" : undefined}
+                  >
+                    {s.items.map((item, n) => (
+                      <li
+                        class={`hiw-item hiw-item--${item.kind}`}
+                        data-hiw-item
+                        data-at={item.at}
+                        data-mark={item.mark}
+                        data-on={
+                          i === 0 && item.at <= lastBeat(0) ? "" : undefined
+                        }
+                      >
+                        {item.kind === "spec" || item.kind === "check" ? (
+                          <>
+                            <span class="hiw-box" aria-hidden="true">
+                              <svg viewBox="0 0 24 24">
+                                <path d="M20 6 9 17l-5-5" />
+                              </svg>
+                            </span>
+                            <span>
+                              {item.label && (
+                                <span class="font-semibold">
+                                  {item.label}:{" "}
+                                </span>
+                              )}
+                              <span data-hiw-text={`${i}.${n}`}>
+                                {item.text}
+                              </span>
+                            </span>
+                          </>
+                        ) : item.kind === "question" || item.kind === "note" ? (
+                          <>
+                            <Avatar size={20} class="hiw-avatar" />
+                            <p>
+                              <span class="font-semibold">Uriel:</span>{" "}
+                              <span data-hiw-text={`${i}.${n}`}>
+                                {item.text}
+                              </span>
+                            </p>
+                          </>
+                        ) : item.kind === "answer" ? (
+                          <p>
+                            <span class="font-semibold">Client:</span>{" "}
+                            <span data-hiw-text={`${i}.${n}`}>{item.text}</span>
+                          </p>
+                        ) : item.kind === "fail" || item.kind === "pass" ? (
+                          <>
+                            <span class="hiw-dot" aria-hidden="true" />
+                            <span>
+                              <span class="hiw-status">
+                                {item.label?.toUpperCase()}
+                              </span>{" "}
+                              <span data-hiw-text={`${i}.${n}`}>
+                                {item.text}
+                              </span>
+                            </span>
+                          </>
+                        ) : item.kind === "signoff" ? (
+                          <>
+                            <svg
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                              class="hiw-stamp__star"
+                            >
+                              <path d="M12 0C12.6 6.6 17.4 11.4 24 12C17.4 12.6 12.6 17.4 12 24C11.4 17.4 6.6 12.6 0 12C6.6 11.4 11.4 6.6 12 0Z" />
+                            </svg>
+                            <span data-hiw-text={`${i}.${n}`}>{item.text}</span>
+                          </>
+                        ) : (
+                          <>
+                            {item.label && (
+                              <span class="hiw-label">{item.label}</span>
+                            )}
+                            <span class="hiw-text" data-hiw-text={`${i}.${n}`}>
+                              {item.text}
+                            </span>
+                            {item.mark !== undefined && (
+                              <span class="hiw-next">Next: Build</span>
+                            )}
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ))
+              }
+            </div>
+
+            {
+              /* Cursors for me and the agents. Decorative: the lines say who did
+          what, so screen readers skip these. */
+            }
+            {
+              actors.map(([id, name]) => (
+                <span
+                  class="hiw-cursor"
+                  data-hiw-cursor={id}
+                  data-actor={id}
+                  aria-hidden="true"
+                >
+                  <span class="hiw-cursor__body">
+                    <svg viewBox="0 0 16 16" class="hiw-cursor__arrow">
+                      <path d="M1.5 1.2 14 6.3 8.4 8.1 6.3 14.2Z" />
+                    </svg>
+                    <span class="hiw-cursor__name">
+                      {id === "uriel" && (
+                        <Avatar size={16} class="hiw-avatar" />
+                      )}
+                      {name}
+                    </span>
+                  </span>
+                </span>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import {
+    DURATION,
+    EXAMPLES,
+    STAGES,
+    askLine,
+    completeAt,
+    cursorsAt,
+    positionAt,
+  } from "@/lib/how-i-work.mjs";
+
+  type Position = ReturnType<typeof positionAt>;
+
+  const setFlag = (el: Element, name: string, on: boolean) =>
+    on ? el.setAttribute(name, "") : el.removeAttribute(name);
+
+  function setup(root: HTMLElement) {
+    const all = (sel: string) => [...root.querySelectorAll<HTMLElement>(sel)];
+    const tabs = all("[data-hiw-tab]");
+    const texts = all("[data-hiw-copy]");
+    const chips = all("[data-hiw-chip]");
+    const panels = all("[data-hiw-panel]");
+    const items = panels.map(p => [
+      ...p.querySelectorAll<HTMLElement>("[data-hiw-item]"),
+    ]);
+    const cursors = all("[data-hiw-cursor]");
+    const laneEls = all("[data-hiw-lane]");
+    const pin = root.querySelector<HTMLElement>(".hiw-pin")!;
+    const board = root.querySelector<HTMLElement>(".hiw-frame")!;
+    const card = root.querySelector<HTMLElement>("#hiw-card")!;
+    // A finished copy of the card for every stage but the last: that
+    // stage's lines all shown, no cursors, nothing focusable. It sits in
+    // its column under the moving card, so when the card leaves, the stage
+    // it finished stays on the board (Uriel, 11 Dec 2026).
+    const copies = laneEls.slice(0, -1).map((lane, i) => {
+      const copy = card.cloneNode(true) as HTMLElement;
+      copy.removeAttribute("id");
+      copy.removeAttribute("role");
+      copy.removeAttribute("tabindex");
+      copy.removeAttribute("aria-labelledby");
+      copy.className = "hiw-card hiw-done";
+      copy.querySelectorAll("[data-hiw-cursor]").forEach(el => el.remove());
+      copy.querySelectorAll<HTMLElement>("[data-hiw-panel]").forEach((p, n) => {
+        setFlag(p, "data-active", n === i);
+        p.removeAttribute("data-hiw-panel");
+      });
+      copy.querySelectorAll<HTMLElement>("[data-hiw-chip]").forEach((ch, n) => {
+        setFlag(ch, "data-active", n === i);
+        ch.removeAttribute("data-hiw-chip");
+      });
+      copy.querySelectorAll<HTMLElement>("[data-hiw-item]").forEach(item => {
+        item.setAttribute("data-on", "");
+        item.removeAttribute("data-marked");
+        item.removeAttribute("data-hiw-item");
+      });
+      lane.append(copy);
+      return copy;
+    });
+    const explain = root.querySelector<HTMLElement>("[data-hiw-explain]")!;
+
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let pinned = false;
+    // Where the animation is (ms into the timeline), and where the scroll
+    // says it should be. Each frame, `elapsed` eases toward `target`, so a
+    // mouse wheel's jumps still look smooth.
+    let elapsed = completeAt(0);
+    let target = elapsed;
+    let shown: Position | null = null;
+    let frame = 0;
+    let last = 0;
+
+    // Draws a position. Everything on screen comes from this one value, so
+    // the copy, column, finished copies, card and cursors can never disagree.
+    function render(next: Position, force = false) {
+      root.style.setProperty("--pos", String(next.pos));
+      // A stage's copy shows as soon as the card starts to leave it.
+      copies.forEach((el, i) => setFlag(el, "data-on", next.pos > i + 0.001));
+      const same = shown?.stage === next.stage && shown.beat === next.beat;
+      shown = next;
+      if (same && !force) return;
+      const { stage, beat } = next;
+      root.dataset.stage = String(stage);
+      if (root.dataset.hover === String(stage)) delete root.dataset.hover;
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-selected", String(i === stage));
+        tab.tabIndex = i === stage ? 0 : -1;
+        setFlag(tab, "data-active", i === stage);
+      });
+      for (const list of [texts, chips, panels]) {
+        list.forEach((el, i) => setFlag(el, "data-active", i === stage));
+      }
+      card.setAttribute("aria-labelledby", `hiw-tab-${stage}`);
+      items.forEach((list, i) => {
+        for (const item of list) {
+          const mark = item.dataset.mark;
+          setFlag(
+            item,
+            "data-on",
+            i === stage && Number(item.dataset.at) <= beat
+          );
+          setFlag(
+            item,
+            "data-marked",
+            i === stage && mark !== undefined && beat >= Number(mark)
+          );
+        }
+      });
+      placeCursors(stage, beat);
+    }
+
+    // Each cursor glides to the line its owner is working on, or off the
+    // card to its own corner when they have nothing to do.
+    function placeCursors(stage: number, beat: number) {
+      const working = new Map(
+        cursorsAt(stage, beat).map(c => [c.actor, c.item])
+      );
+      const w = card.offsetWidth;
+      const h = card.offsetHeight;
+      const away: Record<string, [number, number]> = {
+        uriel: [w + 24, -28],
+        agent1: [-56, h + 24],
+        agent2: [w + 24, h * 0.6],
+      };
+      const lean: Record<string, number> = {
+        uriel: 0.45,
+        agent1: 0.12,
+        agent2: 0.7,
+      };
+      for (const cursor of cursors) {
+        const who = cursor.dataset.hiwCursor!;
+        const item = working.get(who as never);
+        // With reduced motion the cursors are left out: they only make
+        // sense moving.
+        setFlag(cursor, "data-on", item !== undefined && !motion.matches);
+        const [x, y] =
+          item === undefined
+            ? away[who]
+            : (() => {
+                const line = items[stage][item];
+                return [
+                  line.offsetLeft + line.offsetWidth * lean[who],
+                  line.offsetTop + line.offsetHeight * 0.55,
+                ];
+              })();
+        cursor.style.transform = `translate(${x}px, ${y}px)`;
+      }
+    }
+
+    // How far through the pinned section the visitor has scrolled, 0 to 1.
+    const progress = () => {
+      const box = root.getBoundingClientRect();
+      const run = box.height - innerHeight;
+      return run > 0 ? Math.min(Math.max(-box.top / run, 0), 1) : 0;
+    };
+
+    // Eases the animation toward the scroll position, frame by frame.
+    function tick(now: number) {
+      frame = 0;
+      const dt = Math.min(now - (last || now), 64);
+      last = now;
+      const gap = target - elapsed;
+      elapsed =
+        Math.abs(gap) < 4 ? target : elapsed + gap * (1 - Math.exp(-dt / 110));
+      render(positionAt(elapsed));
+      if (elapsed !== target) frame = requestAnimationFrame(tick);
+    }
+    function follow() {
+      if (!pinned) return;
+      target = progress() * DURATION;
+      if (!frame) {
+        last = 0;
+        frame = requestAnimationFrame(tick);
+      }
+    }
+
+    // A pick shows that stage complete, and the card glides there. Pinned,
+    // it also scrolls to that point, so the scroll and the board stay in
+    // step. Picked with a mouse or finger, the cursors start from that point
+    // and fly to their lines, so the agents answer the visitor's click.
+    let jumpTimer: ReturnType<typeof setTimeout> | undefined;
+    function pick(stage: number, from?: { x: number; y: number }) {
+      clearTimeout(jumpTimer);
+      root.dataset.jump = "";
+      jumpTimer = setTimeout(() => delete root.dataset.jump, 400);
+      if (from && !motion.matches) launchCursorsFrom(from);
+      elapsed = target = completeAt(stage);
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (pinned) {
+        const box = root.getBoundingClientRect();
+        const run = box.height - innerHeight;
+        scrollTo({
+          top: scrollY + box.top + (elapsed / DURATION) * run,
+          behavior: "instant",
+        });
+      }
+      render(positionAt(elapsed), true);
+    }
+
+    // Puts every cursor at a screen point, with no transition. The cursors
+    // live inside the card, so the point is measured from where the card is
+    // now; the card then glides away and carries them along as they fly.
+    function launchCursorsFrom(from: { x: number; y: number }) {
+      const box = card.getBoundingClientRect();
+      for (const cursor of cursors) {
+        cursor.style.transition = "none";
+        cursor.style.transform = `translate(${from.x - box.left}px, ${from.y - box.top}px)`;
+        cursor.setAttribute("data-on", "");
+      }
+      void card.offsetWidth; // apply the start point before gliding
+      for (const cursor of cursors) cursor.style.transition = "";
+    }
+
+    // Hovering a column shows where the card would go.
+    function hover(stage: number | null) {
+      if (stage === null || stage === shown?.stage) {
+        delete root.dataset.hover;
+        return;
+      }
+      root.dataset.hover = String(stage);
+      root.style.setProperty("--hover", String(stage));
+    }
+
+    // Another problem on the same board: only the words change, in the live
+    // card and the finished copies alike. Heights may change with the
+    // words, so the pin check and the cursors run again.
+    const exampleButtons = all("[data-hiw-example]");
+    function showExample(n: number) {
+      const ex = EXAMPLES[n];
+      if (!ex) return;
+      exampleButtons.forEach((b, k) =>
+        b.setAttribute("aria-pressed", String(k === n))
+      );
+      root
+        .querySelectorAll<HTMLElement>(".hiw-card__title")
+        .forEach(el => (el.textContent = ex.feature));
+      root.querySelectorAll<HTMLElement>("[data-hiw-text]").forEach(el => {
+        const [s, i] = el.dataset.hiwText!.split(".").map(Number);
+        el.textContent = ex.lines[s]?.[i] ?? el.textContent;
+      });
+      const ask = root.querySelector<HTMLElement>(
+        '[data-hiw-copy="0"] .hiw-desc'
+      );
+      if (ask) ask.textContent = askLine(ex);
+      decidePin();
+      restart();
+    }
+
+    // A new problem always starts over at Grill. Pinned, that means the
+    // top of the section's scroll, where the first line appears; unpinned,
+    // the Grill card shown complete.
+    function restart() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (pinned) {
+        scrollTo({
+          top: scrollY + root.getBoundingClientRect().top,
+          behavior: "instant",
+        });
+        elapsed = target = 0;
+      } else {
+        elapsed = target = completeAt(0);
+      }
+      render(positionAt(elapsed), true);
+    }
+    exampleButtons.forEach((b, n) =>
+      b.addEventListener("click", () => showExample(n))
+    );
+
+    // Pin only when motion is welcome and the whole board fits on screen.
+    // Unpinned, the stage on screen stays and shows complete.
+    function decidePin() {
+      const stage = shown?.stage ?? 0;
+      // Where the header ends once it has settled: its entrance animation may
+      // still be moving it down a little, so that offset is taken back out.
+      const header = document.querySelector<HTMLElement>("#site-header");
+      const settled = header
+        ? header.getBoundingClientRect().bottom -
+          new DOMMatrix(getComputedStyle(header).transform).m42
+        : 0;
+      const top = Math.max(settled, 0);
+      root.style.setProperty("--hiw-top", `${Math.round(top)}px`);
+      // Try it pinned, then keep it only if the board fits under the header.
+      // (Measured on the frame: cursors waiting off the card would make the
+      // pinned box look taller than it is.)
+      root.setAttribute("data-pin", "");
+      const style = getComputedStyle(pin);
+      const room =
+        pin.clientHeight -
+        parseFloat(style.paddingTop) -
+        parseFloat(style.paddingBottom);
+      pinned = !motion.matches && board.offsetHeight <= room;
+      setFlag(root, "data-pin", pinned);
+      // The board sits at the top of the pinned screen, so all the spare
+      // room is empty under it: pull the next content up into it, so the
+      // section doesn't end in a blank band. (Centring it left a blank band
+      // above the heading on tall screens like an iPad Pro, Uriel 11 Dec.)
+      root.style.setProperty(
+        "--hiw-slack",
+        pinned
+          ? `${Math.max(Math.floor(room - board.offsetHeight), 0)}px`
+          : "0px"
+      );
+      root.dataset.mode = pinned ? "scroll" : "still";
+      // Pinned, the copy changes as the visitor scrolls: too chatty to
+      // announce. Unpinned, it changes only when they pick a stage.
+      explain.setAttribute("aria-live", pinned ? "off" : "polite");
+      elapsed = target = pinned ? progress() * DURATION : completeAt(stage);
+      render(positionAt(elapsed), true);
+    }
+
+    const point = (e: MouseEvent) =>
+      e.detail > 0 ? { x: e.clientX, y: e.clientY } : undefined;
+    [...tabs, ...laneEls].forEach(el => {
+      const i = Number(el.dataset.hiwTab ?? el.dataset.hiwLane);
+      el.addEventListener("click", e => {
+        pick(i, point(e));
+        hover(null);
+      });
+      el.addEventListener("pointerenter", e => {
+        if (e.pointerType === "mouse") hover(i);
+      });
+      el.addEventListener("pointerleave", () => hover(null));
+    });
+    root.querySelector("[role=tablist]")!.addEventListener("keydown", e => {
+      const key = (e as KeyboardEvent).key;
+      const end = STAGES.length - 1;
+      const now = shown?.stage ?? 0;
+      const to =
+        key === "ArrowRight" || key === "ArrowDown"
+          ? Math.min(now + 1, end)
+          : key === "ArrowLeft" || key === "ArrowUp"
+            ? Math.max(now - 1, 0)
+            : key === "Home"
+              ? 0
+              : key === "End"
+                ? end
+                : null;
+      if (to === null) return;
+      e.preventDefault();
+      pick(to);
+      tabs[to].focus({ preventScroll: true });
+    });
+
+    addEventListener("scroll", follow, { passive: true });
+    let resizeFrame = 0;
+    addEventListener("resize", () => {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(decidePin);
+    });
+    motion.addEventListener("change", decidePin);
+    decidePin();
+    // Web fonts change the board's height; check again once they are in.
+    document.fonts.ready.then(decidePin);
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-hiw]")) {
+    setup(root);
+  }
+</script>
+
+<style>
+  /* Colours: the site's teal-green brand (src/styles/theme.css). Agent 2
+     gets a cyan so its cursor tells apart from Agent 1's; green and red
+     mark passing and failing tests. */
+  .hiw {
+    --hiw-brand: var(--brand);
+    --hiw-ink: var(--brand-ink);
+    --hiw-tint: var(--brand-tint);
+    /* Agent 2 uses the text colour: one pine accent on the site (DESIGN.md);
+       the label already tells the two agents apart. */
+    --hiw-agent2: var(--foreground);
+    --hiw-on-cursor: var(--on-brand);
+    --hiw-ok: #15803d;
+    --hiw-ok-dot: #22c55e;
+    --hiw-bad: #b42318;
+    --hiw-card-shadow:
+      0 10px 15px -3px rgb(15 118 110 / 0.12),
+      0 4px 6px -4px rgb(15 118 110 / 0.12);
+    --gap: 0.75rem;
+    --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
+    --fade: 300ms var(--ease-out);
+    padding-block: 2rem;
+    /* A clear gap before the board, but no dead band (final audit F6). */
+    margin-top: 1.5rem;
+    /* Idle cursors wait just off the card; never let them widen the page. */
+    overflow-x: clip;
+  }
+  :global([data-theme="dark"]) .hiw {
+    /* Cursor labels sit on the lighter dark-mode brand: dark text there. */
+    --hiw-on-cursor: #04201d;
+    --hiw-ok: #4ade80;
+    --hiw-ok-dot: #4ade80;
+    --hiw-bad: #f97066;
+    --hiw-card-shadow: 0 10px 24px -6px rgb(0 0 0 / 0.6);
+  }
+  @media (min-width: 64rem) {
+    .hiw {
+      padding-block: 3rem;
+      margin-top: 2.5rem;
+    }
+  }
+
+  /* Pinned: the section is tall and its contents stay on screen while the
+     visitor scrolls through it. Space at the top clears the sticky header. */
+  .hiw {
+    /* About 76svh of scrolling per stage. */
+    --run: calc(var(--cols, 4) * 76svh);
+  }
+  .hiw[data-pin] {
+    height: calc(100svh + var(--run));
+    padding-block: 0;
+    margin-bottom: calc(-1 * var(--hiw-slack, 0px));
+  }
+  /* The empty space under the pinned board may overlap what follows, so it
+     must not catch clicks. */
+  .hiw[data-pin] .hiw-pin {
+    pointer-events: none;
+  }
+  .hiw[data-pin] .hiw-frame {
+    pointer-events: auto;
+  }
+  .hiw[data-pin] .hiw-pin {
+    position: sticky;
+    top: 0;
+    display: flex;
+    height: 100svh;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-block: 1rem;
+  }
+  /* The site header stays at the top, so the pinned board starts below it
+     (--hiw-top is measured by the script). */
+  .hiw[data-pin] .hiw-pin {
+    padding-top: calc(var(--hiw-top, 0px) + 0.5rem);
+    padding-bottom: 0.5rem;
+  }
+  /* Pinned on a desktop, everything has to fit on one screen: tighter
+     spacing and a smaller heading on shorter screens. */
+  @media (min-width: 64rem) and (max-height: 62.5rem) {
+    .hiw[data-pin] .hiw-head {
+      margin-bottom: 1rem;
+    }
+
+    .hiw[data-pin] .hiw-heading {
+      font-size: clamp(1.75rem, 3vw, 2.125rem);
+    }
+    .hiw[data-pin] .hiw-card__title,
+    .hiw[data-pin] .hiw-panels {
+      margin-top: 0.5rem;
+    }
+
+    .hiw[data-pin] .hiw-lanes {
+      margin-top: 0.5rem;
+    }
+    .hiw[data-pin] .hiw-card {
+      padding: 0.75rem 0.875rem;
+    }
+    .hiw[data-pin] .hiw-panel {
+      gap: 0.25rem;
+    }
+    .hiw[data-pin] .hiw-lane {
+      min-height: 0;
+    }
+    /* Five columns are narrow: smaller, tighter lines so the tallest stage
+       still fits under the header. */
+    .hiw[data-pin] .hiw-panel {
+      font-size: 0.8125rem;
+      line-height: 1.35;
+    }
+    .hiw[data-pin] .hiw-item--question,
+    .hiw[data-pin] .hiw-item--note,
+    .hiw[data-pin] .hiw-item--answer {
+      padding: 0.375rem;
+      font-size: 0.6875rem;
+      line-height: 1.45;
+    }
+    .hiw[data-pin] .hiw-item--question .hiw-avatar,
+    .hiw[data-pin] .hiw-item--note .hiw-avatar {
+      display: none;
+    }
+    .hiw[data-pin] .hiw-item--problem,
+    .hiw[data-pin] .hiw-item--design,
+    .hiw[data-pin] .hiw-item--ticket {
+      padding: 0.25rem 0.5rem;
+    }
+    .hiw[data-pin] .hiw-examples {
+      margin-top: 0.5rem;
+    }
+    .hiw[data-pin] .hiw-tab {
+      min-height: 2.25rem;
+    }
+    .hiw[data-pin] .hiw-card__title {
+      font-size: 0.9375rem;
+    }
+  }
+  /* Laptop screens (about 720px tall): the last few pixels. */
+  @media (min-width: 64rem) and (max-height: 46rem) {
+    .hiw[data-pin] .hiw-head {
+      gap: 0.25rem;
+      margin-bottom: 0.375rem;
+    }
+    .hiw[data-pin] .hiw-desc {
+      line-height: 1.45;
+    }
+    .hiw[data-pin] .hiw-heading {
+      font-size: 1.625rem;
+    }
+    .hiw[data-pin] .hiw-lanes {
+      margin-top: 0.375rem;
+    }
+    .hiw[data-pin] .hiw-card__title {
+      margin-top: 0;
+    }
+  }
+
+  /* Everything above the board is centred (Uriel, 11 Dec 2026): heading,
+     problem picker, then the stage's explanation. */
+  .hiw-head {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    text-align: center;
+  }
+  .hiw-head .hiw-desc {
+    margin-inline: auto;
+  }
+  /* Desktop: heading and picker share one centred row, and the stage's
+     explanation runs on one wide line, so the pinned board still fits on a
+     720px-tall laptop. */
+  @media (min-width: 64rem) {
+    .hiw-head > div:first-child {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      column-gap: 1.25rem;
+      row-gap: 0.5rem;
+    }
+    .hiw-head .hiw-examples,
+    .hiw[data-pin] .hiw-head .hiw-examples {
+      margin-top: 0;
+    }
+    .hiw-head .hiw-desc {
+      max-width: 46rem;
+    }
+  }
+  /* Pinned on a phone, under the header pill: a little tighter, so the whole
+     board still fits on one screen. */
+  @media (max-width: 47.99rem) {
+    .hiw[data-pin] .hiw-head {
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+  }
+  @media (min-width: 48rem) {
+    .hiw-head {
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+  }
+
+  /* The problem picker under the heading: small pills, the chosen one
+     filled with the brand tint. */
+  .hiw-examples {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+  }
+  .hiw-example {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    transition:
+      color 150ms ease-out,
+      background-color 150ms ease-out,
+      border-color 150ms ease-out;
+  }
+  .hiw-example:hover {
+    color: var(--foreground);
+    border-color: var(--control-border);
+  }
+  .hiw-example[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--hiw-tint);
+    color: var(--hiw-ink);
+  }
+  .hiw-heading {
+    font-family: var(--ff-body);
+    font-weight: 600;
+    font-size: clamp(1.875rem, 4.2vw, 3rem);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .hiw-title {
+    margin-top: 0.25rem;
+    font-size: clamp(1.125rem, 1.6vw, 1.25rem);
+    font-weight: 500;
+  }
+  .hiw-desc {
+    max-width: 28rem;
+    margin-top: 0.25rem;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+  /* Every stage's copy sits in the same grid cell, so the block is as tall as
+     the longest one and the page never jumps when the copy changes. */
+  .hiw-stack,
+  .hiw-panels,
+  .hiw-chips {
+    display: grid;
+  }
+  .hiw-copy,
+  .hiw-panel,
+  .hiw-chip {
+    grid-area: 1 / 1;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--fade),
+      transform var(--fade),
+      visibility 0s linear 300ms;
+  }
+  .hiw-copy {
+    transform: translateY(0.5rem);
+  }
+  .hiw-copy[data-active],
+  .hiw-panel[data-active],
+  .hiw-chip[data-active] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity var(--fade),
+      transform var(--fade);
+  }
+
+  /* The board: the columns sit straight on the page, no outer box (slop
+     audit S7). */
+  /* What a finished stage leaves in its column: a full copy of the card
+     as it looked when the stage was done. It sits under the moving card and
+     appears the moment the card leaves, so nothing seems to fade. Quieter
+     than the live card: no shadow. */
+  .hiw-lane {
+    display: grid;
+    align-content: start;
+  }
+  .hiw-card.hiw-done {
+    z-index: 0;
+    grid-column: 1;
+    transform: none;
+    box-shadow: none;
+    /* Opacity, not visibility: the lines inside set their own visibility,
+       which would show through a hidden parent. No transition, so it is
+       simply there when the card leaves. */
+    opacity: 0;
+  }
+  .hiw-card.hiw-done[data-on] {
+    opacity: 1;
+  }
+  .hiw-done .hiw-item {
+    transition: none;
+  }
+  .hiw-tabs,
+  .hiw-lanes {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+    gap: var(--gap);
+  }
+  .hiw-tabs {
+    position: relative;
+  }
+  /* The tint behind the active column glides with the card. */
+  .hiw-pill {
+    grid-row: 1;
+    grid-column: 1;
+    border-radius: 999px;
+    background: var(--hiw-tint);
+    transform: translateX(calc(var(--pos) * (100% + var(--gap))));
+  }
+  .hiw-tab {
+    position: relative;
+    grid-row: 1;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.25rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--muted-foreground);
+    transition: color var(--fade);
+  }
+  .hiw-tab:hover {
+    color: var(--foreground);
+  }
+  .hiw-tab[data-active] {
+    color: var(--hiw-ink);
+  }
+  .hiw-lanes {
+    margin-top: 0.75rem;
+  }
+  .hiw-lane {
+    grid-row: 1;
+    min-height: 18rem;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--muted) 40%, transparent);
+  }
+
+  /* The card: one element, moved by --pos. Its width is one column, so 100%
+     of its own width plus a gap is exactly one column over. While scrolling it
+     follows the timeline frame by frame; after a pick it glides. */
+  .hiw-card {
+    position: relative;
+    z-index: 1;
+    grid-row: 1;
+    grid-column: 1;
+    align-self: start;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--background);
+    box-shadow: var(--hiw-card-shadow);
+    transform: translateX(calc(var(--pos) * (100% + var(--gap))));
+  }
+  .hiw[data-jump] .hiw-card,
+  .hiw[data-jump] .hiw-pill {
+    transition: transform 360ms var(--ease-out);
+  }
+
+  /* Mouse feedback: columns and stage names say they can be clicked, and the
+     column under the mouse shows a dashed outline where the card would land. */
+  .hiw-lane {
+    cursor: pointer;
+    transition:
+      border-color 150ms ease-out,
+      background-color 150ms ease-out;
+  }
+  .hiw-lane:hover {
+    border-color: color-mix(in srgb, var(--hiw-brand) 45%, var(--border));
+    background: color-mix(in srgb, var(--hiw-tint) 35%, transparent);
+  }
+  .hiw-tab:not([data-active]):hover {
+    background: color-mix(in srgb, var(--hiw-tint) 55%, transparent);
+    color: var(--hiw-ink);
+  }
+  .hiw-tab:active,
+  .hiw-lane:active {
+    transform: scale(0.97);
+  }
+  .hiw-ghost {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: start;
+    height: 9rem;
+    border: 1.5px dashed var(--hiw-brand);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--hiw-tint) 45%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(calc(var(--hover, 0) * (100% + var(--gap))));
+    transition: opacity 150ms ease-out;
+  }
+  .hiw[data-hover] .hiw-ghost {
+    opacity: 1;
+  }
+  .hiw-card:focus-visible {
+    outline-offset: 4px;
+  }
+  .hiw-chip {
+    justify-self: start;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--hiw-tint);
+    color: var(--hiw-ink);
+    font-size: 0.75rem;
+    font-weight: 500;
+    /* "Spec-Driven Development" is longer than a narrow column. */
+    text-wrap: balance;
+  }
+  .hiw-chip[data-hiw-chip="0"] {
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--border);
+    color: var(--muted-foreground);
+  }
+  .hiw-card__title {
+    margin-top: 0.75rem;
+    font-weight: 600;
+  }
+  .hiw-panels {
+    margin-top: 0.75rem;
+  }
+  .hiw-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  /* Each line appears on its beat. Hidden lines keep their space, so the
+     card never changes height. While scrolling, a line waits a moment so the
+     cursor gets there first. */
+  .hiw-item {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(4px);
+    transition:
+      opacity var(--fade),
+      transform var(--fade),
+      visibility 0s linear 300ms;
+  }
+  .hiw-item[data-on] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity var(--fade),
+      transform var(--fade);
+  }
+  .hiw[data-mode="scroll"] .hiw-item[data-on] {
+    transition-delay: 250ms;
+  }
+  .hiw-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .hiw-item--request .hiw-text {
+    font-weight: 500;
+  }
+
+  /* Chat bubbles: my question and review note, the client's answer. */
+  .hiw-item--question,
+  .hiw-item--note,
+  .hiw-item--answer {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+  }
+  .hiw-item--answer {
+    margin-left: 1.25rem;
+  }
+  .hiw-avatar {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex: none;
+  }
+  .hiw-item--problem {
+    padding: 0.5rem 0.625rem;
+    border-radius: 0.5rem;
+    background: var(--hiw-tint);
+    color: var(--hiw-ink);
+    font-weight: 500;
+  }
+  .hiw-item--problem .hiw-label {
+    color: inherit;
+    opacity: 0.8;
+  }
+  .hiw-item--context {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed var(--border);
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+
+  /* Checkboxes that fill as someone checks them off. */
+  .hiw-item--spec,
+  .hiw-item--check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .hiw-box {
+    position: relative;
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.125rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+  }
+  .hiw-box svg {
+    position: absolute;
+    inset: -1px;
+    padding: 2px;
+    border-radius: 0.25rem;
+    background: var(--hiw-brand);
+    fill: none;
+    stroke: var(--background);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 200ms var(--ease-out),
+      transform 260ms var(--ease-out);
+  }
+  .hiw-item[data-on] .hiw-box svg {
+    opacity: 1;
+    transform: none;
+    transition-delay: inherit;
+  }
+
+  .hiw-item--ticket {
+    padding: 0.5rem 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    transition:
+      opacity var(--fade),
+      transform var(--fade),
+      border-color var(--fade),
+      box-shadow var(--fade),
+      visibility 0s linear 300ms;
+  }
+  .hiw-item--ticket .hiw-text {
+    font-weight: 500;
+  }
+  .hiw-item--ticket[data-marked] {
+    border-color: var(--hiw-brand);
+    box-shadow: 0 0 0 1px var(--hiw-brand);
+  }
+  .hiw-next {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--hiw-ink);
+    opacity: 0;
+    transition: opacity var(--fade);
+  }
+  [data-marked] > .hiw-next {
+    opacity: 1;
+  }
+
+  /* System design lines: the solution, how it works and what it's built
+     with, one box each, joined by a thin line; the solution in the tint. */
+  .hiw-item--design {
+    position: relative;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+  }
+  .hiw-item--design + .hiw-item--design::before {
+    content: "";
+    position: absolute;
+    top: calc(-0.5rem - 1px);
+    left: 1rem;
+    height: 0.5rem;
+    border-left: 1px solid var(--border);
+  }
+  .hiw-item--context + .hiw-item--design {
+    border-color: transparent;
+    background: var(--hiw-tint);
+    color: var(--hiw-ink);
+  }
+  .hiw-item--context + .hiw-item--design .hiw-label {
+    color: inherit;
+    opacity: 0.8;
+  }
+  .hiw-item--design .hiw-text {
+    font-weight: 500;
+  }
+  .hiw-item--test .hiw-text {
+    font-weight: 500;
+  }
+  .hiw-item--code {
+    font-family: var(--ff-mono);
+    font-size: 0.75rem;
+  }
+  .hiw-item--code .hiw-text {
+    display: inline-block;
+    padding: 0.125rem 0.375rem;
+    border: 1px solid var(--border);
+    border-radius: 0.25rem;
+  }
+  .hiw-item--fail,
+  .hiw-item--pass {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .hiw-status {
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .hiw-dot {
+    flex: none;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 999px;
+    transform: translateY(-1px);
+  }
+  .hiw-item--fail {
+    color: var(--hiw-bad);
+  }
+  .hiw-item--fail .hiw-dot {
+    background: var(--hiw-bad);
+  }
+  .hiw-item--pass {
+    color: var(--hiw-ok);
+  }
+  .hiw-item--pass .hiw-dot {
+    background: var(--hiw-ok-dot);
+  }
+
+  /* My sign-off: a stamp that lands under the checks. */
+  .hiw-item--signoff {
+    align-self: flex-start;
+    margin: 0.5rem 0 0 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.375rem;
+    border: 2px solid var(--hiw-ink);
+    border-radius: 0.375rem;
+    background: var(--background);
+    color: var(--hiw-ink);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transform: scale(1.4) rotate(-8deg);
+  }
+  .hiw-item--signoff[data-on] {
+    transform: rotate(-8deg);
+    transition:
+      opacity 220ms ease-out,
+      transform 320ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .hiw-stamp__star {
+    width: 0.75rem;
+    height: 0.75rem;
+    fill: currentColor;
+  }
+
+  /* Cursors: an arrow and a name tag. Mine is dark blue with my photo;
+     Agent 1 is the brand blue; Agent 2 a lighter blue. They glide between
+     lines and drift a little while working. */
+  .hiw-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      transform 600ms cubic-bezier(0.3, 0.7, 0.2, 1),
+      opacity 300ms ease-out;
+  }
+  .hiw-cursor[data-on] {
+    opacity: 1;
+  }
+  .hiw-cursor[data-actor="uriel"] {
+    --c: var(--hiw-ink);
+  }
+  .hiw-cursor[data-actor="agent1"] {
+    --c: var(--hiw-brand);
+  }
+  .hiw-cursor[data-actor="agent2"] {
+    --c: var(--hiw-agent2);
+  }
+  .hiw-cursor__body {
+    position: relative;
+    display: block;
+  }
+  .hiw[data-mode="scroll"] .hiw-cursor__body {
+    animation: hiw-work 1.8s ease-in-out infinite alternate;
+  }
+  .hiw-cursor[data-actor="agent1"] .hiw-cursor__body {
+    animation-delay: -0.6s;
+  }
+  .hiw-cursor[data-actor="agent2"] .hiw-cursor__body {
+    animation-delay: -1.2s;
+  }
+  @keyframes hiw-work {
+    0% {
+      transform: translate(0, 0);
+    }
+    50% {
+      transform: translate(5px, -2px);
+    }
+    100% {
+      transform: translate(-3px, 3px);
+    }
+  }
+  .hiw-cursor__arrow {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: var(--c);
+    stroke: var(--background);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.15));
+  }
+  .hiw-cursor__name {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: var(--c);
+    color: var(--hiw-on-cursor);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+  }
+  .hiw-cursor[data-actor="uriel"] .hiw-cursor__name {
+    padding-left: 0.125rem;
+  }
+  .hiw-cursor__name .hiw-avatar {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  /* Phones and tablets: the stage names over one full-width card that stays
+     put; only its contents change. */
+  @media (max-width: 63.999rem) {
+    .hiw {
+      --gap: 0.25rem;
+      padding-block: 2.5rem;
+    }
+    .hiw-tab {
+      font-size: 0.75rem;
+    }
+    .hiw-lanes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .hiw-lane,
+    .hiw-ghost {
+      display: none;
+    }
+    .hiw-card {
+      transform: none;
+    }
+    .hiw-panel {
+      font-size: 0.9375rem;
+    }
+    .hiw-item--question,
+    .hiw-item--note,
+    .hiw-item--answer,
+    .hiw-item--context,
+    .hiw-item--fail,
+    .hiw-item--pass,
+    .hiw-item--code {
+      font-size: 0.8125rem;
+    }
+  }
+</style>

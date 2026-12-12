@@ -2,8 +2,9 @@
 /**
  * An endless, slowly drifting strip of tool logos and names (About page).
  * Each row is drawn twice so the loop has no seam; the copy is hidden from
- * screen readers. Hovering or focusing a row pauses it. With reduced motion
- * the rows stand still and wrap instead.
+ * screen readers. Hovering or focusing a row pauses it, and a Pause button
+ * stops it for keyboard and touch users too. With reduced motion the rows
+ * stand still and wrap instead (and the button is hidden).
  */
 import type { StackTool } from "@/data/tech-stack";
 
@@ -13,40 +14,85 @@ type Props = {
 const { rows } = Astro.props;
 ---
 
-<div class="marquee">
-  {
-    rows.map(row => (
-      <div
-        class:list={["marquee__row", row.reverse && "marquee__row--reverse"]}
-        style={`--marquee-count: ${row.tools.length}`}
-      >
-        {[false, true].map(copy => (
-          <ul
-            class="marquee__track"
-            aria-label={copy ? undefined : row.label}
-            aria-hidden={copy ? "true" : undefined}
-          >
-            {row.tools.map(t => (
-              <li class="marquee__item">
-                <svg
-                  role="img"
-                  viewBox="0 0 24 24"
-                  class="marquee__logo"
-                  aria-hidden="true"
-                >
-                  <path d={t.path} />
-                </svg>
-                <span>{t.name}</span>
-              </li>
-            ))}
-          </ul>
-        ))}
-      </div>
-    ))
-  }
+<div class="marquee-wrap" data-marquee>
+  <button
+    type="button"
+    class="marquee__toggle"
+    aria-pressed="false"
+    title="Pause the scrolling tool names"
+    data-marquee-toggle>Pause</button
+  >
+  <div class="marquee">
+    {
+      rows.map(row => (
+        <div
+          class:list={["marquee__row", row.reverse && "marquee__row--reverse"]}
+          style={`--marquee-count: ${row.tools.length}`}
+        >
+          {[false, true].map(copy => (
+            <ul
+              class="marquee__track"
+              aria-label={copy ? undefined : row.label}
+              aria-hidden={copy ? "true" : undefined}
+            >
+              {row.tools.map(t => (
+                <li class="marquee__item">
+                  <svg
+                    role="img"
+                    viewBox="0 0 24 24"
+                    class="marquee__logo"
+                    aria-hidden="true"
+                  >
+                    <path d={t.path} />
+                  </svg>
+                  <span>{t.name}</span>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      ))
+    }
+  </div>
 </div>
 
+<script>
+  for (const wrap of document.querySelectorAll<HTMLElement>("[data-marquee]")) {
+    const btn = wrap.querySelector<HTMLButtonElement>("[data-marquee-toggle]");
+    btn?.addEventListener("click", () => {
+      const paused = wrap.toggleAttribute("data-paused");
+      btn.setAttribute("aria-pressed", String(paused));
+      btn.textContent = paused ? "Play" : "Pause";
+      btn.title = paused
+        ? "Play the scrolling tool names"
+        : "Pause the scrolling tool names";
+    });
+  }
+</script>
+
 <style>
+  .marquee-wrap {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .marquee__toggle {
+    justify-self: end;
+    min-height: 2.75rem;
+    margin-inline: 1rem;
+    padding-inline: 1rem;
+    border: 1px solid var(--control-border);
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  @media (min-width: 40rem) {
+    .marquee__toggle {
+      margin-inline: 1.5rem;
+    }
+  }
+  .marquee-wrap[data-paused] .marquee__track {
+    animation-play-state: paused;
+  }
   .marquee {
     display: grid;
     gap: 0.25rem;
@@ -87,7 +133,7 @@ const { rows } = Astro.props;
     align-items: center;
     gap: 0.5rem;
     height: 2.375rem;
-    font-family: var(--ff-display);
+    font-family: var(--ff-body);
     font-size: 1rem;
     font-weight: 600;
     white-space: nowrap;
@@ -137,6 +183,9 @@ const { rows } = Astro.props;
       animation: none;
     }
     .marquee__track[aria-hidden] {
+      display: none;
+    }
+    .marquee__toggle {
       display: none;
     }
   }

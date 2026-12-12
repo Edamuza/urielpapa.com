@@ -38,19 +38,31 @@ const schema = [
   <div class="app-layout page-top">
     <Breadcrumbs crumbs={crumbs} />
     <PageIntro title={title} intro={intro} />
+    <p class="max-w-read mb-8">
+      Run a business? Start with{" "}
+      <a
+        href="/topics/tech-and-business"
+        title="Uriel Papa's writing on technology and business"
+        >Technology and Business</a
+      >.
+    </p>
     <ul class="max-w-read lg:grid lg:max-w-none lg:grid-cols-2 lg:gap-x-12">
       {
         hubs.map(h => (
           <li class="border-border border-b py-5 max-lg:first:pt-0 lg:[&:nth-child(-n+2)]:pt-0">
             <h2 class="h2">
-              <a href={`/topics/${h.id}`}>{h.data.title}</a>
+              <a
+                href={`/topics/${h.id}`}
+                class="no-underline hover:underline focus-visible:underline"
+                title={`Read Uriel Papa's writing on ${h.data.title}`}
+              >
+                {h.data.title}
+              </a>
             </h2>
             <p class="mt-2">{h.data.description}</p>
-            <p class="meta mt-2">
-              {count(h.id) === 0
-                ? "First posts coming soon"
-                : `${count(h.id)} ${count(h.id) === 1 ? "post" : "posts"}`}
-            </p>
+            {count(h.id) === 0 && (
+              <p class="meta mt-2">First posts coming soon</p>
+            )}
           </li>
         ))
       }

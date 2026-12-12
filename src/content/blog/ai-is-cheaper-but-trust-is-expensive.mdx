@@ -79,7 +79,7 @@ AI costs far less to run than it did a few years ago. Stanford's AI Index found 
 
 So the safe way to use AI with customers is simple. Make it check real data first, and keep a person on the final call for anything that touches money.
 
-I've worked on three AI systems that draft or send messages. At my old agency, I led and co-developed an [AI chatbot for Messenger and Instagram with n8n](/blog/n8n-messenger-instagram-chatbot). Then I built the [InboxPilot customer-inbox agent](/projects/inboxpilot) and a [job and client CRM](/projects/job-client-crm) that sends nothing without my approval. This post is part of my [AI, in Depth](/topics/ai) writing, and it explains the causes one by one, then what to do about them.
+I've worked on three AI systems that draft or send messages. At my old agency, I led and co-developed an [AI chatbot for Messenger and Instagram with n8n](/blog/n8n-messenger-instagram-chatbot). Then I built the [InboxPilot customer-inbox agent](/projects/inboxpilot) and a [job and client CRM](/projects/job-client-crm) that sends nothing without my approval. This post explains the causes one by one, then what to do about them.
 
 ## How much cheaper has AI become?
 
@@ -88,10 +88,6 @@ Inference means asking a trained model a question, and its price has dropped har
 Today's small models are cheap too. On [Google's Gemini API pricing page](https://aistudio.google.com/docs/pricing), checked November 20, 2026, Gemini 2.5 Flash-Lite is listed at US$0.10 per million input tokens and US$0.40 per million output tokens. Prices still move both ways, though. The same page lists some newer models at prices that double on December 1, 2026.
 
 My own numbers say the same thing. The first real scoring run of my job and client CRM judged 26 jobs for about US$0.0025 in total. If tokens are new to you, my post on [what tokenization is and why it decides AI cost](/blog/what-is-tokenization) explains how the bill is counted.
-
-![Rows of black network racks with blue and grey cabling in a data center room with a raised floor](../../assets/images/content/ai-is-cheaper-but-trust-is-expensive-1.jpg "Rows of black network racks with blue and grey cabling in a data center room")
-
-*AI runs in data centers like this one, and the cost per token fell sharply from 2022 to 2024. Photo: [Carl Lender from Sunrise, USA](https://commons.wikimedia.org/wiki/File:Datacenter_Server_Racks_%2822370909788%29.jpg "Carl Lender from Sunrise, USA's photo on Wikimedia Commons"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
 
 So for most small chatbots, I think the token bill is the small part. Trust is the big one.
 
@@ -114,10 +110,6 @@ In November 2022, after a death in the family, Jake Moffatt used the chatbot on 
 Air Canada argued it couldn't be held liable for its chatbot. The tribunal called that "a remarkable submission." It wrote: "It should be obvious to Air Canada that it is responsible for all the information on its website. It makes no difference whether the information comes from a static page or a chatbot."
 
 Air Canada also argued the correct information was on another page. The tribunal said the airline didn't explain why customers should have to double-check one part of its website against another. It found Mr. Moffatt had made out their claim of negligent misrepresentation. Air Canada was ordered to pay CA$812.02, including CA$650.88 in damages.
-
-![An Air Canada Airbus A330 in Star Alliance livery taxiing at Montréal airport](../../assets/images/content/ai-is-cheaper-but-trust-is-expensive-2.jpg "An Air Canada Airbus A330 in Star Alliance livery at Montréal airport")
-
-*Air Canada had to pay a customer after its website chatbot gave wrong bereavement-fare advice. Photo: [abdallahh](https://commons.wikimedia.org/wiki/File:Air_Canada_Airbus_A330_@YUL.jpg "abdallahh's photo on Wikimedia Commons"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
 
 The decision doesn't say what technology the chatbot ran on, and it's a Canadian small-claims ruling. But the principle travels well. OWASP's [2025 entry on LLM misinformation](https://genai.owasp.org/llmrisk/llm092025-misinformation/) uses this same case as its example of factual inaccuracy.
 
@@ -193,10 +185,6 @@ Customer chats are personal data, though. If you're in the Philippines, the [imp
 A clear handoff means the bot knows when to stop and a real person picks up the conversation with its history. Good triggers are a request for a human, a complaint, anything sensitive or a question the bot can't answer from its data.
 
 My n8n chatbot guide builds the handover in from the start. The model returns a flag when it shouldn't answer. The workflow then stops replying in that conversation, emails a person with the chat so far, and tells the customer someone will follow up. The logged conversation means the customer doesn't have to repeat everything.
-
-![Hands holding a smartphone and typing in a chat app with the emoji keyboard open](../../assets/images/content/ai-is-cheaper-but-trust-is-expensive-3.jpg "Hands typing a message in a chat app on a smartphone")
-
-*When a chat gets hard, the customer should reach a real person, fast. Photo: [Helar Lukats](https://commons.wikimedia.org/wiki/File:Whatsapp_texting.jpg "Helar Lukats's photo on Wikimedia Commons"), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/ "Creative Commons Attribution-ShareAlike 4.0 license").*
 
 ### Test before launch, and keep testing
 

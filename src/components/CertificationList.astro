@@ -9,7 +9,7 @@ const items = [...CERTIFICATIONS].sort((a, b) => b.date.localeCompare(a.date));
 <ul class="space-y-6">
   {
     items.map(c => (
-      <li class="border-border flex flex-col gap-4 rounded-lg border p-4 sm:flex-row">
+      <li class="border-border flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row">
         <a
           href={c.pdf ?? c.image.src}
           class="block shrink-0 sm:w-56"
@@ -20,7 +20,8 @@ const items = [...CERTIFICATIONS].sort((a, b) => b.date.localeCompare(a.date));
             src={c.image}
             alt={c.imageAlt}
             title={c.name}
-            width={448}
+            widths={[448, 768, 1152]}
+            sizes="(min-width: 64rem) 384px, (min-width: 40rem) 288px, 100vw"
             class="border-border w-full rounded border"
           />
         </a>

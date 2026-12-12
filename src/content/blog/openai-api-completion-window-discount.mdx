@@ -46,15 +46,11 @@ draft: false
 
 If you pay for the OpenAI API, jobs that can wait a few hours now cost less. On November 17, 2026, according to [OpenAI's API changelog](https://developers.openai.com/api/docs/changelog "OpenAI's API changelog entry for completion windows"), OpenAI added 2-hour and 8-hour completion windows to background mode in the Responses API, at 30% and 40% below Standard token rates. For a small team running reports, product descriptions or data clean-ups, that is a quick saving.
 
-This take is part of my [AI, in Depth](/topics/ai "AI, in Depth articles") writing. My take on [GPT-6 Sol and Luna](/news/gpt-6-sol-luna "GPT-6 Sol and Luna: OpenAI's cheaper GPT-6 models in the API") covers the model prices these discounts start from, and [what tokenization is](/blog/what-is-tokenization "What tokenization is and how AI pricing works") explains how token prices add up.
+My take on [GPT-6 Sol and Luna](/news/gpt-6-sol-luna "GPT-6 Sol and Luna: OpenAI's cheaper GPT-6 models in the API") covers the model prices these discounts start from, and [what tokenization is](/blog/what-is-tokenization "What tokenization is and how AI pricing works") explains how token prices add up.
 
 ## What happened?
 
 OpenAI's [background mode guide](https://developers.openai.com/api/docs/guides/background "OpenAI's background mode guide") now lists three completion windows: `soonest`, the default with no discount, `2h` at "30% below Standard", and `8h` at "40% below Standard". The guide says "Discounted completion windows are in public beta on GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, and GPT-6 Luna."
-
-![A glass hourglass in a brass frame on a wooden table, with white sand running into the lower bulb and sunlight striping the table](../../assets/images/content/openai-api-completion-window-discount-1.jpg "A glass hourglass in a brass frame on a wooden table, with white sand running into the lower bulb and sunlight striping the table")
-
-*Requests that can wait 2 or 8 hours now cost 30% to 40% less per token. Photo: [John Morgan](https://commons.wikimedia.org/wiki/File:Hourglass_with_sand.jpg "John Morgan's photo on Wikimedia Commons"), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/ "Creative Commons Attribution 2.0 license").*
 
 [OpenAI Developers announced it](https://x.com/OpenAIDevs/status/2123188195202617408 "OpenAI Developers' post on discounted completion windows") on X the next day:
 
@@ -70,10 +66,6 @@ The guide sets a few conditions:
 - **Follow-ups count too:** "The discount applies to model token rates on each eligible request, including follow-ups."
 - **Shared limits:** 2h and 8h requests "share the Batch/Background Rate Limit with Batch API jobs."
 - **Storage:** background mode "temporarily stores response data even when you set `store` to `false` or use Zero Data Retention."
-
-![The Makati skyline at night under a purple sky with streaking clouds, its lit towers rising above dark trees](../../assets/images/content/openai-api-completion-window-discount-2.jpg "The Makati skyline at night under a purple sky with streaking clouds, its lit towers rising above dark trees")
-
-*With the 8-hour window, a job sent in the evening can be ready by morning. Photo: [Benson Kua](https://www.flickr.com/photos/91545223@N00/6102243999 "Benson Kua's photo on Flickr"), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/ "Creative Commons Attribution-ShareAlike 2.0 license").*
 
 ## What does it mean for businesses and founders?
 

@@ -44,15 +44,11 @@ draft: false
 ---
 Anthropic has announced Enterprise Frontier Safeguards, a way for companies to keep the data Anthropic uses to detect misuse of Claude in their own cloud accounts instead of Anthropic's. It answers a trade-off Anthropic made on purpose: starting with Fable 5, it keeps data for 30 days. For anyone building with Claude for clients in finance, healthcare or law, it changes what you can promise about data.
 
-This take is part of my [Technology and Business](/topics/tech-and-business) writing, and it follows the data side of the Claude models I cover in [AI, in Depth](/topics/ai).
+This take follows the data side of the Claude models I cover in [AI, in Depth](/topics/ai).
 
 ## What happened?
 
 On September 1, 2026, Anthropic published [Enterprise Frontier Safeguards](https://www.anthropic.com/news/enterprise-frontier-safeguards), or EFS. The post explains that Anthropic introduced 30-day data retention starting with Fable 5. The reason is that serious misuse can be spread across many sessions and accounts, and spotting it means keeping data for a while.
-
-![A server room with rows of racks in a data center](../../assets/images/content/anthropic-enterprise-frontier-safeguards-1.jpg "A server room with rows of racks in a data center")
-
-*Anthropic's newest models keep data for 30 days so it can catch misuse. Photo: [BalticServers.com](https://commons.wikimedia.org/wiki/File:BalticServers_data_center.jpg "BalticServers.com's photo on Wikimedia Commons"), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/ "Creative Commons Attribution-ShareAlike 3.0 license").*
 
 Claude's official account announced EFS on Threads, inside its Fable 5.1 launch thread:
 
@@ -73,17 +69,9 @@ Anthropic's announcement video explains how customers shaped EFS. The [announcem
 * **Nothing else changes.** EFS does not change model behavior, API pricing or rate limits.
 * **Where it works.** Claude Code, Claude Enterprise, the Claude Platform, Amazon Bedrock, Claude Platform on AWS, Google's Agent Platform and Microsoft Foundry.
 
-![The inside of an opened hard disk drive](../../assets/images/content/anthropic-enterprise-frontier-safeguards-2.jpg "The inside of an opened hard disk drive")
-
-*Enterprise Frontier Safeguards move that stored data into the customer's own cloud. Photo: [Eric Gaba (Sting - fr:Sting) This image was created with CombineZP by 11 ( It was created out of 11 single images.).](https://commons.wikimedia.org/wiki/File:Seagate_ST33232A_hard_disk_inner_view.jpg "Eric Gaba (Sting - fr:Sting) This image was created with CombineZP by 11 ( It was created out of 11 single images.).'s photo on Wikimedia Commons"), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/ "Creative Commons Attribution-ShareAlike 3.0 license").*
-
 ## What does it mean for small businesses and founders?
 
-The main lesson is that data terms now differ by model, not just by provider. Anthropic introduced 30-day retention starting with Fable 5, so the model you pick can change how long your prompts are kept. Other providers draw the line in other places: OpenAI's [Agents API does not support zero data retention](https://developers.openai.com/api/docs/guides/agents-api/overview), for example, even with a self-hosted sandbox.
-
-![An empty, minimalist office meeting room](../../assets/images/content/anthropic-enterprise-frontier-safeguards-3.jpg "An empty, minimalist office meeting room")
-
-*Teams with strict data rules can now keep that data in a cloud account they control. Photo: [Breather](https://commons.wikimedia.org/wiki/File:Minimalist_meeting_room_%28Unsplash%29.jpg "Breather's photo on Wikimedia Commons"), [CC0](https://creativecommons.org/publicdomain/zero/1.0/ "Creative Commons CC0 1.0 public domain dedication").*
+The main lesson is that data terms now differ by model as well as by provider. Anthropic introduced 30-day retention starting with Fable 5, so the model you pick can change how long your prompts are kept. Other providers draw the line in other places: OpenAI's [Agents API does not support zero data retention](https://developers.openai.com/api/docs/guides/agents-api/overview), for example, even with a self-hosted sandbox.
 
 EFS itself is aimed at larger companies. The post speaks of "eligible customers" without defining them, and it does not mention Team or Pro plans or the consumer apps. A small business using the Claude app is unlikely to be eligible yet.
 

@@ -6,22 +6,26 @@ import sharp, { type OverlayOptions } from "sharp";
  * outside Astro too. src/utils/og.ts loads the fonts and images and wraps the
  * PNG in a Response.
  *
- * Two looks, both on black with the title on the left and a faint dot grid:
+ * Three looks, all on plain black with the title on the left and the name in
+ * a pine pill, the site's one brand colour (no dot grid, no glow):
  * - "portrait" (home page only): the hero portrait cut-out on the right with
- *   "URIEL PAPA" in outline type and a soft light behind it.
- * - "photo" (every other page): a freely licensed photo on the right half in
- *   black and white, fading into the black, with its credit in the corner.
+ *   "URIEL PAPA" in outline type behind it.
+ * - "photo" (project pages): the project's own screenshot on the right half,
+ *   in colour, fading into the black.
+ * - "none" (posts, news and every other page): type only. No stock photos.
  */
 export type OgCardFonts = {
-  /** Bricolage Grotesque 700 (woff). */
+  /** IBM Plex Sans 700 (woff). */
   display: ArrayBuffer;
-  /** Albert Sans 500 (woff). */
+  /** IBM Plex Sans 500 (woff). */
   body: ArrayBuffer;
 };
 
 export type OgCardArt =
   /** Transparent PNG or WebP of the portrait. */
   | { kind: "portrait"; image: Buffer }
+  /** Type only: the title runs the full width. */
+  | { kind: "none" }
   /** Any photo; it is cropped to fill the right half. */
   | {
       kind: "photo";
@@ -53,6 +57,8 @@ const H = 630;
 const INK = "#0a0a0a";
 const WHITE = "#f5f5f5";
 const MUTED = "#a3a3a3";
+/** The brand pine (--brand-fill in theme.css). */
+const PINE = "#134e4a";
 
 /** Portrait box, bottom-right. The image is scaled to this height. */
 const PORTRAIT_H = 586;
@@ -81,30 +87,13 @@ function titleSize(len: number) {
   return 80;
 }
 
-/** Dark background with a dot grid, optionally with a light behind (cx, 330). */
-function background(glowX?: number) {
+/** Plain black, with a thin pine rule along the bottom edge. */
+function background() {
   return svgBuf(
     W,
     H,
-    `<defs>
-    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="14" cy="14" r="1.5" fill="#ffffff" fill-opacity="0.16"/>
-    </pattern>
-    <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="${INK}" stop-opacity="1"/>
-      <stop offset="0.42" stop-color="${INK}" stop-opacity="0.9"/>
-      <stop offset="0.72" stop-color="${INK}" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="${glowX ?? 0}" cy="330" r="380" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
-      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.07"/>
-      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="100%" height="100%" fill="${INK}"/>
-  <rect width="100%" height="100%" fill="url(#dots)"/>
-  <rect width="100%" height="100%" fill="url(#fade)"/>
-  ${glowX === undefined ? "" : `<rect width="100%" height="100%" fill="url(#glow)"/>`}`
+    `<rect width="100%" height="100%" fill="${INK}"/>
+  <rect y="${H - 10}" width="100%" height="10" fill="${PINE}"/>`
   );
 }
 
@@ -123,7 +112,7 @@ export async function renderOgCard(input: OgCardInput): Promise<Buffer> {
     const left = W - PORTRAIT_RIGHT - info.width;
     const center = left + info.width / 2;
     textRight = left + 10;
-    base = background(center);
+    base = background();
 
     // Outline name behind the portrait, like the home hero.
     const outline = (text: string, top: number) =>
@@ -159,13 +148,15 @@ export async function renderOgCard(input: OgCardInput): Promise<Buffer> {
       top: H - 140,
       left,
     });
+  } else if (art.kind === "none") {
+    textRight = W - 72;
+    base = background();
   } else {
     const pw = W - PHOTO_LEFT;
+    // The project's own screenshot, in colour.
     const photo = await sharp(art.image)
       .rotate()
       .resize(pw, H, { fit: "cover", position: art.position ?? "attention" })
-      .grayscale()
-      .linear(1.12, -14)
       .png()
       .toBuffer();
     textRight = PHOTO_LEFT + 70;
@@ -300,16 +291,17 @@ export async function renderOgCard(input: OgCardInput): Promise<Buffer> {
               el("div", { display: "flex" }, line)
             )
           ),
-          // Byline: white pill like the site's main button, then the role
+          // Byline: the name in a pine pill like the site's main button, then
+          // the role
           el("div", { display: "flex", alignItems: "center", gap: 20 }, [
             el(
               "div",
               {
                 display: "flex",
                 alignItems: "center",
-                background: WHITE,
-                color: INK,
-                borderRadius: 14,
+                background: PINE,
+                color: WHITE,
+                borderRadius: 999,
                 padding: "12px 22px",
                 fontSize: 26,
                 fontFamily: "Display",

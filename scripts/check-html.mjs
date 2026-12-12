@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { STATIC_DIR } from "./lib/output.mjs";
 import { linkProblems } from "../src/utils/linkTitles.mjs";
 import { isPrivate } from "../src/lib/routes.mjs";
+import { retiredCtaLinks } from "../src/lib/cta.mjs";
 
 const ROOT = STATIC_DIR;
 
@@ -59,6 +60,9 @@ for (const file of htmlFiles(ROOT)) {
   for (const { href, problem } of linkProblems(html)) {
     problems.push(`${name}: link to ${href} ${problem}`);
   }
+  for (const { href } of retiredCtaLinks(html)) {
+    problems.push(`${name}: link to ${href} still says "Work with me"; the call to action is "Book a call" (GLOSSARY.md)`);
+  }
   for (const [tag] of html.matchAll(/<a\b[^>]*>/g)) {
     links++;
     const href = attr(tag, "href");
@@ -101,5 +105,5 @@ if (problems.length) {
   process.exit(1);
 }
 console.log(
-  `HTML check: all ${count} images have alt text and a title, all ${links} links have a descriptive title (RSS feed included) and every internal link resolves, and all ${pages} pages have Schema.org data.`,
+  `HTML check: all ${count} images have alt text and a title, all ${links} links have a descriptive title (RSS feed included), every internal link resolves, no link says "Work with me", and all ${pages} pages have Schema.org data.`,
 );

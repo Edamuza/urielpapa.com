@@ -3,7 +3,6 @@ import Layout from "@/layouts/Layout.astro";
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import PageIntro from "@/components/PageIntro.astro";
 import HubChip from "@/components/HubChip.astro";
-import { HUBS } from "@/data/hubs";
 import NewsletterBox from "@/components/NewsletterBox.astro";
 import Pagination from "@/components/Pagination.astro";
 import { formatDate, getNewsTakes, isoDate, postUrl } from "@/utils/content";
@@ -18,7 +17,7 @@ const pages = pageCount(allNews.length);
 const news = pageItems(allNews, page);
 const path = pageHref("/news", page);
 const pageLabel = page > 1 ? `Page ${page} of ${pages}` : "";
-const title = "Tech News, with Context";
+const title = "Tech news, with context";
 // Later pages get their own heading and a dated intro, so no two pages share an H1 or description.
 const span =
   news.length > 0
@@ -66,7 +65,7 @@ const schema = [
 ---
 
 <Layout
-  title={`Tech News, with Context${pageLabel ? ` (${pageLabel})` : ""}`}
+  title={`Tech news, with context${pageLabel ? ` (${pageLabel})` : ""}`}
   description={pageLabel
     ? `Uriel Papa's takes on AI, framework, search and marketing news from ${span}. ${pageLabel}.`
     : "Uriel Papa's takes on recent AI, framework, search and marketing news: what happened, what changed, why it matters and what to do about it."}
@@ -85,9 +84,7 @@ const schema = [
           ) : (
             [...months].map(([month, items]) => (
               <section class="mb-10">
-                <h2 class="h3 border-foreground bg-background sticky top-0 z-10 border-b py-2">
-                  {month}
-                </h2>
+                <h2 class="h3 border-foreground border-b py-2">{month}</h2>
                 <ul>
                   {items.map(n => {
                     const host = sourceHost(n.data.sourceUrl);
@@ -133,9 +130,20 @@ const schema = [
           )
         }
         <Pagination base="/news" page={page} pages={pages} label="News" />
+        <NewsletterBox
+          from="news-index"
+          heading="Get the news by email"
+          align="start"
+        />
       </div>
-      <aside class="flex flex-col gap-6 lg:pb-12" aria-label="About news takes">
-        <section class="rail-box" aria-labelledby="what-h">
+      <aside
+        class="flex flex-col gap-6 max-lg:order-first lg:self-start lg:pb-12"
+        aria-label="About news takes"
+      >
+        <section
+          class="border-border border-t pt-4 lg:border-t-0 lg:pt-2"
+          aria-labelledby="what-h"
+        >
           <h2 id="what-h" class="h3 mb-2">What's a news take?</h2>
           <p>
             A short post on one announcement: what happened, what changed, why
@@ -145,23 +153,6 @@ const schema = [
             >.
           </p>
         </section>
-        <section class="rail-box" aria-labelledby="news-topics-h">
-          <h2 id="news-topics-h" class="h3 mb-3">Browse by topic</h2>
-          <ul class="flex flex-wrap gap-2">
-            {
-              HUBS.map(h => (
-                <li>
-                  <HubChip hub={h.id} />
-                </li>
-              ))
-            }
-          </ul>
-        </section>
-        <NewsletterBox
-          from="news-index"
-          heading="Get the news by email"
-          variant="rail"
-        />
       </aside>
     </div>
   </div>

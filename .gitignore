@@ -34,3 +34,6 @@ public/pagefind
 compose.override.yaml
 .vercel/
 .env.local
+
+# raw photos waiting to be processed for the site
+photo-inbox/

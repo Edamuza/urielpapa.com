@@ -1,0 +1,383 @@
+---
+// Section 4, "Where is your business right now?": Uriel's version of the
+// "What I do" section on ilzam.dev (Uriel, 11 Dec 2026: same wording,
+// his context). Ilzam asks where a founder's product is; this asks where a
+// business owner's business is. Left: three services as rows with an icon,
+// a title and a short story. Right: the chosen one as a card with a chip,
+// "What you get", a checklist and one real result from RESULTS
+// (src/config.ts), linked to the page that states it. No prices, no
+// retainers, no demo cadence (PRODUCT.md: not stated by Uriel).
+//
+// Without JavaScript every row shows its card under it. With it, the rows
+// become tabs (WAI-ARIA tabs pattern: arrow keys move between them).
+import { RESULTS } from "@/config";
+import IconCircleCheck from "@/assets/icons/IconCircleCheck.svg";
+import IconWorld from "@/assets/icons/IconWorld.svg";
+import IconLayoutDashboard from "@/assets/icons/IconLayoutDashboard.svg";
+import IconMessageChatbot from "@/assets/icons/IconMessageChatbot.svg";
+
+const resultOf = (kind: string) => {
+  const r = RESULTS.find(x => x.kind === kind);
+  if (!r) throw new Error(`No RESULTS entry of kind "${kind}"`);
+  return r;
+};
+
+const SERVICES = [
+  {
+    id: "found",
+    Icon: IconWorld,
+    title: "Get Found Online",
+    story:
+      "When your website takes too long to open on a phone, people give up and call someone else. I build your website the way I built this one: it opens fast, it's easy for anyone to use, and Google can find it. AI does most of the typing, and I make every decision that matters.",
+    chip: "Website & SEO",
+    promise: "A website that opens fast, so more visitors call, book or buy.",
+    gets: [
+      "Photos that load quickly, even on a weak phone signal",
+      "Nothing that slows the page down while it opens",
+      "Easy to read and use for everyone, including people with poor eyesight",
+      "Set up so Google and AI tools like ChatGPT can find you",
+      "Checked on your real website before I call it done",
+    ],
+    // From the PageSpeed guide (12 Nov 2026 reports), not from RESULTS.
+    result: {
+      value: "A perfect 100 on Google's website check",
+      text: "(PageSpeed Insights), in all four areas, on phones and computers, for this website. Read how I did it.",
+      href: "/blog/pagespeed-insights-100-guide-for-business-owners",
+      title: "Read how urielpapa.com scored 100 on PageSpeed Insights",
+    },
+  },
+  {
+    id: "systems",
+    Icon: IconLayoutDashboard,
+    title: "Spreadsheets to System",
+    story:
+      "Your team runs on spreadsheets and group chats, and you pay per person for apps that don't talk to each other. I build one system around how your team already works, and I check every change before it ships.",
+    chip: "Business system",
+    promise: "One login for your team, built around the way you work.",
+    gets: [
+      "HR, sales, projects and accounting behind one login",
+      "Built around the way your team already works",
+      "Automatic checks on the parts that handle money and staff records",
+      "No more paying per seat for tools you've outgrown",
+    ],
+    result: resultOf("Save money"),
+  },
+  {
+    id: "messages",
+    Icon: IconMessageChatbot,
+    title: "AI That Answers for You",
+    story:
+      "You answer the same questions all day, and the leads who wait too long go to someone faster. I build an AI chatbot and the automation behind it, and a person still approves anything that could go wrong.",
+    chip: "AI automation",
+    promise: "Questions answered and leads saved, even after hours.",
+    gets: [
+      "Answers on Messenger, Instagram or your website",
+      "Books the consultation and logs the lead for you",
+      "A person approves anything that could go wrong",
+      "Every conversation saved, so you can see what people ask",
+    ],
+    result: resultOf("Automation"),
+  },
+] as const;
+---
+
+<section
+  id="services"
+  class="svc pt-20 pb-8 lg:pt-28"
+  aria-labelledby="svc-h"
+  data-svc
+>
+  <h2 id="svc-h" class="h-display max-w-3xl">
+    Where is your <span class="marker">business</span> right now?
+  </h2>
+
+  <div class="svc-layout mt-8 lg:mt-12">
+    <div class="svc-tabs" role="tablist" aria-label="What I do" hidden>
+      {
+        SERVICES.map((s, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`svc-tab-${s.id}`}
+            aria-controls={`svc-panel-${s.id}`}
+            aria-selected={i === 0 ? "true" : "false"}
+            tabindex={i === 0 ? 0 : -1}
+            class="svc-tab"
+            style={`--svc-i: ${i}`}
+          >
+            <span class="svc-tab__title">
+              <s.Icon class="svc-tab__icon" aria-hidden="true" />
+              {s.title}
+            </span>
+            <span class="svc-tab__story">{s.story}</span>
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="svc-panels">
+      {
+        SERVICES.map((s, i) => (
+          <div
+            id={`svc-panel-${s.id}`}
+            class="svc-card"
+            role="tabpanel"
+            aria-labelledby={`svc-tab-${s.id}`}
+            data-index={i}
+            style={`--svc-i: ${i}`}
+          >
+            <div class="svc-card__intro">
+              <p class="svc-card__service">{s.title}</p>
+              <p class="text-muted-foreground">{s.story}</p>
+            </div>
+            <span class="svc-chip">{s.chip}</span>
+            <h3 class="h3 mt-4 text-xl sm:text-2xl">What you get</h3>
+            <p class="text-muted-foreground mt-2">{s.promise}</p>
+            <ul class="svc-gets mt-5">
+              {s.gets.map(g => (
+                <li>
+                  <IconCircleCheck class="svc-check" aria-hidden="true" />
+                  <span>{g}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="svc-proof">
+              Done before:{" "}
+              <a href={s.result.href} title={s.result.title}>
+                {s.result.value} {s.result.text}
+              </a>
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  // Turn the stacked cards into tabs: show the rows, hide every card but
+  // the chosen one, and move with the arrow keys, Home and End.
+  for (const root of document.querySelectorAll<HTMLElement>("[data-svc]")) {
+    const list = root.querySelector<HTMLElement>('[role="tablist"]');
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    if (!list || tabs.length === 0) continue;
+    list.hidden = false;
+    root.dataset.tabs = "";
+
+    // On phones each card opens under its own row, so closing a card above
+    // the chosen row would pull that row up the screen. Keep the row where
+    // the reader tapped it.
+    const select = (i: number, focus = false) => {
+      const before = tabs[i].getBoundingClientRect().top;
+      tabs.forEach((t, j) => {
+        const on = i === j;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        panels[j].hidden = !on;
+      });
+      const shift = tabs[i].getBoundingClientRect().top - before;
+      if (shift !== 0) window.scrollBy({ top: shift, behavior: "instant" });
+      if (focus) tabs[i].focus({ preventScroll: true });
+    };
+
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(i));
+      t.addEventListener("keydown", e => {
+        const last = tabs.length - 1;
+        const to =
+          e.key === "ArrowDown" || e.key === "ArrowRight"
+            ? (i + 1) % tabs.length
+            : e.key === "ArrowUp" || e.key === "ArrowLeft"
+              ? (i - 1 + tabs.length) % tabs.length
+              : e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? last
+                  : -1;
+        if (to < 0) return;
+        e.preventDefault();
+        select(to, true);
+      });
+    });
+    select(0);
+  }
+</script>
+
+<style>
+  .svc-layout {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .svc[data-tabs] .svc-layout {
+    @media (min-width: 64rem) {
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+      gap: 4rem;
+      align-items: start;
+    }
+  }
+
+  /* The services: rows with a hairline between them. The chosen one is in
+     full colour with a brand rule on its left; the others are muted. */
+  .svc-tabs {
+    display: grid;
+  }
+  .svc-tabs[hidden] {
+    display: none;
+  }
+  .svc-tab {
+    display: grid;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 1.25rem 0 1.25rem 1.25rem;
+    border-left: 3px solid transparent;
+    text-align: start;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition:
+      color 200ms,
+      border-left-color 200ms;
+  }
+  .svc-tab + .svc-tab {
+    border-top: 1px solid var(--border);
+  }
+  .svc-tab:hover {
+    color: var(--foreground);
+  }
+  .svc-tab[aria-selected="true"] {
+    border-left-color: var(--brand);
+    color: var(--foreground);
+  }
+  .svc-tab__title {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: clamp(1.125rem, 1.6vw, 1.3125rem);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .svc-tab__icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--muted-foreground);
+  }
+  .svc-tab__story {
+    line-height: 1.65;
+    color: var(--muted-foreground);
+  }
+  /* On phones the rows stay short: only the chosen one tells its story. */
+  @media (max-width: 63.99rem) {
+    .svc-tab:not([aria-selected="true"]) .svc-tab__story {
+      display: none;
+    }
+  }
+  /* Below 64rem the rows and cards interleave into an accordion: each card
+     opens directly under its row. The two wrappers step aside
+     (display: contents) so rows and cards share one grid, ordered by
+     --svc-i. */
+  @media (max-width: 63.99rem) {
+    .svc[data-tabs] .svc-layout {
+      gap: 0;
+    }
+    .svc[data-tabs] .svc-tabs,
+    .svc[data-tabs] .svc-panels {
+      display: contents;
+    }
+    .svc[data-tabs] .svc-tab {
+      order: calc(var(--svc-i) * 2);
+    }
+    /* .svc-panels adds weight to beat the desktop `.svc-card + .svc-card`. */
+    .svc[data-tabs] .svc-panels .svc-card {
+      order: calc(var(--svc-i) * 2 + 1);
+      margin: 0.25rem 0 1.5rem;
+    }
+  }
+
+  /* The card for the chosen service. */
+  .svc-card {
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--background);
+    box-shadow: 0 12px 32px -20px rgb(0 0 0 / 0.25);
+    @media (min-width: 40rem) {
+      padding: 1.75rem 2rem 2rem;
+    }
+  }
+  .svc-card + .svc-card {
+    margin-top: 1.5rem;
+  }
+  .svc[data-tabs] .svc-card + .svc-card {
+    margin-top: 0;
+  }
+  .svc[data-tabs] .svc-card {
+    animation: svc-in 0.4s var(--ease-out-strong) both;
+  }
+  @keyframes svc-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .svc[data-tabs] .svc-card {
+      animation: none;
+    }
+  }
+  /* The service's own title and story show in the card only without tabs. */
+  .svc-card__intro {
+    display: grid;
+    gap: 0.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .svc-card__service {
+    font-weight: 600;
+  }
+  .svc[data-tabs] .svc-card__intro {
+    display: none;
+  }
+  .svc-chip {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: var(--brand-tint);
+    color: var(--brand-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .svc-gets {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .svc-gets li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+  }
+  .svc-check {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.15rem;
+    color: var(--brand);
+  }
+  /* The real result: a quiet line under a hairline, no grey box. */
+  .svc-proof {
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.9375rem;
+    font-style: italic;
+    color: var(--muted-foreground);
+  }
+  .svc-proof a {
+    color: inherit;
+    text-decoration-color: var(--border);
+  }
+  .svc-proof a:hover {
+    color: var(--foreground);
+  }
+</style>
