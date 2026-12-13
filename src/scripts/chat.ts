@@ -24,9 +24,12 @@ function cite(answer: HTMLElement, text: string, sources: Source[]) {
       source ? sourceLink(source, part) : document.createTextNode(part)
     );
   }
+  // List only the pages the answer actually cites.
+  const cited = sources.filter(s => text.includes(`[${s.n}]`));
+  if (!cited.length) return;
   const list = document.createElement("ul");
   list.setAttribute("aria-label", "Sources");
-  for (const source of sources) {
+  for (const source of cited) {
     const item = document.createElement("li");
     item.append(sourceLink(source, `[${source.n}] ${source.title}`));
     list.append(item);

@@ -11,6 +11,23 @@ export const MODELS = [
 /** Longest answer, in tokens (about 300 words; answers are 2 to 5 sentences). */
 export const MAX_TOKENS = 450;
 
+/**
+ * Reasoning tokens count against max_tokens on OpenRouter. Haiku 5.5 reasons
+ * at "medium" by default, which cut answers off mid-sentence in production,
+ * so it is switched off. GLM 5.3 Flash must reason (default "max"), so it
+ * reasons at "low", hidden, with room for the answer on top.
+ */
+const OPTIONS: Record<string, Record<string, unknown>> = {
+  "anthropic/claude-haiku-5.5": {
+    max_tokens: MAX_TOKENS,
+    reasoning: { effort: "none" },
+  },
+  "z-ai/glm-5.3-flash": {
+    max_tokens: MAX_TOKENS + 1500,
+    reasoning: { effort: "low", exclude: true },
+  },
+};
+
 export const modelReady = () => Boolean(OPENROUTER_API_KEY);
 
 type Msg = { role: string; content: string };
@@ -36,6 +53,7 @@ async function open(
       stream: true,
       max_tokens: MAX_TOKENS,
       temperature: 0.2,
+      ...OPTIONS[model],
       // A stable, anonymous per-session id helps OpenRouter spot abuse.
       user,
       // Only providers that don't keep or train on prompts.
@@ -54,12 +72,14 @@ export function answer(
   messages: Msg[],
   user: string,
   signal: AbortSignal,
-  onAttempt: (model: string, fallback: boolean) => void
+  onAttempt: (model: string, fallback: boolean) => void,
+  onFinish?: (reason: string) => void
 ) {
   return streamModels(
     MODELS,
     (model, attempt) => open(model, messages, user, attempt),
     signal,
-    onAttempt
+    onAttempt,
+    { onFinish }
   );
 }

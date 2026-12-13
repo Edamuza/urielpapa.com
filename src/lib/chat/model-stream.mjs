@@ -1,5 +1,5 @@
 // Provider keep-alives and empty content do not count as progress.
-export async function* deltas(body, signal) {
+export async function* deltas(body, signal, onFinish) {
   const reader = body
     .pipeThrough(new TextDecoderStream(), { signal })
     .getReader();
@@ -18,6 +18,7 @@ export async function* deltas(body, signal) {
         const choice = event.choices?.[0];
         if (event.error || choice?.finish_reason === "error")
           throw new Error("model stream error");
+        if (choice?.finish_reason) onFinish?.(choice.finish_reason);
         const text = choice?.delta?.content;
         if (typeof text === "string" && text) yield text;
       }
@@ -31,13 +32,14 @@ export async function* deltas(body, signal) {
  * @param {(model:string,signal:AbortSignal)=>Promise<ReadableStream<Uint8Array>>} open
  * @param {AbortSignal} signal
  * @param {(model:string,fallback:boolean)=>void} onAttempt
+ * @param {{ first?: number, idle?: number, overall?: number, onFinish?: (reason: string) => void }} [options]
  */
 export async function* streamModels(
   models,
   open,
   signal,
   onAttempt,
-  { first = 8000, idle = 10000, overall = 30000 } = {}
+  { first = 8000, idle = 10000, overall = 30000, onFinish } = {}
 ) {
   const deadline = AbortSignal.any([signal, AbortSignal.timeout(overall)]);
   for (const [i, model] of models.entries()) {
@@ -50,7 +52,7 @@ export async function* streamModels(
     try {
       onAttempt(model, i > 0);
       const body = await open(model, attempt);
-      for await (const text of deltas(body, attempt)) {
+      for await (const text of deltas(body, attempt, onFinish)) {
         attempt.throwIfAborted();
         if (!started && !text.trim()) continue;
         started = true;

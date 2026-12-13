@@ -48,6 +48,8 @@ export const POST: APIRoute = async context => {
     coverage: 0,
     hits: 0,
     questionLength: 0,
+    finish: null as string | null,
+    answerLength: 0,
   };
   const finish = async (outcome: string) => {
     // eslint-disable-next-line no-console -- one anonymous event, no free text or identifiers
@@ -131,11 +133,15 @@ export const POST: APIRoute = async context => {
             (model, fallback) => {
               metrics.model = model;
               metrics.fallback = fallback;
+            },
+            reason => {
+              metrics.finish = reason;
             }
           )) {
             signal.throwIfAborted();
             metrics.ttftMs ??= Date.now() - start;
             text += delta;
+            metrics.answerLength = text.length;
             send("delta", delta);
           }
           signal.throwIfAborted();

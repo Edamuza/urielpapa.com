@@ -99,3 +99,16 @@ test("after a delta, idle failure or cancellation cannot splice in a second answ
     assert.deepEqual(calls, ["first"]);
   }
 });
+
+test("the model's finish reason is reported, so cut-off answers show in the logs", async () => {
+  const reasons = [];
+  const stop =
+    'data: {"choices":[{"delta":{"content":"Half an"},"finish_reason":"length"}]}\n\n';
+  const text = await Array.fromAsync(
+    attempts(async () => new Response(stop + end).body, undefined, {
+      onFinish: r => reasons.push(r),
+    })
+  );
+  assert.deepEqual(text, ["Half an"]);
+  assert.deepEqual(reasons, ["length"]);
+});
