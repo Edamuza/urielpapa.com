@@ -49,7 +49,19 @@ export function chatVoice(
     } = navigator;
     const fallback = (reason: string) => log(`browser fallback: ${reason}`);
     if (device.connection?.saveData) return fallback("data saver");
-    if ((device.deviceMemory ?? 4) < 4) return fallback("low memory");
+    // The natural voice needs hundreds of MB of memory. iOS kills a tab
+    // that goes over its limit ("Can't open this page"), and iPhones don't
+    // report deviceMemory, so phones and tablets keep the built-in voice.
+    // iPadOS reports itself as a Mac; touch points give it away.
+    const touchMac =
+      /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+    if (
+      /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+      touchMac ||
+      !matchMedia("(pointer: fine)").matches
+    )
+      return fallback("phone or tablet");
+    if ((device.deviceMemory ?? 8) < 8) return fallback("low memory");
     if (
       !context ||
       typeof Worker === "undefined" ||
