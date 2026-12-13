@@ -36,7 +36,8 @@ export function mountChat(panel: HTMLElement) {
   const retry = panel.querySelector<HTMLButtonElement>("#chat-retry")!;
   const desktop = matchMedia("(min-width: 64rem) and (pointer: fine)");
   const change = panel.querySelector<HTMLButtonElement>("#chat-change")!;
-  const transcript = panel.querySelector<HTMLElement>("#chat-transcript")!;
+  const sheet = panel.querySelector<HTMLDialogElement>("#chat-orb")!;
+  let orb: ReturnType<typeof import("./chat-orb").attachOrb> | undefined;
   const resend = panel.querySelector<HTMLButtonElement>("#chat-resend")!;
   let speaking = false;
   let blocked = false;
@@ -90,11 +91,11 @@ export function mountChat(panel: HTMLElement) {
       panel.querySelector("#chat-voice-status")!.textContent = loading
         ? "Loading natural voice…"
         : "";
-    }
+    },
+    node => orb?.meter(node)
   );
   let typing = false;
   let failedVoice = false;
-  let listening = false;
   let sitekey = "";
   let request: AbortController | undefined;
   let pending = "";
@@ -110,7 +111,7 @@ export function mountChat(panel: HTMLElement) {
 
   function controls() {
     const keyboard = desktop.matches || typing;
-    const busy = !!request || listening;
+    const busy = !!request;
     input.hidden = !keyboard;
     input.minLength = awaitingName ? 1 : 2;
     input.readOnly = busy;
@@ -122,16 +123,11 @@ export function mountChat(panel: HTMLElement) {
     change.textContent = name ? `Not ${name}? Change` : "";
     resend.hidden = !pending || busy || keyboard;
     mic.classList.toggle("talk", !keyboard);
-    type.hidden =
-      !sitekey || keyboard || busy || (voice.canListen && !failedVoice);
+    type.hidden = !sitekey || keyboard || busy;
     stop.hidden = !busy && !speaking;
     stop.setAttribute(
       "aria-label",
-      speaking
-        ? "Stop reading"
-        : listening
-          ? "Stop listening"
-          : "Stop answering"
+      speaking ? "Stop reading" : "Stop answering"
     );
     examples.hidden = busy || log.childElementCount > 1;
     form.hidden = !sitekey || (!keyboard && !voice.canListen && !busy);
@@ -140,7 +136,7 @@ export function mountChat(panel: HTMLElement) {
   }
 
   function focusControl() {
-    if (!sitekey) return;
+    if (!sitekey || sheet.open) return;
     const target = !stop.hidden
       ? stop
       : !input.hidden
@@ -153,8 +149,6 @@ export function mountChat(panel: HTMLElement) {
 
   function cancel() {
     voice.stop();
-    transcript.textContent = "";
-    listening = false;
     request?.abort();
     request = undefined;
     controls();
@@ -162,6 +156,14 @@ export function mountChat(panel: HTMLElement) {
 
   async function open() {
     const restore = document.activeElement === retry;
+    const phoneMic =
+      dialog &&
+      !restore &&
+      !desktop.matches &&
+      voice.canListen &&
+      !typing &&
+      !failedVoice;
+    if (phoneMic) voice.unlock();
     if (dialog && !dialog.open) {
       dialog.showModal();
       vv?.addEventListener("resize", fit);
@@ -197,17 +199,24 @@ export function mountChat(panel: HTMLElement) {
         ? "This browser doesn't support voice input."
         : "";
     controls();
-    if (dialog || restore) focusControl();
+    if (phoneMic && !document.hidden) void startVoice();
+    else if (dialog || restore) focusControl();
   }
 
-  async function ask(raw: string, byVoice = false, forName = awaitingName) {
-    if (request || listening || !sitekey) return;
+  async function ask(raw: string, byVoice = false) {
+    if (request || !sitekey) return;
+    const forName = awaitingName;
     // A single letter can be a complete name, but not an API question.
     const q =
       forName && /^\p{L}$/u.test(raw.trim())
         ? { ok: true as const, text: raw.trim() }
         : cleanQuestion(raw);
     if (!q.ok) {
+      if (byVoice) {
+        append(q.error);
+        orb?.answer(q.error);
+        return;
+      }
       status.textContent = q.error;
       focusControl();
       return;
@@ -243,25 +252,22 @@ export function mountChat(panel: HTMLElement) {
         // A silent or unavailable voice may complete synchronously.
         request = undefined;
         controls();
-        if (byVoice || aloud.checked)
-          voice.speak(
-            result.reply,
-            byVoice && (forName || result.name)
-              ? () => listen(false, false)
-              : undefined
-          );
+        if (byVoice) orb?.answer(result.reply);
+        else if (aloud.checked) voice.speak(result.reply);
         else live.textContent = result.reply;
         focusControl();
         return;
       }
-      status.textContent = "Looking through my website…";
+      if (!byVoice) status.textContent = "Looking through my website…";
       const body = await requestAnswer(
         { question: result.question, name },
         sitekey,
-        check,
+        byVoice && orb ? orb.check : check,
         task.signal,
         active => {
-          if (!task.signal.aborted)
+          if (task.signal.aborted) return;
+          if (byVoice) orb?.checking(active);
+          else
             status.textContent = active
               ? "Please finish the quick spam check below."
               : "Looking through my website…";
@@ -283,22 +289,34 @@ export function mountChat(panel: HTMLElement) {
       if (!text.trim())
         throw new ChatError("I didn't get an answer. Please try again.");
       const follow = atBottom();
-      cite(answer, text, sources);
+      const list = cite(answer, text, sources);
       if (follow) log.scrollTop = log.scrollHeight;
-      if (aloud.checked || byVoice) voice.speak(text);
+      if (byVoice) orb?.answer(text, list);
+      else if (aloud.checked) voice.speak(text);
       else live.textContent = spoken(text);
     } catch (error) {
       if (task.signal.aborted) return;
-      status.textContent =
+      const message =
         error instanceof ChatError
           ? error.message
           : "I couldn't get an answer. Please try again.";
+      if (byVoice) {
+        answer.textContent = message;
+        request = undefined;
+        if (error instanceof ChatError && error.status === 429)
+          orb?.limit(message);
+        else orb?.end();
+        return;
+      }
+      status.textContent = message;
       turn.remove();
       pending = q.text;
       input.value = q.text;
     } finally {
       if (task.signal.aborted) {
-        turn.remove();
+        if (byVoice)
+          answer.textContent = text ? `${text} (Stopped.)` : "Stopped.";
+        else turn.remove();
         controls();
       }
       if (request === task) {
@@ -310,80 +328,64 @@ export function mountChat(panel: HTMLElement) {
     }
   }
 
-  function say(text: string, done?: () => void) {
+  function append(text: string) {
     const line = document.createElement("p");
     line.textContent = text;
     log.append(line);
     controls();
     log.scrollTop = log.scrollHeight;
-    live.textContent = voice.canSpeak ? "" : spoken(text);
-    voice.speak(text, done);
   }
-  function listen(forName = false, fromTap = true) {
-    listening = true;
-    controls();
-    focusControl();
-    status.textContent = forName ? "Listening for your name…" : "Listening…";
-    voice.listen(
-      text => {
-        transcript.textContent = text;
-      },
-      text => {
-        listening = false;
-        failedVoice = false;
-        blocked = false;
-        transcript.textContent = "";
-        status.textContent = "";
-        controls();
-        void ask(text, true, forName);
-      },
-      reason => {
-        listening = false;
-        transcript.textContent = "";
-        const refused =
-          reason === "not-allowed" || reason === "service-not-allowed";
-        // iPhones may refuse to open the microphone when listening starts on
-        // its own after the greeting, not from a tap. That is not a block:
-        // ask for a tap, which starts listening inside the gesture.
-        if (refused && !fromTap) {
-          status.textContent = forName
-            ? "Tap the mic and tell me your name."
-            : "Tap the mic to talk.";
-          controls();
-          focusControl();
-          return;
-        }
-        const unavailable =
-          refused || reason === "audio-capture" || reason === "network";
-        blocked = refused;
-        failedVoice = unavailable;
-        const message = refused
-          ? "Microphone access is blocked. On iPhone, check Settings > Safari > Microphone, and that Siri & Dictation is on."
-          : unavailable
-            ? "I couldn't use your microphone. You can type your question instead."
-            : "I didn't hear a question. Please try again.";
-        status.textContent = forName && !unavailable ? "" : message;
-        if (forName && !unavailable) {
-          awaitingName = false;
-          say("No problem. What would you like to know?");
-        }
-        controls();
-        focusControl();
-      },
-      !fromTap
-    );
-  }
-  function startVoice() {
+
+  async function startVoice() {
+    if (request || sheet.open) return;
+    voice.silence();
     voice.unlock(true);
-    if (awaitingName) return listen(true);
+    status.textContent = "";
+    if (!orb) {
+      const task = new AbortController();
+      request = task;
+      controls();
+      try {
+        const { attachOrb } = await import("./chat-orb");
+        if (task.signal.aborted || document.hidden || (dialog && !dialog.open))
+          return;
+        orb = attachOrb(panel, {
+          voice,
+          append,
+          cancel,
+          ask(text) {
+            failedVoice = blocked = false;
+            void ask(text, true);
+          },
+          failed(refused) {
+            failedVoice = true;
+            blocked = refused;
+            status.textContent = refused
+              ? "Microphone access is blocked. On iPhone, check Settings > Safari > Microphone, and that Siri & Dictation is on."
+              : "I couldn't use your microphone. You can type your question instead.";
+          },
+          ended() {
+            if (debugBox) log.before(debugBox);
+            log.scrollTop = log.scrollHeight;
+            if (!dialog || dialog.open) mic.focus({ preventScroll: true });
+          },
+        });
+      } catch {
+        failedVoice = true;
+        status.textContent =
+          "Voice didn't load. You can type your question instead.";
+        return;
+      } finally {
+        if (request === task) request = undefined;
+        controls();
+      }
+    }
+    if (debugBox) sheet.prepend(debugBox);
     if (!asked && !name) {
       awaitingName = true;
       setVisitor(undefined, true);
-      status.textContent = "";
-      say("Hi, I'm the assistant on Uriel's website. What's your name?", () =>
-        listen(true, false)
-      );
-    } else listen();
+      orb.start("Hi, I'm the assistant on Uriel's website. What's your name?");
+    } else orb.start();
   }
   mic.addEventListener("click", startVoice);
   change.addEventListener("click", () => {
@@ -392,10 +394,12 @@ export function mountChat(panel: HTMLElement) {
     setVisitor(undefined, false);
     focusControl();
   });
-  resend.addEventListener("click", () => {
+  // Keep every typed path in the originating gesture, before import or fetch.
+  function sendText(text: string) {
     if (aloud.checked) voice.unlock();
-    void ask(pending);
-  });
+    void ask(text);
+  }
+  resend.addEventListener("click", () => sendText(pending));
   input.addEventListener("input", () => {
     typing = true;
     pending = "";
@@ -425,8 +429,7 @@ export function mountChat(panel: HTMLElement) {
   });
   form.addEventListener("submit", e => {
     e.preventDefault();
-    if (aloud.checked) voice.unlock();
-    void ask(input.value);
+    sendText(input.value);
   });
   input.addEventListener("keydown", e => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -435,10 +438,7 @@ export function mountChat(panel: HTMLElement) {
     }
   });
   for (const button of examples.querySelectorAll("button")) {
-    button.addEventListener("click", () => {
-      if (aloud.checked) voice.unlock();
-      void ask(button.textContent ?? "");
-    });
+    button.addEventListener("click", () => sendText(button.textContent ?? ""));
   }
   retry.addEventListener("click", open);
   launch?.addEventListener("click", open);
@@ -446,24 +446,31 @@ export function mountChat(panel: HTMLElement) {
     .querySelector("#chat-close")
     ?.addEventListener("click", () => dialog?.close());
   dialog?.addEventListener("click", e => {
-    if (e.target !== dialog) return;
-    const r = dialog.getBoundingClientRect();
+    const modal = sheet.open ? sheet : dialog;
+    if (e.target !== modal) return;
+    const r = modal.getBoundingClientRect();
     if (
       e.clientX < r.left ||
       e.clientX > r.right ||
       e.clientY < r.top ||
       e.clientY > r.bottom
-    )
+    ) {
+      orb?.end();
       dialog.close();
+    }
   });
   dialog?.addEventListener("close", () => {
     vv?.removeEventListener("resize", fit);
     vv?.removeEventListener("scroll", fit);
     fit();
+    orb?.end();
     cancel();
     launch?.setAttribute("aria-expanded", "false");
     launch?.focus({ preventScroll: true });
   });
-  window.addEventListener("pagehide", cancel);
+  window.addEventListener("pagehide", () => {
+    orb?.end();
+    cancel();
+  });
   void open();
 }

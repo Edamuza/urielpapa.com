@@ -103,20 +103,20 @@ export async function requestAnswer(
       signal,
     });
   const message = (data: { message?: unknown } | null) =>
-    new ChatError(
-      typeof data?.message === "string" ? data.message : unavailable
-    );
+    typeof data?.message === "string" ? data.message : unavailable;
   let response = await post("/api/chat", payload);
   if (response.status === 401) {
     const error = await readJson(response);
-    if (error?.code !== "session") throw message(error);
+    if (error?.code !== "session")
+      throw new ChatError(message(error), response.status);
     checking(true);
     const token = await verify(sitekey, container, signal);
     const session = await post(sessionPath, { token });
     const result = await readJson(session);
     if (session.status === 429 && payload.name)
-      throw new ChatError(`Sorry, ${payload.name}. ${message(result).message}`);
-    if (!session.ok || result?.ok !== true) throw message(result);
+      throw new ChatError(`Sorry, ${payload.name}. ${message(result)}`, 429);
+    if (!session.ok || result?.ok !== true)
+      throw new ChatError(message(result), session.status);
     checking(false);
     response = await post("/api/chat", payload);
     if (response.status === 401)
@@ -124,7 +124,8 @@ export async function requestAnswer(
         "Please allow cookies for this site to use the chat."
       );
   }
-  if (!response.ok) throw message(await readJson(response));
+  if (!response.ok)
+    throw new ChatError(message(await readJson(response)), response.status);
   if (!response.body) throw new ChatError(unavailable);
   return response.body;
 }

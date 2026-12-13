@@ -1,0 +1,181 @@
+html:has(#chat-orb[open]) {
+  overflow: hidden;
+}
+
+/* On /ask the underlying transcript can be wider or lower than the modal. */
+section#chat:has(#chat-orb[open]) > :not(#chat-orb) {
+  visibility: hidden;
+}
+
+dialog#chat #chat-orb::backdrop {
+  background: transparent;
+}
+
+#chat-orb {
+  text-align: center;
+  gap: 0.75rem;
+  container-type: size;
+}
+
+@media (min-width: 64rem) and (pointer: fine) {
+  section#chat #chat-orb {
+    inset: 0;
+    margin: auto;
+    width: min(42rem, 100% - 2rem);
+    height: min(40rem, 100dvh - 2rem);
+  }
+}
+
+.orb-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  padding: 1.5rem 1rem 0;
+}
+
+#orb-talk {
+  position: relative;
+  flex: none;
+  width: clamp(5rem, min(62cqw, 39cqh), 18rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: auto 0 clamp(2rem, 6cqh, 3rem);
+  outline-offset: 8px;
+}
+
+#orb-talk::before,
+#orb-talk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+#orb-talk::before {
+  --glow: color-mix(in srgb, var(--brand) 38%, var(--on-brand));
+  --deep: color-mix(in srgb, var(--brand-fill) 58%, black);
+  background:
+    radial-gradient(ellipse at 34% 19%, var(--glow), transparent 54%),
+    radial-gradient(ellipse at 75% 96%, var(--brand) 2%, transparent 50%),
+    radial-gradient(
+      circle at 30% 37%,
+      var(--brand-fill) 29%,
+      var(--deep) 71%,
+      var(--brand) 87%
+    );
+  box-shadow:
+    inset 0 -3px 8px color-mix(in srgb, var(--glow) 55%, transparent),
+    0 0 0 7px color-mix(in srgb, var(--brand) 8%, transparent),
+    0 12px 28px color-mix(in srgb, var(--brand) 17%, transparent);
+}
+
+#orb-talk::after {
+  inset: -8%;
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
+}
+
+[data-state="paused"] #orb-talk::before {
+  background: radial-gradient(
+    circle at 40% 30%,
+    var(--background),
+    var(--brand-tint) 63%,
+    var(--brand)
+  );
+  border: 1px solid var(--brand);
+}
+
+[data-state="thinking"] #orb-talk::before {
+  background:
+    radial-gradient(closest-side, var(--deep), transparent),
+    conic-gradient(
+      var(--brand),
+      var(--glow),
+      var(--brand-fill),
+      var(--deep),
+      var(--brand)
+    );
+}
+
+[data-state="speaking"] #orb-talk::before {
+  --glow: var(--on-brand);
+  transform: scale(var(--level, 1));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-state="listening"] #orb-talk::before {
+    animation: orb-breathe 3.6s ease-in-out infinite;
+  }
+  [data-state="thinking"] #orb-talk::before {
+    animation: orb-turn 4s linear infinite;
+  }
+  [data-state="speaking"] #orb-talk:not([data-meter])::before {
+    animation: orb-speak 1.05s ease-in-out infinite;
+  }
+}
+
+@keyframes orb-breathe {
+  50% {
+    transform: scale(1.065);
+  }
+}
+@keyframes orb-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes orb-speak {
+  20%,
+  70% {
+    transform: scale(1.1);
+  }
+  45%,
+  90% {
+    transform: scale(0.97);
+  }
+}
+
+#orb-state {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+#chat-transcript,
+#orb-sources {
+  flex: none;
+  width: 100%;
+  max-height: 5rem;
+  overflow: auto;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+}
+#chat-transcript {
+  min-height: 3rem;
+  color: var(--muted-foreground);
+}
+#orb-sources {
+  max-height: 88px;
+}
+#orb-sources a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--brand-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#orb-check {
+  margin-bottom: auto;
+}
+.orb-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+}
+.orb-actions button {
+  min-width: min(7rem, 44%);
+}

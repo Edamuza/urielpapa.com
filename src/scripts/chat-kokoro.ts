@@ -4,7 +4,8 @@ import type { VoiceEvent } from "./chat-kokoro.worker";
 export function naturalVoice(
   context: AudioContext,
   log: (message: string) => void,
-  loading: (active: boolean) => void
+  loading: (active: boolean) => void,
+  meter: (node: AnalyserNode | null) => void
 ) {
   let worker: Worker | undefined;
   let ready = false;
@@ -13,6 +14,9 @@ export function naturalVoice(
   let pending: ((buffer?: AudioBuffer) => void) | undefined;
   let source: AudioBufferSourceNode | undefined;
   let generation = 0;
+  const output = context.createGain();
+  output.connect(context.destination);
+  let analyser: AnalyserNode | undefined;
 
   function reset() {
     clearTimeout(deadline);
@@ -109,6 +113,7 @@ export function naturalVoice(
     if (source) {
       source.onended = null;
       source.stop();
+      meter(null);
       source = undefined;
     }
     // ONNX inference has no abort signal. Terminate only if actually computing;
@@ -124,17 +129,24 @@ export function naturalVoice(
       if (!buffer) return browser();
       try {
         if (context.state !== "running") throw new Error();
+        if (!analyser) {
+          analyser = context.createAnalyser();
+          analyser.fftSize = 1024;
+          output.connect(analyser);
+        }
         const node = context.createBufferSource();
         node.buffer = buffer;
-        node.connect(context.destination);
+        node.connect(output);
         node.start();
         source = node;
+        meter(analyser);
         log("Kokoro speak start");
         parts.shift();
         const ahead = parts.length ? render(parts[0]) : null;
         node.onended = () => {
           if (id !== generation) return;
           source = undefined;
+          meter(null);
           if (ahead) void next(ahead);
           else done();
         };

@@ -94,7 +94,6 @@ const micPath =
     </div>
   </div>
   <p id="chat-answer" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-  <p id="chat-transcript" class="meta" aria-live="off"></p>
   <p id="chat-status" class="meta" role="status"></p>
   <div id="chat-check"></div>
   <button type="button" id="chat-resend" class="btn-pill mt-2" hidden
@@ -160,6 +159,20 @@ const micPath =
     >
     <button type="button" id="chat-stop" class="btn-pill" hidden>Stop</button>
   </form>
+  <dialog id="chat-orb" class="chat" aria-label="Voice chat">
+    <div class="orb-stage">
+      <button id="orb-talk" type="button" aria-label="Tap the orb to talk"
+      ></button>
+      <p id="orb-state" role="status" aria-live="polite" aria-atomic="true"></p>
+      <p id="chat-transcript" class="meta" aria-live="off"></p>
+      <div id="orb-sources"></div>
+      <div id="orb-check"></div>
+    </div>
+    <div class="orb-actions">
+      <button id="orb-pause" type="button" class="btn-pill">Pause</button>
+      <button id="orb-end" type="button" class="btn-brand">End</button>
+    </div>
+  </dialog>
 </Panel>
 
 <script>
@@ -306,7 +319,6 @@ const micPath =
     align-items: center;
     min-height: 44px;
   }
-  #chat-transcript:not(:empty),
   #chat-status:not(:empty) {
     margin-top: 0.5rem;
     max-height: 6rem;

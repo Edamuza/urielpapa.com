@@ -1,3 +1,5 @@
+import { pickEnglishVoice } from "@/lib/chat-voice-picker.mjs";
+
 // Recognition is still prefixed in some browsers. Keep the nonstandard
 // surface here so a browser without either constructor can still type.
 type Recognition = {
@@ -25,7 +27,8 @@ export function chatVoice(
   },
   speaking: (active: boolean) => void,
   log: (event: string) => void = () => {},
-  loading: (active: boolean) => void = () => {}
+  loading: (active: boolean) => void = () => {},
+  meter: (node: AnalyserNode | null) => void = () => {}
 ) {
   const Recognizer =
     browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
@@ -34,21 +37,25 @@ export function chatVoice(
   let current: Recognition | undefined;
   let reading: SpeechSynthesisUtterance | undefined;
   let unlocked = false;
+  let priming: SpeechSynthesisUtterance | undefined;
+  let selected: SpeechSynthesisVoice | undefined;
+  function selectVoice() {
+    selected = pickEnglishVoice(synth.getVoices?.() ?? [], navigator.userAgent);
+    log(`browser voice: ${selected?.name ?? "default English"}`);
+  }
+  if (canSpeak) synth.addEventListener?.("voiceschanged", selectVoice);
   let active = false;
   let context: AudioContext | undefined;
   let natural:
     ReturnType<typeof import("./chat-kokoro").naturalVoice> | undefined;
-  let attempted = false;
-  function warm() {
-    if (natural) return natural.warm();
-    if (attempted) return;
-    attempted = true;
+  // Do not open a Web Audio session alongside browser speech on iOS.
+  // Keep the eligibility check shared by unlock and model startup.
+  function browserOnlyReason() {
     const device: Navigator & {
       deviceMemory?: number;
       connection?: { saveData?: boolean };
     } = navigator;
-    const fallback = (reason: string) => log(`browser fallback: ${reason}`);
-    if (device.connection?.saveData) return fallback("data saver");
+    if (device.connection?.saveData) return "data saver";
     // The natural voice needs hundreds of MB of memory. iOS kills a tab
     // that goes over its limit ("Can't open this page"), and iPhones don't
     // report deviceMemory, so phones and tablets keep the built-in voice.
@@ -60,51 +67,82 @@ export function chatVoice(
       touchMac ||
       !matchMedia("(pointer: fine)").matches
     )
-      return fallback("phone or tablet");
-    if ((device.deviceMemory ?? 8) < 8) return fallback("low memory");
+      return "phone or tablet";
+    if ((device.deviceMemory ?? 8) < 8) return "low memory";
     if (
-      !context ||
       typeof Worker === "undefined" ||
-      typeof WebAssembly === "undefined"
+      typeof WebAssembly === "undefined" ||
+      typeof AudioContext === "undefined"
     )
-      return fallback("unsupported");
+      return "unsupported";
     try {
       if (sessionStorage.getItem("chat_voice_fallback"))
-        return fallback("earlier failure");
+        return "earlier failure";
     } catch {
       /* Storage disabled. */
     }
+  }
+  let attempted = false;
+  function warm() {
+    if (natural) return natural.warm();
+    if (!context || attempted) return;
+    attempted = true;
     const audio = context;
     void import("./chat-kokoro")
       .then(({ naturalVoice }) => {
-        natural = naturalVoice(audio, log, loading);
+        natural = naturalVoice(audio, log, loading, meter);
         natural.warm();
       })
-      .catch(() => fallback("module load failed"));
+      .catch(() => log("browser fallback: module load failed"));
   }
+  let quiet: number | undefined;
   let delayed: number | undefined;
   let watchdog: number | undefined;
   log(`listen=${!!Recognizer} speak=${canSpeak}`);
 
-  // iOS Safari only plays speech started inside a tap. Speak once, quietly,
-  // inside the first tap; later answers (after a network wait) then play.
+  // Prime synchronously in the gesture. A silent or whitespace-only utterance
+  // can be ignored. Do not assume success until the browser actually starts.
   function unlock(mic = false) {
-    try {
-      context ??= new AudioContext();
-      if (context.state !== "running")
-        void context
-          .resume()
-          .catch(() => log("browser fallback: audio resume failed"));
-    } catch {
-      /* Browser speech also works without Web Audio. */
+    const reason = browserOnlyReason();
+    if (reason) log(`browser fallback: ${reason}`);
+    else {
+      try {
+        context ??= new AudioContext();
+        if (context.state !== "running")
+          void context
+            .resume()
+            .catch(() => log("browser fallback: audio resume failed"));
+        if (mic) warm();
+      } catch {
+        log("browser fallback: Web Audio unavailable");
+      }
     }
-    if (mic) warm();
-    if (!canSpeak || unlocked) return;
-    unlocked = true;
-    const primer = new SpeechSynthesisUtterance(" ");
-    primer.volume = 0;
+    if (!canSpeak || unlocked || priming) return;
+    selectVoice();
+    const primer = new SpeechSynthesisUtterance(".");
+    priming = primer;
+    primer.volume = 0.01;
+    primer.rate = 2;
+    primer.lang = selected?.lang ?? "en-US";
+    if (selected) primer.voice = selected;
+    primer.onstart = () => {
+      log("primer start");
+      unlocked = true;
+      priming = undefined;
+    };
+    primer.onend = () => log("primer end");
+    primer.onerror = event => {
+      log(`primer error ${event.error}`);
+      if (priming === primer) priming = undefined;
+    };
+    window.setTimeout(() => {
+      if (priming !== primer) return;
+      priming = undefined;
+      log("primer did not start");
+    }, 1000);
+    if (synth.paused) synth.resume();
+    log("primer requested");
     synth.speak(primer);
-    log("unlock");
   }
   function silence() {
     clearTimeout(watchdog);
@@ -115,7 +153,7 @@ export function chatVoice(
     // Invalidate the current callback before cancel() can fire an end event.
     reading = undefined;
     // Only cancel speech this module started. On iOS, cancel() right before
-    // speak() (for example, cancelling the silent unlock primer) can drop
+    // speak() (for example, cancelling the quiet unlock primer) can drop
     // the next utterance, and then its end event never comes.
     if (inBrowser) synth.cancel();
     if (wasActive) speaking(false);
@@ -123,6 +161,7 @@ export function chatVoice(
   }
   function stop() {
     clearTimeout(delayed);
+    clearTimeout(quiet);
     const active = current;
     current = undefined;
     active?.abort();
@@ -152,7 +191,9 @@ export function chatVoice(
       if (!canSpeak || !part) return finish();
       const speech = new SpeechSynthesisUtterance(part);
       reading = speech;
-      speech.lang = "en-US";
+      if (!selected) selectVoice();
+      speech.lang = selected?.lang ?? "en-US";
+      if (selected) speech.voice = selected;
       speech.onstart = () => log("browser speak start");
       speech.onend = () => {
         if (reading === speech) next();
@@ -179,7 +220,7 @@ export function chatVoice(
         next();
       };
       watchdog = window.setTimeout(check, 1500);
-      synth.resume();
+      if (synth.paused) synth.resume();
       synth.speak(speech);
     };
     active = true;
@@ -195,7 +236,7 @@ export function chatVoice(
     afterSpeech = false
   ) {
     if (!Recognizer) return;
-    const wasSpeaking = stop();
+    stop();
     const start = () => {
       try {
         const recognition = new Recognizer();
@@ -204,9 +245,24 @@ export function chatVoice(
         recognition.interimResults = true;
         recognition.continuous = false;
         let latest = "";
-        recognition.onstart = () => log("listen start");
+        // Some engines do not send no-speech or end on a quiet input.
+        const armTimeout = () => {
+          clearTimeout(quiet);
+          quiet = window.setTimeout(() => {
+            if (current !== recognition) return;
+            stop();
+            if (latest) submit(latest);
+            else fail("no-speech");
+          }, 12000);
+        };
+        recognition.onstart = () => {
+          if (current !== recognition) return;
+          log("listen start");
+          armTimeout();
+        };
         recognition.onresult = ({ results }) => {
           if (current !== recognition) return;
+          armTimeout();
           const parts = Array.from(results);
           const text = parts
             .map(part => part[0].transcript)
@@ -222,26 +278,34 @@ export function chatVoice(
         recognition.onerror = event => {
           log(`listen error ${event.error}`);
           if (current !== recognition) return;
+          clearTimeout(quiet);
           current = undefined;
           fail(event.error);
         };
         recognition.onend = () => {
           log("listen end");
           if (current !== recognition) return;
+          clearTimeout(quiet);
           current = undefined;
           if (latest) submit(latest);
           else fail("no-speech");
         };
         recognition.start();
       } catch (e) {
-        log(`listen throw ${(e as Error)?.name ?? "error"}`);
+        const name = e instanceof Error ? e.name : "error";
+        log(`listen throw ${name}`);
+        clearTimeout(quiet);
         current = undefined;
-        fail("audio-capture");
+        fail(
+          name === "NotAllowedError" || name === "SecurityError"
+            ? "not-allowed"
+            : "audio-capture"
+        );
       }
     };
     // Give the phone's audio a moment to switch from playing to recording.
-    const wait = wasSpeaking ? 150 : afterSpeech ? 350 : 0;
-    if (wait) delayed = window.setTimeout(start, wait);
+    // A tap, including barge-in, must start recognition in the gesture.
+    if (afterSpeech) delayed = window.setTimeout(start, 350);
     else start();
   }
   return {

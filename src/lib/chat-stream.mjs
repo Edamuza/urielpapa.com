@@ -15,7 +15,12 @@ function siteSource(item) {
 }
 
 /** Errors with a message intended for the visitor. */
-export class ChatError extends Error {}
+export class ChatError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.status = status;
+  }
+}
 
 /**
  * The chat endpoint sends one JSON data line per event. Network chunks need

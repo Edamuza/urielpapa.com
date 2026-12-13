@@ -34,4 +34,5 @@ export function cite(answer: HTMLElement, text: string, sources: Source[]) {
     list.append(item);
   }
   answer.after(list);
+  return list;
 }
