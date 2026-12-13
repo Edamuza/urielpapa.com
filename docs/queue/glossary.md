@@ -7,7 +7,7 @@ The glossary task takes the first lines with status `queued`. A term that alread
 | Tokenizer | | ai | published: tokenizer |
 | Generative engine optimization | GEO | seo-geo-aeo | published: generative-engine-optimization (written 13 Dec 2026 on Uriel's pick; overlaps the GEO and AEO explainer post) |
 | Context window | | ai | published: context-window (written 13 Dec 2026 on Uriel's pick; overlaps the tokenization post) |
-| Large language model | LLM | ai | queued |
+| Large language model | LLM | ai | published: large-language-model |
 | Prompt caching | | ai | queued |
 | System prompt | | ai | queued |
 | Embedding | vector embedding | ai | queued |

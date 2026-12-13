@@ -73,3 +73,7 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-13 | note | published | portrait-moves-with-css-not-script |
 - 2026-12-13 | note | published | how-i-build-plays-on-a-clock |
 - 2026-12-13 | news | skipped | - | Weekly cap reached: 3 takes already published this week (7 to 13 Dec).
+- 2026-12-13 | answer | published | n8n-execution-count |
+- 2026-12-13 | glossary | published | large-language-model |
+- 2026-12-13 | release | published | playwright-1-66 |
+- 2026-12-13 | note | published | one-carousel-module-for-the-homepage |

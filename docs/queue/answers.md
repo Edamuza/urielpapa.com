@@ -10,7 +10,7 @@ Origin: `GSC` = a query from Search Console (16 Nov 2026 audit, `audit/data-2026
 | What is the difference between GEO and AEO? | seo-geo-aeo | hub | published: geo-vs-aeo |
 | Does a 100 PageSpeed score improve SEO? | seo-geo-aeo | hub | published: does-pagespeed-score-affect-seo |
 | Should a small business use an AI agent or a workflow? | ai | hub | published: ai-agent-or-workflow |
-| What counts as an execution in n8n? | automation | stack | queued |
+| What counts as an execution in n8n? | automation | stack | published: n8n-execution-count |
 | Can self-hosted n8n run on a 1 GB server? | automation | stack | queued |
 | How do I back up a self-hosted n8n instance? | automation | stack | queued |
 | Does Zapier have a free plan? | automation | hub | queued |
