@@ -24,7 +24,8 @@ export function chatVoice(
     webkitSpeechRecognition?: RecognitionConstructor;
   },
   speaking: (active: boolean) => void,
-  log: (event: string) => void = () => {}
+  log: (event: string) => void = () => {},
+  loading: (active: boolean) => void = () => {}
 ) {
   const Recognizer =
     browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
@@ -33,13 +34,59 @@ export function chatVoice(
   let current: Recognition | undefined;
   let reading: SpeechSynthesisUtterance | undefined;
   let unlocked = false;
+  let active = false;
+  let context: AudioContext | undefined;
+  let natural:
+    ReturnType<typeof import("./chat-kokoro").naturalVoice> | undefined;
+  let attempted = false;
+  function warm() {
+    if (natural) return natural.warm();
+    if (attempted) return;
+    attempted = true;
+    const device: Navigator & {
+      deviceMemory?: number;
+      connection?: { saveData?: boolean };
+    } = navigator;
+    const fallback = (reason: string) => log(`browser fallback: ${reason}`);
+    if (device.connection?.saveData) return fallback("data saver");
+    if ((device.deviceMemory ?? 4) < 4) return fallback("low memory");
+    if (
+      !context ||
+      typeof Worker === "undefined" ||
+      typeof WebAssembly === "undefined"
+    )
+      return fallback("unsupported");
+    try {
+      if (sessionStorage.getItem("chat_voice_fallback"))
+        return fallback("earlier failure");
+    } catch {
+      /* Storage disabled. */
+    }
+    const audio = context;
+    void import("./chat-kokoro")
+      .then(({ naturalVoice }) => {
+        natural = naturalVoice(audio, log, loading);
+        natural.warm();
+      })
+      .catch(() => fallback("module load failed"));
+  }
   let delayed: number | undefined;
   let watchdog: number | undefined;
   log(`listen=${!!Recognizer} speak=${canSpeak}`);
 
   // iOS Safari only plays speech started inside a tap. Speak once, quietly,
   // inside the first tap; later answers (after a network wait) then play.
-  function unlock() {
+  function unlock(mic = false) {
+    try {
+      context ??= new AudioContext();
+      if (context.state !== "running")
+        void context
+          .resume()
+          .catch(() => log("browser fallback: audio resume failed"));
+    } catch {
+      /* Browser speech also works without Web Audio. */
+    }
+    if (mic) warm();
     if (!canSpeak || unlocked) return;
     unlocked = true;
     const primer = new SpeechSynthesisUtterance(" ");
@@ -49,17 +96,18 @@ export function chatVoice(
   }
   function silence() {
     clearTimeout(watchdog);
-    const active = !!reading;
+    const wasActive = active;
+    active = false;
+    natural?.cancel();
+    const inBrowser = !!reading;
     // Invalidate the current callback before cancel() can fire an end event.
     reading = undefined;
     // Only cancel speech this module started. On iOS, cancel() right before
     // speak() (for example, cancelling the silent unlock primer) can drop
     // the next utterance, and then its end event never comes.
-    if (active) {
-      synth.cancel();
-      speaking(false);
-    }
-    return active;
+    if (inBrowser) synth.cancel();
+    if (wasActive) speaking(false);
+    return wasActive;
   }
   function stop() {
     clearTimeout(delayed);
@@ -75,24 +123,25 @@ export function chatVoice(
       .flatMap(
         sentence => sentence.match(/.{1,145}(?:\s+|$)|.{1,145}/gu) ?? []
       );
-    if (!canSpeak || !queue.length) {
+    if (!queue.length || (!canSpeak && !context)) {
       done?.();
       return;
     }
+    const finish = () => {
+      active = false;
+      reading = undefined;
+      speaking(false);
+      log("speak done");
+      done?.();
+    };
     const next = () => {
       clearTimeout(watchdog);
       const part = queue.shift();
-      if (!part) {
-        reading = undefined;
-        speaking(false);
-        log("speak done");
-        done?.();
-        return;
-      }
+      if (!canSpeak || !part) return finish();
       const speech = new SpeechSynthesisUtterance(part);
       reading = speech;
       speech.lang = "en-US";
-      speech.onstart = () => log("speak start");
+      speech.onstart = () => log("browser speak start");
       speech.onend = () => {
         if (reading === speech) next();
       };
@@ -121,8 +170,11 @@ export function chatVoice(
       synth.resume();
       synth.speak(speech);
     };
+    active = true;
     speaking(true);
-    next();
+    warm();
+    // Choose once per answer. A newly warmed model waits for the next one.
+    if (!natural?.play(queue, next, finish)) next();
   }
   function listen(
     interim: (text: string) => void,

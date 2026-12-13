@@ -73,7 +73,9 @@ const micPath =
     }
   </div>
   <p class="meta mt-1 mb-4" id="chat-note">
-    Answers come only from my website. Voice uses your browser's speech service.
+    Answers come from my website. I read aloud on your device when possible.
+    Listening uses your browser's speech service.
+    <span id="chat-voice-status" role="status"></span>
   </p>
   <noscript>Turn on JavaScript to use my chat.</noscript>
   <div
@@ -185,8 +187,7 @@ const micPath =
         }
         const status = panel.querySelector("#chat-status");
         if (status)
-          status.textContent =
-            "I couldn't load the chat. Please refresh the page.";
+          status.textContent = "Chat didn't load. Refresh the page to retry.";
       }
     };
     const trigger = document.querySelector<HTMLButtonElement>("#chat-open");

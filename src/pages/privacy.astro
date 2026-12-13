@@ -77,17 +77,25 @@ const updated = new Date("2026-12-13");
 
       <h2 id="chat-privacy">Ask me</h2>
       <p>
-        I send your question and recent chat to OpenRouter for an answer. To
-        follow up, the site keeps your last four questions and answers in
-        Upstash for 12 hours after the last answer. If you give a name in voice
-        mode, it stays in your browser tab and goes with your questions only so
-        the reply can use it. You can clear it in the chat.
+        Introductions and small talk get a reply in your browser. For other
+        questions, I send your question and recent chat to OpenRouter for an
+        answer. To follow up, the site keeps your last four questions and
+        answers in Upstash for 12 hours after the last answer. If you type or
+        say your name, it stays in your browser tab and goes with your questions
+        only so the reply can use it. You can clear it in the chat.
       </p>
       <p>
         The chat uses a 12-hour session cookie and the same Cloudflare spam
         check as the contact form. To limit abuse, Upstash keeps counts by
-        session and hashed IP address for about a day. Voice uses your browser's
-        speech service. Chrome may send audio to Google to turn it into text.
+        session and hashed IP address for about a day.
+      </p>
+      <p>
+        If you use the mic or have replies read aloud, your browser may download
+        the Kokoro voice model from Hugging Face and cache it. Kokoro turns
+        replies into speech on your device without sending the text to Hugging
+        Face. While it loads or if it can't run, your browser's speech service
+        reads the text instead. Listening also uses your browser's speech
+        service. Chrome may send audio to Google to turn it into text.
       </p>
 
       <h2 id="newsletter">The newsletter</h2>

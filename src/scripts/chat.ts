@@ -1,40 +1,21 @@
-import { nameReply, validName } from "@/lib/chat-name.mjs";
+import { validName } from "@/lib/chat-valid-name.mjs";
 import { cleanQuestion } from "@/lib/chat/prompt.mjs";
-import { ChatError, readAnswer, type Source } from "@/lib/chat-stream.mjs";
-import { getSiteKey, requestAnswer } from "@/scripts/chat-session";
+import { ChatError, type Source } from "@/lib/chat-stream.mjs";
 import { chatVoice, spoken } from "@/scripts/chat-voice";
 
-function sourceLink(source: Source, label: string) {
-  const link = document.createElement("a");
-  link.href = source.url;
-  link.title = `Read ${source.title}`;
-  link.textContent = label;
-  return link;
-}
-
-// Wait for complete markers, which can span several deltas. Never parse
-// the answer as markup or use a URL supplied by the model.
-function cite(answer: HTMLElement, text: string, sources: Source[]) {
-  if (!sources.length) return;
-  const byMarker = new Map(sources.map(s => [`[${s.n}]`, s]));
-  answer.replaceChildren();
-  for (const part of text.split(/(\[\d+\])/)) {
-    const source = byMarker.get(part);
-    answer.append(
-      source ? sourceLink(source, part) : document.createTextNode(part)
+async function getSiteKey(signal: AbortSignal): Promise<string> {
+  const response = await fetch("/api/chat-session", { signal });
+  const config = await response.json().catch(() => null);
+  if (
+    !response.ok ||
+    config?.enabled !== true ||
+    typeof config.turnstileSiteKey !== "string" ||
+    !config.turnstileSiteKey
+  )
+    throw new ChatError(
+      "My chat isn't available right now. Please try again later."
     );
-  }
-  // List only the pages the answer actually cites.
-  const cited = sources.filter(s => text.includes(`[${s.n}]`));
-  if (!cited.length) return;
-  const list = document.createElement("ul");
-  list.setAttribute("aria-label", "Sources");
-  for (const source of cited) {
-    const item = document.createElement("li");
-    item.append(sourceLink(source, `[${source.n}] ${source.title}`));
-    list.append(item);
-  }
-  answer.after(list);
+  return config.turnstileSiteKey;
 }
 
 export function mountChat(panel: HTMLElement) {
@@ -61,6 +42,7 @@ export function mountChat(panel: HTMLElement) {
   let blocked = false;
   let name: string | undefined;
   let asked = false;
+  let awaitingName = false;
   try {
     name = validName(sessionStorage.getItem("chat_name"));
     asked = sessionStorage.getItem("chat_name_asked") === "1";
@@ -103,7 +85,12 @@ export function mountChat(panel: HTMLElement) {
       controls();
       if (!active && restore) focusControl();
     },
-    debug
+    debug,
+    loading => {
+      panel.querySelector("#chat-voice-status")!.textContent = loading
+        ? "Loading natural voice…"
+        : "";
+    }
   );
   let typing = false;
   let failedVoice = false;
@@ -125,6 +112,7 @@ export function mountChat(panel: HTMLElement) {
     const keyboard = desktop.matches || typing;
     const busy = !!request || listening;
     input.hidden = !keyboard;
+    input.minLength = awaitingName ? 1 : 2;
     input.readOnly = busy;
     send.hidden = !keyboard || busy;
     mic.hidden = busy || !voice.canListen || (typing && blocked);
@@ -212,9 +200,13 @@ export function mountChat(panel: HTMLElement) {
     if (dialog || restore) focusControl();
   }
 
-  async function ask(raw: string) {
+  async function ask(raw: string, byVoice = false, forName = awaitingName) {
     if (request || listening || !sitekey) return;
-    const q = cleanQuestion(raw);
+    // A single letter can be a complete name, but not an API question.
+    const q =
+      forName && /^\p{L}$/u.test(raw.trim())
+        ? { ok: true as const, text: raw.trim() }
+        : cleanQuestion(raw);
     if (!q.ok) {
       status.textContent = q.error;
       focusControl();
@@ -231,7 +223,7 @@ export function mountChat(panel: HTMLElement) {
     turn.append(title, answer);
     log.append(turn);
     live.textContent = "";
-    status.textContent = "Looking through my website…";
+    status.textContent = "";
     input.value = "";
     controls();
     focusControl();
@@ -239,8 +231,32 @@ export function mountChat(panel: HTMLElement) {
     let text = "";
     let sources: Source[] = [];
     try {
+      const { localTurn, readAnswer, requestAnswer, cite } =
+        await import("./chat-turn");
+      if (task.signal.aborted) return;
+      const result = localTurn(q.text, name, byVoice, forName);
+      awaitingName = false;
+      if (result.name || !asked) setVisitor(result.name ?? name, true);
+      if ("reply" in result) {
+        answer.textContent = result.reply;
+        log.scrollTop = log.scrollHeight;
+        // A silent or unavailable voice may complete synchronously.
+        request = undefined;
+        controls();
+        if (byVoice || aloud.checked)
+          voice.speak(
+            result.reply,
+            byVoice && (forName || result.name)
+              ? () => listen(false, false)
+              : undefined
+          );
+        else live.textContent = result.reply;
+        focusControl();
+        return;
+      }
+      status.textContent = "Looking through my website…";
       const body = await requestAnswer(
-        { question: q.text, name },
+        { question: result.question, name },
         sitekey,
         check,
         task.signal,
@@ -269,7 +285,7 @@ export function mountChat(panel: HTMLElement) {
       const follow = atBottom();
       cite(answer, text, sources);
       if (follow) log.scrollTop = log.scrollHeight;
-      if (aloud.checked) voice.speak(text);
+      if (aloud.checked || byVoice) voice.speak(text);
       else live.textContent = spoken(text);
     } catch (error) {
       if (task.signal.aborted) return;
@@ -319,16 +335,7 @@ export function mountChat(panel: HTMLElement) {
         transcript.textContent = "";
         status.textContent = "";
         controls();
-        if (!forName) return void ask(text);
-        const reply = nameReply(text);
-        if (reply.question) return void ask(reply.question);
-        setVisitor(reply.name, true);
-        say(
-          name
-            ? `Nice to meet you, ${name}. What would you like to know about my work?`
-            : "No problem. What would you like to know?",
-          () => listen(false, false)
-        );
+        void ask(text, true, forName);
       },
       reason => {
         listening = false;
@@ -342,7 +349,6 @@ export function mountChat(panel: HTMLElement) {
           status.textContent = forName
             ? "Tap the mic and tell me your name."
             : "Tap the mic to talk.";
-          if (forName) resumeForName = true;
           controls();
           focusControl();
           return;
@@ -357,22 +363,21 @@ export function mountChat(panel: HTMLElement) {
             ? "I couldn't use your microphone. You can type your question instead."
             : "I didn't hear a question. Please try again.";
         status.textContent = forName && !unavailable ? "" : message;
-        if (forName && !unavailable)
+        if (forName && !unavailable) {
+          awaitingName = false;
           say("No problem. What would you like to know?");
+        }
         controls();
         focusControl();
       },
       !fromTap
     );
   }
-  let resumeForName = false;
   function startVoice() {
-    voice.unlock();
-    if (resumeForName) {
-      resumeForName = false;
-      return listen(true);
-    }
+    voice.unlock(true);
+    if (awaitingName) return listen(true);
     if (!asked && !name) {
+      awaitingName = true;
       setVisitor(undefined, true);
       status.textContent = "";
       say("Hi, I'm the assistant on Uriel's website. What's your name?", () =>
@@ -383,11 +388,12 @@ export function mountChat(panel: HTMLElement) {
   mic.addEventListener("click", startVoice);
   change.addEventListener("click", () => {
     voice.silence();
+    awaitingName = false;
     setVisitor(undefined, false);
     focusControl();
   });
   resend.addEventListener("click", () => {
-    voice.unlock();
+    if (aloud.checked) voice.unlock();
     void ask(pending);
   });
   input.addEventListener("input", () => {
@@ -410,7 +416,7 @@ export function mountChat(panel: HTMLElement) {
   });
   aloud.checked = !desktop.matches && voice.canSpeak;
   aloud.addEventListener("change", () => {
-    voice.unlock();
+    if (aloud.checked) voice.unlock();
     if (!aloud.checked) voice.silence();
   });
   desktop.addEventListener("change", () => {
@@ -419,7 +425,7 @@ export function mountChat(panel: HTMLElement) {
   });
   form.addEventListener("submit", e => {
     e.preventDefault();
-    voice.unlock();
+    if (aloud.checked) voice.unlock();
     void ask(input.value);
   });
   input.addEventListener("keydown", e => {
@@ -430,7 +436,7 @@ export function mountChat(panel: HTMLElement) {
   });
   for (const button of examples.querySelectorAll("button")) {
     button.addEventListener("click", () => {
-      voice.unlock();
+      if (aloud.checked) voice.unlock();
       void ask(button.textContent ?? "");
     });
   }

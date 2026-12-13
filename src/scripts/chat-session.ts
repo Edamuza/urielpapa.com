@@ -29,19 +29,6 @@ const sessionPath = "/api/chat-session";
 const unavailable =
   "My chat isn't available right now. Please try again later.";
 
-export async function getSiteKey(signal: AbortSignal): Promise<string> {
-  const response = await fetch(sessionPath, { signal });
-  const config = await readJson(response);
-  if (
-    !response.ok ||
-    config?.enabled !== true ||
-    typeof config.turnstileSiteKey !== "string" ||
-    !config.turnstileSiteKey
-  )
-    throw new ChatError(unavailable);
-  return config.turnstileSiteKey;
-}
-
 // A token is single-use. Mount a fresh challenge only if the HttpOnly
 // session is missing, and remove it on every exit, including Stop and Esc.
 async function verify(

@@ -1,4 +1,4 @@
-import { validName } from "../chat-name.mjs";
+import { validName } from "../chat-valid-name.mjs";
 // Input checks and the prompt for the site chatbot. Pure functions.
 
 /** Longest question a visitor can send, in characters. */
