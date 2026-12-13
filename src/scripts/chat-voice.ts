@@ -3,8 +3,10 @@
 type Recognition = {
   lang: string;
   interimResults: boolean;
+  continuous: boolean;
   start(): void;
   abort(): void;
+  onstart: (() => void) | null;
   onresult: (e: { results: SpeechRecognitionResultList }) => void;
   onerror: (e: { error: string }) => void;
   onend: () => void;
@@ -13,12 +15,16 @@ type RecognitionConstructor = new () => Recognition;
 
 export const spoken = (text: string) => text.replace(/\s*\[\d+\]/g, "").trim();
 
+/** Rough upper bound for how long a part takes to speak, in ms. */
+const partTime = (text: string) => 4000 + text.length * 100;
+
 export function chatVoice(
   browser: Window & {
     SpeechRecognition?: RecognitionConstructor;
     webkitSpeechRecognition?: RecognitionConstructor;
   },
-  speaking: (active: boolean) => void
+  speaking: (active: boolean) => void,
+  log: (event: string) => void = () => {}
 ) {
   const Recognizer =
     browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
@@ -28,16 +34,27 @@ export function chatVoice(
   let reading: SpeechSynthesisUtterance | undefined;
   let unlocked = false;
   let delayed: number | undefined;
+  let watchdog: number | undefined;
+  log(`listen=${!!Recognizer} speak=${canSpeak}`);
 
+  // iOS Safari only plays speech started inside a tap. Speak once, quietly,
+  // inside the first tap; later answers (after a network wait) then play.
   function unlock() {
     if (!canSpeak || unlocked) return;
-    synth.speak(new SpeechSynthesisUtterance(""));
     unlocked = true;
+    const primer = new SpeechSynthesisUtterance(" ");
+    primer.volume = 0;
+    synth.speak(primer);
+    log("unlock");
   }
   function silence() {
-    const active = !!reading || !!synth?.speaking || !!synth?.pending;
+    clearTimeout(watchdog);
+    const active = !!reading;
     // Invalidate the current callback before cancel() can fire an end event.
     reading = undefined;
+    // Only cancel speech this module started. On iOS, cancel() right before
+    // speak() (for example, cancelling the silent unlock primer) can drop
+    // the next utterance, and then its end event never comes.
     if (active) {
       synth.cancel();
       speaking(false);
@@ -63,25 +80,45 @@ export function chatVoice(
       return;
     }
     const next = () => {
+      clearTimeout(watchdog);
       const part = queue.shift();
       if (!part) {
         reading = undefined;
         speaking(false);
+        log("speak done");
         done?.();
         return;
       }
       const speech = new SpeechSynthesisUtterance(part);
       reading = speech;
       speech.lang = "en-US";
+      speech.onstart = () => log("speak start");
       speech.onend = () => {
         if (reading === speech) next();
       };
-      speech.onerror = () => {
+      speech.onerror = e => {
+        log(`speak error ${e.error}`);
         if (reading === speech) {
           queue.length = 0;
           next();
         }
       };
+      // Safari sometimes drops an utterance or never fires its end event.
+      // Without this the conversation would wait forever (no listening
+      // after the greeting). Move on once the part should have finished.
+      const began = Date.now();
+      const check = () => {
+        if (reading !== speech) return;
+        const busy = synth.speaking || synth.pending;
+        if (busy && Date.now() - began < partTime(part)) {
+          watchdog = window.setTimeout(check, 1000);
+          return;
+        }
+        log(busy ? "speak timeout" : "speak quiet");
+        next();
+      };
+      watchdog = window.setTimeout(check, 1500);
+      synth.resume();
       synth.speak(speech);
     };
     speaking(true);
@@ -90,32 +127,20 @@ export function chatVoice(
   function listen(
     interim: (text: string) => void,
     submit: (text: string) => void,
-    fail: (message: string, blocked: boolean, unavailable: boolean) => void
+    fail: (reason: string) => void,
+    afterSpeech = false
   ) {
     if (!Recognizer) return;
     const wasSpeaking = stop();
     const start = () => {
-      const error = (reason: string) => {
-        const blocked =
-          reason === "not-allowed" || reason === "service-not-allowed";
-        const unavailable =
-          blocked || reason === "audio-capture" || reason === "network";
-        fail(
-          blocked
-            ? "Microphone access is blocked."
-            : unavailable
-              ? "I couldn't use your microphone. You can type your question instead."
-              : "I didn't hear a question. Please try again.",
-          blocked,
-          unavailable
-        );
-      };
       try {
         const recognition = new Recognizer();
         current = recognition;
         recognition.lang = "en-US";
         recognition.interimResults = true;
+        recognition.continuous = false;
         let latest = "";
+        recognition.onstart = () => log("listen start");
         recognition.onresult = ({ results }) => {
           if (current !== recognition) return;
           const parts = Array.from(results);
@@ -126,27 +151,33 @@ export function chatVoice(
           if (text) latest = text;
           if (!latest || !parts.length || !parts.every(p => p.isFinal))
             return interim(latest);
+          log("listen final");
           stop();
           submit(latest);
         };
         recognition.onerror = event => {
+          log(`listen error ${event.error}`);
           if (current !== recognition) return;
           current = undefined;
-          error(event.error);
+          fail(event.error);
         };
         recognition.onend = () => {
+          log("listen end");
           if (current !== recognition) return;
           current = undefined;
           if (latest) submit(latest);
-          else error("no-speech");
+          else fail("no-speech");
         };
         recognition.start();
-      } catch {
+      } catch (e) {
+        log(`listen throw ${(e as Error)?.name ?? "error"}`);
         current = undefined;
-        error("audio-capture");
+        fail("audio-capture");
       }
     };
-    if (wasSpeaking) delayed = window.setTimeout(start, 100);
+    // Give the phone's audio a moment to switch from playing to recording.
+    const wait = wasSpeaking ? 150 : afterSpeech ? 350 : 0;
+    if (wait) delayed = window.setTimeout(start, wait);
     else start();
   }
   return {

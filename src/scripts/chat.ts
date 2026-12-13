@@ -80,12 +80,31 @@ export function mountChat(panel: HTMLElement) {
     }
     controls();
   }
-  const voice = chatVoice(window, active => {
-    const restore = document.activeElement === stop;
-    speaking = active;
-    controls();
-    if (!active && restore) focusControl();
-  });
+  // Add ?voicedebug to the URL to see what the browser's speech does, on
+  // phones where there is no developer console.
+  const debugBox = /[?&]voicedebug\b/.test(location.search)
+    ? document.createElement("pre")
+    : null;
+  if (debugBox) {
+    debugBox.className = "chat-debug";
+    debugBox.style.cssText =
+      "font-size:12px;white-space:pre-wrap;max-height:8rem;overflow:auto;margin:0";
+    log.before(debugBox);
+  }
+  const debug = (event: string) => {
+    if (debugBox)
+      debugBox.textContent += `${(performance.now() / 1000).toFixed(1)}s ${event}\n`;
+  };
+  const voice = chatVoice(
+    window,
+    active => {
+      const restore = document.activeElement === stop;
+      speaking = active;
+      controls();
+      if (!active && restore) focusControl();
+    },
+    debug
+  );
   let typing = false;
   let failedVoice = false;
   let listening = false;
@@ -284,11 +303,11 @@ export function mountChat(panel: HTMLElement) {
     live.textContent = voice.canSpeak ? "" : spoken(text);
     voice.speak(text, done);
   }
-  function listen(forName = false) {
+  function listen(forName = false, fromTap = true) {
     listening = true;
     controls();
     focusControl();
-    status.textContent = "Listening…";
+    status.textContent = forName ? "Listening for your name…" : "Listening…";
     voice.listen(
       text => {
         transcript.textContent = text;
@@ -308,28 +327,56 @@ export function mountChat(panel: HTMLElement) {
           name
             ? `Nice to meet you, ${name}. What would you like to know about my work?`
             : "No problem. What would you like to know?",
-          () => listen()
+          () => listen(false, false)
         );
       },
-      (message, denied, unavailable) => {
+      reason => {
         listening = false;
-        blocked = denied;
-        failedVoice = unavailable;
         transcript.textContent = "";
+        const refused =
+          reason === "not-allowed" || reason === "service-not-allowed";
+        // iPhones may refuse to open the microphone when listening starts on
+        // its own after the greeting, not from a tap. That is not a block:
+        // ask for a tap, which starts listening inside the gesture.
+        if (refused && !fromTap) {
+          status.textContent = forName
+            ? "Tap the mic and tell me your name."
+            : "Tap the mic to talk.";
+          if (forName) resumeForName = true;
+          controls();
+          focusControl();
+          return;
+        }
+        const unavailable =
+          refused || reason === "audio-capture" || reason === "network";
+        blocked = refused;
+        failedVoice = unavailable;
+        const message = refused
+          ? "Microphone access is blocked. On iPhone, check Settings > Safari > Microphone, and that Siri & Dictation is on."
+          : unavailable
+            ? "I couldn't use your microphone. You can type your question instead."
+            : "I didn't hear a question. Please try again.";
         status.textContent = forName && !unavailable ? "" : message;
-        if (forName) say("No problem. What would you like to know?");
+        if (forName && !unavailable)
+          say("No problem. What would you like to know?");
         controls();
         focusControl();
-      }
+      },
+      !fromTap
     );
   }
+  let resumeForName = false;
   function startVoice() {
     voice.unlock();
+    if (resumeForName) {
+      resumeForName = false;
+      return listen(true);
+    }
     if (!asked && !name) {
       setVisitor(undefined, true);
       status.textContent = "";
       say("Hi, I'm the assistant on Uriel's website. What's your name?", () =>
-        listen(true)
+        listen(true, false)
       );
     } else listen();
   }
