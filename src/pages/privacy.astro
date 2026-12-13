@@ -11,7 +11,7 @@ const crumbs = [
   { name: "Privacy", href: "/privacy" },
 ];
 /** Change this date whenever the policy text changes. */
-const updated = new Date("2026-11-24");
+const updated = new Date("2026-12-13");
 ---
 
 <Layout
@@ -73,6 +73,21 @@ const updated = new Date("2026-11-24");
         messages can be sent in a short time. When Cloudflare Turnstile is
         switched on, it runs a spam check in the form and your IP address is
         sent to Cloudflare to verify it.
+      </p>
+
+      <h2 id="chat-privacy">Ask me</h2>
+      <p>
+        I send your question and recent chat to OpenRouter for an answer. To
+        follow up, the site keeps your last four questions and answers in
+        Upstash for 12 hours after the last answer. If you give a name in voice
+        mode, it stays in your browser tab and goes with your questions only so
+        the reply can use it. You can clear it in the chat.
+      </p>
+      <p>
+        The chat uses a 12-hour session cookie and the same Cloudflare spam
+        check as the contact form. To limit abuse, Upstash keeps counts by
+        session and hashed IP address for about a day. Voice uses your browser's
+        speech service. Chrome may send audio to Google to turn it into text.
       </p>
 
       <h2 id="newsletter">The newsletter</h2>

@@ -1,0 +1,34 @@
+---
+import { PUBLIC_CHAT_ENABLED } from "astro:env/client";
+import Layout from "@/layouts/Layout.astro";
+import ChatWidget from "@/components/chat/ChatWidget.astro";
+import { breadcrumbNode } from "@/utils/schema";
+
+const enabled = PUBLIC_CHAT_ENABLED === true;
+const crumbs = [
+  { name: "Home", href: "/" },
+  { name: "Ask me", href: "/ask" },
+];
+---
+
+<Layout
+  title="Ask me about my work"
+  description="Ask about my projects and what I've written about business and technology. Answers come from my website, with links to the pages they draw on."
+  schema={[breadcrumbNode(crumbs)]}
+  noindex={!enabled}
+>
+  <div class="app-layout page-top">
+    <div class="max-w-read mx-auto">
+      {
+        enabled ? (
+          <ChatWidget fullPage />
+        ) : (
+          <>
+            <h1 class="h1">Ask me</h1>
+            <p class="mt-4">My chat isn't available yet.</p>
+          </>
+        )
+      }
+    </div>
+  </div>
+</Layout>

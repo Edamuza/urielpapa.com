@@ -59,7 +59,11 @@ export function rateLimited(key: string, max = 5, windowMs = 10 * 60 * 1000) {
  * - Site key set but secret missing: misconfigured, so fail closed.
  * - Neither set: allow; the honeypot and rate limit are the only spam filters.
  */
-export async function verifyTurnstile(token: string | null, ip: string) {
+export async function verifyTurnstile(
+  token: string | null,
+  ip: string,
+  allowedHosts?: readonly string[]
+) {
   if (!TURNSTILE_SECRET_KEY) return !PUBLIC_TURNSTILE_SITE_KEY;
   if (!token) return false;
   try {
@@ -75,8 +79,17 @@ export async function verifyTurnstile(token: string | null, ip: string) {
         signal: AbortSignal.timeout(8000),
       }
     );
-    const data = (await res.json().catch(() => ({}))) as { success?: boolean };
-    return data.success === true;
+    const data = (await res.json().catch(() => ({}))) as {
+      success?: boolean;
+      hostname?: string;
+    };
+    return (
+      res.ok &&
+      data.success === true &&
+      (!allowedHosts ||
+        data.hostname === undefined ||
+        allowedHosts.includes(data.hostname))
+    );
   } catch {
     return false; // timeout or network error
   }

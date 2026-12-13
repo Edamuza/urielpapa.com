@@ -4,7 +4,9 @@ import {
   PUBLIC_GOOGLE_SITE_VERIFICATION,
   PUBLIC_BING_SITE_VERIFICATION,
   PUBLIC_GA4_ID,
+  PUBLIC_CHAT_ENABLED,
 } from "astro:env/client";
+import ChatWidget from "@/components/chat/ChatWidget.astro";
 import Spotlight from "@/components/Spotlight.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
@@ -317,6 +319,7 @@ const robots =
     </main>
     <Footer />
     <Spotlight />
+    {PUBLIC_CHAT_ENABLED === true && path !== "/ask" && <ChatWidget />}
     <script>
       import "@/scripts/theme";
     </script>

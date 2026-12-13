@@ -356,6 +356,53 @@ export default defineConfig({
         context: "server",
         optional: true,
       }),
+      /** Site chatbot: "true" shows the Ask button and /ask. Set it only after the keys below are in place. */
+      PUBLIC_CHAT_ENABLED: envField.boolean({
+        access: "public",
+        context: "client",
+        optional: true,
+      }),
+      /** Site chatbot (/api/chat): OpenRouter API key. Without it the chat is off. */
+      OPENROUTER_API_KEY: envField.string({
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
+      /** Site chatbot: OpenRouter-compatible base URL. Unset in production; local tests point it at a mock. */
+      OPENROUTER_BASE_URL: envField.string({
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
+      /** Site chatbot: random secret that signs chat session cookies (openssl rand -hex 32). */
+      CHAT_SESSION_SECRET: envField.string({
+        min: 32,
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
+      /** Site chatbot usage limits: Upstash Redis REST, as set by the Vercel Marketplace integration. */
+      KV_REST_API_URL: envField.string({
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
+      KV_REST_API_TOKEN: envField.string({
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
+      /** The same store under Upstash's own names, when set up outside Vercel. */
+      UPSTASH_REDIS_REST_URL: envField.string({
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
+      UPSTASH_REDIS_REST_TOKEN: envField.string({
+        access: "secret",
+        context: "server",
+        optional: true,
+      }),
     },
   },
   experimental: {
