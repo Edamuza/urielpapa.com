@@ -1,0 +1,79 @@
+---
+title: "Browsers Will Distrust P-256 Certificate Authorities: Check Your Site"
+seoTitle: "P-256 CA Distrust in 2027: Check Your Website"
+description: >-
+  Chrome, Edge and Apple plan to stop trusting certificates from P-256
+  certificate authorities on March 15, 2027. Which sites are affected and what
+  to check before then.
+dek: >-
+  Chrome and Edge plan to stop trusting HTTPS certificates that chain to a
+  certificate authority with an ECDSA P-256 key from March 15, 2027.
+  Cloudflare is reissuing its managed certificates, but sites with their own
+  certificates need to check.
+hub: tech-and-business
+frame: news-take
+takeaways:
+  - >-
+    Chrome says that as of March 15, 2027 it intends to stop trusting
+    certificate authority keys that use ECDSA P-256, and Edge plans the same
+    change by that date.
+  - >-
+    Google Trust Services says it will revoke all of its P-256 intermediates on
+    or before March 15, 2027.
+  - >-
+    Cloudflare says it is reissuing over a hundred million certificates to
+    P-384 by January 15, 2027, and that customers who upload their own
+    certificates must act before February 23, 2027.
+businessImpact:
+  - >-
+    A website whose certificate chains to a P-256 certificate authority will
+    show a browser security warning from March 15, 2027, which stops most
+    customers from buying or booking.
+  - >-
+    Sites on Cloudflare-managed certificates need no action, but sites with
+    uploaded or host-installed certificates should check their chain now.
+sourceUrl: https://blog.google/security/keeping-https-connections-safe-in-chrome/
+published: 2026-12-14
+related:
+  - emudhra-ca-key-compromise
+projects: []
+stack: []
+faq: []
+event: {}
+syndication: []
+draft: false
+---
+
+Chrome, Edge and Apple plan to stop trusting website certificates that chain to a certificate authority with an ECDSA P-256 key on March 15, 2027. If your business website shows a padlock today, check which certificate authority issued it, because an affected site will show visitors a security warning instead of your page.
+
+This take is part of my [technology and business](/topics/tech-and-business "Technology and business articles") writing. It follows my take on the [eMudhra certificate keys](/news/emudhra-ca-key-compromise "eMudhra CA keys compromised: what businesses should check now"), another case where a certificate problem lands on site owners.
+
+## What happened?
+
+Google's Chrome team wrote on December 3, 2026, and updated on December 11, that "as of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256" in [its post on keeping HTTPS connections safe](https://blog.google/security/keeping-https-connections-safe-in-chrome/ "Keeping HTTPS connections safe in Chrome, on the Google blog"). The update says the change affects only certificates that chain to a root in the Chrome Root Store, so private company networks with their own certificate authorities are not covered.
+
+Microsoft followed on December 4. Its [Edge post](https://blogs.windows.com/msedgedev/2026/12/04/post-quantum-certificate-changes-coming-to-microsoft-edge/ "Post-quantum certificate changes coming to Microsoft Edge") says: "By March 15, 2027, Edge plans to stop trusting ECDSA P-256 (secp256r1) keys in certification authority (CA) certificates." It ties the change to the US National Security Agency's December 2 advisory on cryptography.
+
+Cloudflare explained what it is doing on X:
+
+<SocialPost platform="x" url="https://x.com/Cloudflare/status/2131443078518972906" author="Cloudflare" handle="Cloudflare" date="2026-12-11" text={"Newly disclosed cryptographic weaknesses are driving an urgent migration to post-quantum cryptography, and browsers will start rejecting P-256 CA keys starting in March 2027. Here is how Cloudflare is protecting your domains today and steps you can take for better security.\n\nhttps://cfl.re/3VLfxcR"} card={{"url":"https://blog.cloudflare.com/pq-your-domain/","title":"Ahead of the deadline: how Cloudflare is upgrading your domain's cryptography","description":"Newly disclosed cryptographic weaknesses are driving an urgent migration to post-quantum cryptography. Here is how Cloudflare is protecting your domains and steps you can take for better security.","domain":"blog.cloudflare.com","image":"https://pbs.twimg.com/card_img/2131418776247615488/DL5e30YQ?format=jpg&name=600x600","imageAlt":"Cloudflare blog card titled Ahead of the deadline: How Cloudflare is upgrading your domain's cryptography, with an orange key over a globe"}} />
+
+## What changed, in plain words?
+
+Every HTTPS certificate is signed by a certificate authority, and that authority has its own key. The browsers are not changing what your own certificate key can be. They are refusing chains where any certificate authority in between uses a P-256 key. Chrome's advice is to replace such a certificate before March 15, 2027 with one from a certificate authority that does not use a P-256 key.
+
+The change reaches some of the biggest issuers. [Google Trust Services says](https://developers.google.com/public-key-infrastructure/updates/december2026-issuing-ca-defaults "Google Trust Services December 2026 issuing CA defaults") "GTS will revoke all P-256 intermediates on or before March 15, 2027," and that it "may temporarily stop ECDSA issuance" until new P-384 intermediates are ready.
+
+[Cloudflare says](https://blog.cloudflare.com/pq-your-domain/ "Ahead of the deadline: how Cloudflare is upgrading your domain's cryptography, on the Cloudflare blog") it is renewing "over a hundred million certificates" on P-384 by January 15, 2027, and that customers with Cloudflare-managed certificates have nothing to do. Customers who upload their own certificates must reissue any chain with a P-256 certificate authority before February 23, 2027, the date Cloudflare gives for Windows to stop trusting them.
+
+## What does it mean for small businesses and founders?
+
+In my view, this is the kind of change that breaks a small business site quietly. Most owners never look at their certificate, and many sites run on a certificate a freelancer installed once. If the chain is affected and nobody acts, customers in March will see a full-page warning instead of your shop, booking form or payment page.
+
+## What should you do now?
+
+1. If your site uses a Cloudflare-managed certificate, confirm that with whoever manages your Cloudflare account. Cloudflare says there is nothing else to do.
+2. If you uploaded your own certificate to Cloudflare, reissue it from a certificate authority without a P-256 key before February 23, 2027.
+3. For any other site, click the padlock in your browser, open the certificate and check the public key of each certificate authority in the chain. Look for "ECDSA P-256" or "secp256r1".
+4. If you find one, ask your host or certificate provider for a replacement chain before March 15, 2027, as Chrome advises.
+5. Add the dates to your calendar: February 23 for Windows, by Cloudflare's account, and March 15, 2027 for Chrome and Edge.

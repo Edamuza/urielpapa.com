@@ -77,3 +77,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-13 | glossary | published | large-language-model |
 - 2026-12-13 | release | published | playwright-1-66 |
 - 2026-12-13 | note | published | one-carousel-module-for-the-homepage |
+- 2026-12-14 | news | published | p256-certificate-authorities-distrust-2027 |
