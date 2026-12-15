@@ -1,0 +1,75 @@
+---
+title: "Microsoft 365 Phishing Kit Gets Past MFA: What to Check Now"
+seoTitle: "Hostile Harbor Kit Hijacks Microsoft 365 MFA"
+description: >-
+  The Hostile Harbor phishing kit relays MFA and adds its own authenticator to
+  Microsoft 365 accounts, so a password reset alone does not lock it out.
+dek: >-
+  A phishing kit tracked by Huntress passes a real MFA prompt, then registers
+  its own authenticator on the account in as little as 18 seconds. Resetting
+  the password is not enough to get rid of it.
+hub: tech-and-business
+frame: news-take
+takeaways:
+  - >-
+    Huntress says it has tied more than 2,890 successful logins across 286
+    identities in 265 partner organizations to the Hostile Harbor phishing
+    kit.
+  - >-
+    The kit relays the victim's MFA approval, then registers its own
+    authenticator, named NO_DEVICE, in as little as 18 seconds.
+  - >-
+    Huntress says a password reset alone leaves that authenticator in place,
+    and that phishing-resistant MFA stops the relay.
+businessImpact:
+  - >-
+    A small business on Microsoft 365 can lose a mailbox to an attacker even
+    with MFA turned on, which opens the door to fake invoices sent to clients.
+  - >-
+    The usual fix after a phish, changing the password, does not remove this
+    attacker, so the response checklist needs two more steps.
+sourceUrl: https://www.huntress.com/blog/hostile-harbor-phishing-kit
+published: 2026-12-16
+related:
+  - spot-phishing-email-fake-hosting-suspended
+projects: []
+stack: []
+faq: []
+event: {}
+syndication: []
+draft: false
+---
+
+If your business uses Microsoft 365, a phishing kit called Hostile Harbor can take over a staff account even when MFA is turned on, and a password reset will not lock the attacker out. Check every account for an authenticator nobody recognises, and after any suspected phish, revoke sessions and remove unknown sign-in methods as well as changing the password.
+
+This take is part of my [technology and business](/topics/tech-and-business "Technology and business articles") writing. For the basics of spotting a phishing email in the first place, see my guide on [how I spotted a fake hosting suspended email](/blog/spot-phishing-email-fake-hosting-suspended "How I spotted a fake hosting suspended email: 9 phishing clues").
+
+## What happened?
+
+On December 14, 2026, the security company Huntress published [its report on Hostile Harbor](https://www.huntress.com/blog/hostile-harbor-phishing-kit "Hostile Harbor phishing kit report, on the Huntress blog"), an adversary-in-the-middle phishing kit. Huntress says the kit "doesn't just steal a session token; it launches a scripted account takeover." It counts more than 2,890 successful logins across 286 identities in 265 of its partner organizations.
+
+Huntress shared the attack chain on X:
+
+<SocialPost platform="x" url="https://x.com/HuntressLabs/status/2132521199897079836" author="Huntress" handle="HuntressLabs" date="2026-12-14" text={"Our ITDR team has tied more than 2,890 successful logins across 286 identities to scripted account takeovers from an adversary-in-the-middle (AitM) phishing kit. We’re tracking this activity under the name “Hostile Harbor.” https://www.huntress.com/blog/hostile-harbor-phishing-kit?utm_source=twitter&utm_medium=social&utm_campaign=cy26-12-camp-multi-global-broad-all-x-x-x-security_blog&hnt=ihgbmxbgrtpk"} media={[{"src":"https://pbs.twimg.com/media/HZg8pDQXcAAgTBC.jpg","alt":"Huntress diagram of the Hostile Harbor attack chain in six steps: lure, landing page, password relay, MFA relay, automated takeover with a NO_DEVICE authenticator in as little as 18 seconds, and hand-off with email hiding rules","width":2880,"height":1688}]} />
+
+## Who is affected?
+
+Huntress's report is about Microsoft accounts: Microsoft sign-in, My Sign-Ins, Outlook on the web and SharePoint. It says "the lure often comes by email from a trusted contact who has already been compromised." The lures look like routine office mail: an employee handbook update, an e-signature request, an invoice or a "shared with you" notice. The links often start on trusted services such as SendGrid, Google Apps Script, Smartsheet or OneDrive before they redirect to the kit.
+
+## How serious is it?
+
+Serious, because MFA does not stop it. The kit sends the victim's password and MFA approval on to Microsoft and keeps the session for itself. Then, Huntress writes, "in as little as 18 seconds after the kit's first sign-in, it registers its own authenticator on the victim's account." The authenticator is named NO_DEVICE: a code-only app that lets the attacker keep signing in.
+
+After that, the attacker reads mail in Outlook and creates inbox rules named ".", ".." or "..." that hide mail from one outside domain or one subject. Huntress says this gives the attacker "a path to business email compromise that survives a password reset."
+
+## What does it mean for small businesses and founders?
+
+In my view, this changes the standard response to "I think I clicked a bad link." Most small teams reset the password and move on. With this kit, the attacker's authenticator stays, and the hidden inbox rules can keep a fake invoice thread out of sight. Huntress's own advice is short: "Phishing-resistant MFA stops the relay."
+
+## What should you do now?
+
+1. In the Microsoft 365 admin center or Entra, check each user's sign-in methods for authenticators nobody recognises, especially one named NO_DEVICE.
+2. Check mailboxes for inbox rules named only with dots, and delete any you did not create.
+3. After any suspected phish, revoke the account's sessions and remove unknown authenticators as well as resetting the password, as Huntress advises.
+4. Move admins and anyone who pays invoices to phishing-resistant sign-in, such as passkeys or security keys.
+5. Tell staff that a document or invoice link from a known contact can still be a lure, and to report any unexpected MFA prompt.
