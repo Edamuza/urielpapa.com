@@ -37,6 +37,13 @@ const extra = [
     status: 308,
   },
   {
+    // TEMPORARY: sends this dashboard link to mobilecart.ph until Uriel says to remove it.
+    // Keep in step with deploy/nginx/urielpapa.com.conf.
+    src: "^/dashboard/mobilecart\\.ph/?$",
+    headers: { Location: "https://mobilecart.ph/", "Cache-Control": "no-store" },
+    status: 302,
+  },
+  {
     // Markdown copies for AI tools never compete with the HTML page.
     src: "^/(blog|news|events)/([^/]+)\\.md$",
     headers: {
