@@ -55,7 +55,7 @@ Use [Ilzam's homepage](https://ilzam.dev/) as the reference for visual personali
 
 The homepage gets a new look and the rest of the site then adopts it, so the homepage leads the site's design. The look keeps the black-and-white base and adds one pine brand colour (`--brand`, `--brand-ink`, `--brand-fill` and `--brand-tint` in src/styles/theme.css). No illustrations: the portrait, real project screenshots and the How I work board are the only visuals. Fonts: IBM Plex Sans for headings and body (headings at 600), IBM Plex Mono for dates, counters and code; both carry the peso sign. They replaced Plus Jakarta Sans and JetBrains Mono in Dec 2026 (the site audit flagged Plus Jakarta as an overused AI-template face; Atkinson Hyperlegible was the first choice but has no peso sign). The brand colour is one pine (#134e4a); the mint tint is for chip-sized things and the hero marker only.
 
-The hands-on demo is the "How I work" board (src/components/HowIWork.astro): one card, "Answer from our own documents", moves through the five stages Uriel uses on every feature (Grill, Spec, Design, Test, Review) while the explanation above it changes.
+The “How I Build” board (src/components/HowIWork.astro) builds Grill, Spec, Design, Test and Review in parallel on desktop. Each column has a cursor, with Uriel handling review. Tabs select the explanation. Smaller screens show one stage at a time.
 
 ## Positioning
 

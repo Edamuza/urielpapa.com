@@ -375,6 +375,26 @@ export const stubOf = stage => {
   return { chip: s.chip, label: item.label ?? "", text: item.text };
 };
 
+// Desktop: spread each lane's unique lines over the same time window.
+// Repeated context is hidden at this width, so it must not cost a beat.
+const owners = ["agent1", "agent2", "agent3", "agent4", "uriel"];
+const lanes = STAGES.map(({ items }, i) => ({
+  actor: owners[i],
+  beats: items.filter(item => !item.carry).map(item => item.at),
+}));
+export const PARALLEL_DURATION = 8000;
+
+/** @param {number} ms */
+export function parallelAt(ms) {
+  const progress = Math.max(0, Math.min(1, ms / PARALLEL_DURATION));
+  return lanes.map(({ actor, beats }) => ({
+    actor,
+    beat: beats[
+      Math.min(beats.length - 1, Math.floor(progress * beats.length))
+    ],
+  }));
+}
+
 /** The card's slide into the next column, in milliseconds. */
 export const TRAVEL = 750;
 

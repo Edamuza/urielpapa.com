@@ -12,9 +12,28 @@ import {
   cursorsAt,
   lastBeat,
   positionAt,
+  parallelAt,
+  PARALLEL_DURATION,
   startOf,
   stubOf,
 } from "../src/lib/how-i-work.mjs";
+
+test("five distinct cursors start together and build every non-repeated line in order", () => {
+  const start = parallelAt(0);
+  assert.equal(new Set(start.map(lane => lane.actor)).size, 5);
+  assert.equal(start.at(-1).actor, "uriel");
+  STAGES.forEach((stage, i) => {
+    const visible = stage.items.filter(item => !item.carry).map(item => item.at);
+    const seen = new Set();
+    for (let ms = 0; ms < PARALLEL_DURATION; ms += 50) {
+      const lane = parallelAt(ms)[i];
+      assert.equal(lane.actor, start[i].actor);
+      seen.add(lane.beat);
+    }
+    assert.deepEqual([...seen], visible);
+    assert.equal(parallelAt(PARALLEL_DURATION)[i].beat, visible.at(-1));
+  });
+});
 
 /** The board every 10 ms from start to end. */
 const frames = () =>

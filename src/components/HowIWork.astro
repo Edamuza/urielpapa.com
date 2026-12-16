@@ -1,17 +1,7 @@
 ---
-// "How I work": one card, "Answer from our own documents", travels across
-// the board (Grill, Spec, Design, Test, Review) while the explanation above
-// it changes, and cursors for me and four AI agents move over the card,
-// several at once, each writing or checking their own lines.
-//
-// It plays by itself on a timer once the section is on screen, stage after
-// stage, and loops; it pauses off screen and with the Pause button. Picking
-// a stage (tab or column) plays that stage from its start. Nothing is tied
-// to the scroll position: the section scrolls like any other, so phones
-// never have a pinned board to jitter (Uriel, 12 Dec 2026). With reduced
-// motion it doesn't play; the first stage shows complete and picking a stage
-// shows it complete. The server renders that same state, so it reads fine
-// without JavaScript.
+// Five independent desktop cursors share one clock. On smaller screens
+// the single card plays through each stage in turn. Both modes pause off
+// screen and respect reduced motion. Without JS the first card is complete.
 // The stages, who does what, and the timeline live in src/lib/how-i-work.mjs;
 // the script below only draws the position it returns.
 import Avatar from "@/components/Avatar.astro";
@@ -122,8 +112,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
         <div class="hiw-lanes">
           {
-            /* On desktop, each finished stage leaves a full copy of its card
-               in its own column (filled in by the script). */
+            /* Desktop: one live card per stage. */
             STAGES.map((_, i) => (
               <div
                 class="hiw-lane"
@@ -289,12 +278,10 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
                         d="M4 7.2V5.6a1.4 1.4 0 0 1 2.8 0v1.2-2a1.4 1.4 0 0 1 2.8 0v2-1.2a1.4 1.4 0 0 1 2.8 0V10a4.8 4.8 0 0 1-4.8 4.8h-.4A4.6 4.6 0 0 1 2.6 10.2V8.6A1.4 1.4 0 0 1 4 7.2Z"
                       />
                     </svg>
-                    <span class="hiw-cursor__name">
-                      {id === "uriel" && (
-                        <Avatar size={16} class="hiw-avatar" />
-                      )}
-                      {name}
-                    </span>
+                  </span>
+                  <span class="hiw-cursor__name">
+                    {id === "uriel" && <Avatar size={16} class="hiw-avatar" />}
+                    {name}
                   </span>
                 </span>
               ))
@@ -309,6 +296,8 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 <script>
   import {
     DURATION,
+    PARALLEL_DURATION,
+    parallelAt,
     EXAMPLES,
     STAGES,
     askLine,
@@ -336,33 +325,31 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     const laneEls = all("[data-hiw-lane]");
     const card = root.querySelector<HTMLElement>("#hiw-card")!;
     const pill = root.querySelector<HTMLElement>(".hiw-pill");
-    // A finished copy of the card for every stage but the last: that
-    // stage's lines all shown, no cursors, nothing focusable. It sits in
-    // its column under the moving card, so when the card leaves, the stage
-    // it finished stays on the board (Uriel, 11 Dec 2026).
-    const copies = laneEls.slice(0, -1).map((lane, i) => {
+    const board = root.querySelector<HTMLElement>(".hiw-lanes")!;
+    const owners = parallelAt(0);
+    const lanes = laneEls.map((lane, i) => {
       const copy = card.cloneNode(true) as HTMLElement;
-      copy.removeAttribute("id");
-      copy.removeAttribute("role");
-      copy.removeAttribute("tabindex");
-      copy.removeAttribute("aria-labelledby");
-      copy.className = "hiw-card hiw-done";
-      copy.querySelectorAll("[data-hiw-cursor]").forEach(el => el.remove());
-      copy.querySelectorAll<HTMLElement>("[data-hiw-panel]").forEach((p, n) => {
-        setFlag(p, "data-active", n === i);
-        p.removeAttribute("data-hiw-panel");
-      });
-      copy.querySelectorAll<HTMLElement>("[data-hiw-chip]").forEach((ch, n) => {
-        setFlag(ch, "data-active", n === i);
-        ch.removeAttribute("data-hiw-chip");
-      });
-      copy.querySelectorAll<HTMLElement>("[data-hiw-item]").forEach(item => {
-        item.setAttribute("data-on", "");
-        item.removeAttribute("data-marked");
-        item.removeAttribute("data-hiw-item");
+      copy.id = `hiw-card-${i}`;
+      copy.setAttribute("aria-labelledby", tabs[i].id);
+      lane.removeAttribute("aria-hidden");
+      copy
+        .querySelectorAll<HTMLElement>("[data-hiw-chip], [data-hiw-panel]")
+        .forEach(el => {
+          if (Number(el.dataset.hiwChip ?? el.dataset.hiwPanel) === i)
+            setFlag(el, "data-active", true);
+          else el.remove();
+        });
+      copy.querySelectorAll<HTMLElement>("[data-hiw-cursor]").forEach(el => {
+        if (el.dataset.hiwCursor !== owners[i].actor) el.remove();
       });
       lane.append(copy);
-      return copy;
+      return {
+        card: copy,
+        cursor: copy.querySelector<HTMLElement>("[data-hiw-cursor]")!,
+        lines: [...copy.querySelectorAll<HTMLElement>("[data-hiw-item]")],
+        beat: -1,
+        timers: [] as ReturnType<typeof setTimeout>[],
+      };
     });
     const explain = root.querySelector<HTMLElement>("[data-hiw-explain]")!;
 
@@ -383,7 +370,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       );
     };
     root
-      .querySelectorAll<HTMLElement>("#hiw-card [data-hiw-text]")
+      .querySelectorAll<HTMLElement>("[data-hiw-text]")
       .forEach(el => setWords(el, el.textContent ?? ""));
 
     const playBtn = root.querySelector<HTMLButtonElement>("[data-hiw-play]")!;
@@ -399,37 +386,66 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     let last = 0;
     let onScreen = false;
     let paused = false;
-    // Playback speed against the written timeline (Uriel, 12 Dec 2026):
-    // 1.0 on tablets and desktops, 0.8 on phones, where the card is small
-    // and each line needs a little longer to read. Read on every frame, so
-    // rotating a tablet or resizing a window switches it live.
+    // Give wrapped lines a little extra reading time on phones. The clock,
+    // typing and cursor handoff share this rate, including after rotation.
     const phone = matchMedia("(max-width: 47.99rem)");
-    const speed = () => (phone.matches ? 0.8 : 1);
+    const speed = () => (phone.matches ? 0.9 : 1);
     // After the last stage the board rests on it this long (timeline ms:
     // 3 seconds on desktop, a little longer on phones), then starts over.
     const REST = 3000;
 
-    // Draws a position. Everything on screen comes from this one value, so
-    // the copy, column, finished copies, card and cursors can never disagree.
-    // --pos is set on the card and the column tint only (the two things it
-    // moves); the CSS decides the transform, so on phones, where the card
-    // stays put (transform: none), it changes nothing.
-    function render(next: Position, force = false) {
-      if (next.pos !== shown?.pos) {
-        card.style.setProperty("--pos", String(next.pos));
-        pill?.style.setProperty("--pos", String(next.pos));
-      }
-      // A stage's copy shows as soon as the card starts to leave it.
-      copies.forEach((el, i) => {
-        const on = next.pos > i + 0.001;
-        if (el.hasAttribute("data-on") !== on) setFlag(el, "data-on", on);
+    let selected = 0;
+    function select(stage: number) {
+      selected = stage;
+      root.dataset.stage = String(stage);
+      if (root.dataset.hover === String(stage)) delete root.dataset.hover;
+      tabs.forEach((tab, i) => {
+        tab.setAttribute("aria-selected", String(i === stage));
+        tab.setAttribute(
+          "aria-controls",
+          wide.matches ? lanes[i].card.id : card.id
+        );
+        tab.tabIndex = i === stage ? 0 : -1;
+        setFlag(tab, "data-active", i === stage);
+        setFlag(texts[i], "data-active", i === stage);
+        setFlag(lanes[i].card, "data-selected", i === stage);
+        lanes[i].card.tabIndex = i === stage ? 0 : -1;
       });
-      // While the card travels to the next column, a cursor carries it; on
-      // phones, where the card stays in place, it slides out and the next
-      // stage slides in (--travel, 0 to 1).
-      const travel = next.pos % 1;
-      card.style.setProperty("--travel", String(travel));
-      const moving = travel > 0;
+      // On narrow screens render() tracks the handoff between stages.
+      if (wide.matches) pill?.style.setProperty("--pos", String(stage));
+    }
+
+    function renderParallel(force = false) {
+      const time = motion.matches || !started ? PARALLEL_DURATION : elapsed;
+      parallelAt(time).forEach(({ beat }, stage) => {
+        const lane = lanes[stage];
+        if (!force && lane.beat === beat) return;
+        const animate = playing() && lane.beat !== beat;
+        lane.beat = beat;
+        const fresh: HTMLElement[] = [];
+        for (const item of lane.lines) {
+          const at = Number(item.dataset.at);
+          const on = !item.hasAttribute("data-carry") && at <= beat;
+          setFlag(item, "data-on", on);
+          item.removeAttribute("data-build");
+          if (on && animate && at === beat) fresh.push(item);
+        }
+        placeCursors(stage, beat, false, build(stage, beat, fresh), lane);
+      });
+    }
+
+    function draw(force = false) {
+      if (wide.matches) renderParallel(force);
+      else render(positionAt(elapsed), force);
+    }
+
+    function render(next: Position, force = false) {
+      if (force || next.pos !== shown?.pos) {
+        pill?.style.setProperty("--pos", String(next.pos));
+        card.style.setProperty("--travel", String(next.pos % 1));
+      }
+      // The card slides out as the stage indicator moves to the next tab.
+      const moving = next.pos % 1 > 0;
       const wasMoving = (shown?.pos ?? 0) % 1 > 0;
       const landed = shown !== null && shown.stage !== next.stage && !moving;
       const same =
@@ -444,14 +460,8 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         void card.offsetWidth; // restart the slide-in
         card.setAttribute("data-enter", "");
       }
-      root.dataset.stage = String(stage);
-      if (root.dataset.hover === String(stage)) delete root.dataset.hover;
-      tabs.forEach((tab, i) => {
-        tab.setAttribute("aria-selected", String(i === stage));
-        tab.tabIndex = i === stage ? 0 : -1;
-        setFlag(tab, "data-active", i === stage);
-      });
-      for (const list of [texts, chips, panels]) {
+      select(stage);
+      for (const list of [chips, panels]) {
         list.forEach((el, i) => setFlag(el, "data-active", i === stage));
       }
       card.setAttribute("aria-labelledby", `hiw-tab-${stage}`);
@@ -462,12 +472,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
         for (const item of list) {
           const mark = item.dataset.mark;
           const on = i === stage && Number(item.dataset.at) <= beat;
-          if (
-            on &&
-            !item.hasAttribute("data-on") &&
-            building() &&
-            !(item.hasAttribute("data-carry") && wide.matches)
-          ) {
+          if (on && !item.hasAttribute("data-on") && building()) {
             fresh.push(item);
           }
           if (!on) item.removeAttribute("data-build");
@@ -511,7 +516,8 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     // being built, one cursor draws its box (corner to corner) and the
     // writer types it, moving word by word; a helping agent draws the box
     // while the writer types. While the card travels, one agent carries it.
-    let timers: ReturnType<typeof setTimeout>[] = [];
+    const mobileTimers: ReturnType<typeof setTimeout>[] = [];
+    const mobile = { card, cursors };
     const MOVERS = ["uriel", "agent1", "agent2", "agent3", "agent4"];
     // Who carries the card out of a stage: the agents take turns, skipping
     // anyone still busy on that stage's last beat.
@@ -529,10 +535,19 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       stage: number,
       beat: number,
       moving: boolean,
-      builds: Build[]
+      builds: Build[],
+      lane?: (typeof lanes)[number]
     ) {
+      const timers = lane?.timers ?? mobileTimers;
       timers.forEach(clearTimeout);
-      timers = [];
+      timers.length = 0;
+      const card = lane?.card ?? mobile.card;
+      const cursors = lane ? [lane.cursor] : mobile.cursors;
+      const lines = lane?.lines ?? items[stage];
+      if (lane && (!playing() || elapsed >= PARALLEL_DURATION)) {
+        setFlag(lane.cursor, "data-on", false);
+        return;
+      }
       const w = card.offsetWidth;
       const h = card.offsetHeight;
       const away: Record<string, [number, number]> = {
@@ -560,7 +575,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       const text: Box[] = [];
       const range = document.createRange();
       for (const el of [
-        ...items[stage].filter(i => i.hasAttribute("data-on")),
+        ...lines.filter(i => i.hasAttribute("data-on")),
         card.querySelector(".hiw-card__title"),
         card.querySelector(`[data-hiw-chip="${stage}"]`),
       ]) {
@@ -648,11 +663,14 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
           x = Math.min(Math.max(x, 4), w - 22);
           y = Math.min(Math.max(y, 4), h - 22);
         }
-        cursor.style.transition =
+        const pointer = lane
+          ? cursor.querySelector<HTMLElement>(".hiw-cursor__body")!
+          : cursor;
+        pointer.style.transition =
           ms === undefined
             ? ""
             : `transform ${ms}ms linear, opacity 200ms ease-out`;
-        cursor.style.transform = `translate(${x}px, ${y}px)`;
+        pointer.style.transform = `translate(${x}px, ${y}px)`;
         // The name tag takes the side that covers the least text; when every
         // side would cover some, it hides and only the cursor shows, so the
         // line stays readable.
@@ -663,8 +681,13 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
           cursor.hasAttribute("data-tool") ? TOOL : ARROW
         );
         const [dx, dy] = SIDES[side](...tagSize(cursor));
-        cursor.style.setProperty("--tag-x", `${dx}px`);
-        cursor.style.setProperty("--tag-y", `${dy}px`);
+        // Desktop labels travel independently in card coordinates. Their
+        // path stays inside the column even when the pointer switches sides.
+        const tagX = lane
+          ? Math.max(2, Math.min(x + dx, w - 4 - tagSize(cursor)[0]))
+          : dx;
+        cursor.style.setProperty("--tag-x", `${tagX}px`);
+        cursor.style.setProperty("--tag-y", `${lane ? y + dy : dy}px`);
         setFlag(cursor, "data-quiet", covers > 0);
         held.set(cursor, covers > 0 ? boxes.slice(0, 1) : boxes);
       };
@@ -705,22 +728,25 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
           : cursor.removeAttribute("data-tool");
 
       const working = new Map(
-        moving ? [] : cursorsAt(stage, beat).map(c => [c.actor, c.item])
+        moving || lane ? [] : cursorsAt(stage, beat).map(c => [c.actor, c.item])
       );
       // The agent carrying the card holds it by its title.
       const mover = moving ? moverFor(stage) : null;
       // Who builds which fresh line: the drawer draws, the writer types.
       const plan = new Map<string, { role: "draw" | "type"; b: Build }>();
       for (const b of builds) {
-        const n = items[stage].indexOf(b.item);
+        const n = lines.indexOf(b.item);
         const line = STAGES[stage].items[n];
         if (!line) continue;
         // Lines nobody on the team writes (the client's words, the context
         // the card brings) are put on the board by whoever carried the card
         // in: me on the first stage.
-        const by = line.by ?? (stage === 0 ? "uriel" : moverFor(stage - 1));
+        const by =
+          lane?.cursor.dataset.hiwCursor ??
+          line.by ??
+          (stage === 0 ? "uriel" : moverFor(stage - 1));
         if (plan.has(by)) continue;
-        const drawer = line.crew?.[0] ?? by;
+        const drawer = lane ? by : (line.crew?.[0] ?? by);
         plan.set(drawer, { role: "draw", b });
         if (drawer !== by) plan.set(by, { role: "type", b });
         else plan.set(`${by}:type`, { role: "type", b });
@@ -730,7 +756,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       // card reaches for it, so the hand is already on it when it moves.
       const last = STAGES[stage].beats.length - 1;
       const next = moverFor(stage);
-      if (!moving && beat === last && stage < STAGES.length - 1) {
+      if (!lane && !moving && beat === last && stage < STAGES.length - 1) {
         const ms = ((STAGES[stage].beats[beat] ?? 1000) / speed()) * 0.7;
         const hand = cursors.find(c => c.dataset.hiwCursor === next);
         const title = card.querySelector(".hiw-card__title");
@@ -745,7 +771,9 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
       for (const cursor of cursors) {
         const who = cursor.dataset.hiwCursor!;
-        const item = working.get(who as never);
+        const item = lane
+          ? lines.findIndex(el => Number(el.dataset.at) === beat)
+          : working.get(who as never);
         const job = plan.get(who);
         const on =
           !motion.matches && (who === mover || item !== undefined || !!job);
@@ -805,7 +833,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
           move(cursor, away[who]);
           continue;
         }
-        rest(cursor, items[stage][item]);
+        rest(cursor, lines[item]);
       }
     }
 
@@ -837,12 +865,14 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       const dt = Math.min(now - (last || now), 64);
       last = now;
       elapsed += dt * speed();
-      if (elapsed >= DURATION + REST) {
-        // Start over: the card glides back to the first column.
-        glide();
+      const duration = wide.matches ? PARALLEL_DURATION : DURATION;
+      if (elapsed >= duration + REST) {
+        if (!wide.matches) glide();
         elapsed = 0;
       }
-      render(positionAt(elapsed));
+      if (wide.matches && elapsed >= duration) {
+        if (elapsed - dt * speed() < duration) renderParallel(true);
+      } else draw();
       if (playing()) frame = requestAnimationFrame(tick);
     }
     const playing = () => onScreen && !paused && !motion.matches;
@@ -881,6 +911,10 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     // so the agents answer the visitor's click.
     function pick(stage: number, from?: { x: number; y: number }) {
       glide();
+      if (wide.matches) {
+        select(stage);
+        return;
+      }
       if (from && !motion.matches) launchCursorsFrom(from);
       elapsed = motion.matches || paused ? completeAt(stage) : startOf(stage);
       render(positionAt(elapsed), true);
@@ -903,7 +937,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
     // Hovering a column shows where the card would go.
     function hover(stage: number | null) {
-      if (stage === null || stage === shown?.stage) {
+      if (stage === null || stage === selected) {
         delete root.dataset.hover;
         return;
       }
@@ -926,13 +960,17 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
       root.querySelectorAll<HTMLElement>("[data-hiw-text]").forEach(el => {
         const [s, i] = el.dataset.hiwText!.split(".").map(Number);
         const text = ex.lines[s]?.[i] ?? el.textContent ?? "";
-        if (card.contains(el)) setWords(el, text);
-        else el.textContent = text;
+        setWords(el, text);
       });
       const ask = root.querySelector<HTMLElement>(
         '[data-hiw-copy="0"] .hiw-desc'
       );
       if (ask) ask.textContent = askLine(ex);
+      if (wide.matches) {
+        elapsed = paused ? PARALLEL_DURATION : 0;
+        lanes.forEach(lane => (lane.beat = -1));
+        renderParallel(true);
+      }
       pick(0);
     }
     exampleButtons.forEach((b, n) =>
@@ -955,7 +993,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     root.querySelector("[role=tablist]")!.addEventListener("keydown", e => {
       const key = (e as KeyboardEvent).key;
       const end = STAGES.length - 1;
-      const now = shown?.stage ?? 0;
+      const now = selected;
       const to =
         key === "ArrowRight" || key === "ArrowDown"
           ? Math.min(now + 1, end)
@@ -974,6 +1012,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
     playBtn.addEventListener("click", () => {
       paused = !paused;
+      if (wide.matches) renderParallel(true);
       run();
     });
 
@@ -983,33 +1022,48 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     let started = false;
     new IntersectionObserver(
       ([entry]) => {
-        onScreen = entry.isIntersecting;
+        onScreen = entry.isIntersecting && entry.intersectionRatio >= 0.35;
         if (onScreen && !started && !motion.matches) {
           started = true;
           elapsed = 0;
-          render(positionAt(elapsed), true);
-        }
+          draw(true);
+        } else if (wide.matches) renderParallel(true);
         run();
       },
       { threshold: 0.35 }
-    ).observe(card);
+    ).observe(board);
 
-    motion.addEventListener("change", () => {
-      if (motion.matches) elapsed = completeAt(shown?.stage ?? 0);
-      render(positionAt(elapsed), true);
+    function resetLayout() {
+      mobileTimers.forEach(clearTimeout);
+      lanes.forEach(lane => {
+        lane.timers.forEach(clearTimeout);
+        lane.beat = -1;
+      });
+      setFlag(root, "data-parallel", wide.matches);
+      select(selected);
+      if (onScreen && !motion.matches) started = true;
+      elapsed = wide.matches
+        ? paused
+          ? PARALLEL_DURATION
+          : 0
+        : paused || motion.matches || !started
+          ? completeAt(selected)
+          : startOf(selected);
+      draw(true);
       run();
-    });
+    }
+    motion.addEventListener("change", resetLayout);
+    wide.addEventListener("change", resetLayout);
     // Cursor targets depend on line positions; redo them when the width
     // changes (rotation, window resize) or the web fonts come in.
     let width = innerWidth;
     addEventListener("resize", () => {
       if (innerWidth === width) return;
       width = innerWidth;
-      render(positionAt(elapsed), true);
+      draw(true);
     });
-    document.fonts.ready.then(() => render(positionAt(elapsed), true));
-    render(positionAt(elapsed), true);
-    run();
+    document.fonts.ready.then(() => draw(true));
+    resetLayout();
   }
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-hiw]")) {
@@ -1182,28 +1236,26 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
 
   /* The board: the columns sit straight on the page, no outer box (slop
      audit S7). */
-  /* What a finished stage leaves in its column: a full copy of the card
-     as it looked when the stage was done. It sits under the moving card and
-     appears the moment the card leaves, so nothing seems to fade. Quieter
-     than the live card: no shadow. */
+  /* Desktop keeps a fixed card in each column. The original remains the
+     single-panel fallback on narrow screens and without JavaScript. */
   .hiw-lane {
     display: grid;
     align-content: start;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .hiw-card.hiw-done {
-    z-index: 0;
-    grid-column: 1;
+  .hiw[data-parallel] #hiw-card {
+    display: none;
+  }
+  .hiw-lane .hiw-card {
+    min-width: 0;
     transform: none;
     box-shadow: none;
-    /* Opacity, not visibility: the lines inside set their own visibility,
-       which would show through a hidden parent. No transition, so it is
-       simply there when the card leaves. */
-    opacity: 0;
   }
-  .hiw-card.hiw-done[data-on] {
-    opacity: 1;
+  .hiw-lane .hiw-card[data-selected] {
+    box-shadow: var(--hiw-card-shadow);
   }
-  .hiw-done .hiw-item {
+  .hiw-lane .hiw-item {
     transition: none;
   }
   .hiw-tabs,
@@ -1215,7 +1267,7 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
   .hiw-tabs {
     position: relative;
   }
-  /* The tint behind the active column glides with the card. */
+  /* The tint follows the selected explanation. */
   .hiw-pill {
     grid-row: 1;
     grid-column: 1;
@@ -1252,9 +1304,6 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
     background: color-mix(in srgb, var(--muted) 40%, transparent);
   }
 
-  /* The card: one element, moved by --pos. Its width is one column, so 100%
-     of its own width plus a gap is exactly one column over. While scrolling it
-     follows the timeline frame by frame; after a pick it glides. */
   .hiw-card {
     position: relative;
     z-index: 1;
@@ -1338,7 +1387,6 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
      Phones show one card at a time, so it keeps its name there. */
   @media (min-width: 64rem) {
     [data-hiw-lane]:not([data-hiw-lane="0"]) .hiw-card__title,
-    .hiw:not([data-stage="0"]) #hiw-card .hiw-card__title,
     .hiw-item[data-carry] {
       display: none;
     }
@@ -1685,6 +1733,9 @@ const actors = Object.entries(ACTORS) as [keyof typeof ACTORS, string][];
   }
   :global([data-theme="dark"]) .hiw-cursor[data-actor="agent3"] {
     --c: color-mix(in srgb, var(--hiw-brand) 55%, white);
+  }
+  .hiw-lane .hiw-cursor__body {
+    transition: transform 320ms cubic-bezier(0.3, 0.7, 0.2, 1);
   }
   .hiw-cursor__body {
     position: relative;
