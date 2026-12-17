@@ -81,3 +81,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-15 | news | published | bir-field-audit-suspension-december-2026 |
 - 2026-12-16 | news | published | microsoft-365-phishing-kit-hostile-harbor |
 - 2026-12-17 | news | skipped | - | Weekly cap reached: 3 takes already published this week (14 to 20 Dec).
+- 2026-12-18 | news | skipped | - | Weekly cap reached: 3 takes already published this week (14 to 20 Dec).
