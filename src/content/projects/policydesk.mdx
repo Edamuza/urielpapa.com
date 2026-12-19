@@ -4,8 +4,8 @@ seoTitle: "PolicyDesk: HR Policy Assistant With Citations"
 updated: 2026-11-03
 description: An HR and payroll policy assistant that answers only from company documents, cites every passage it uses and scored 100% on a 15-question test set.
 summary: >-
-  Employees ask HR the same policy questions every week, and a general chatbot can't be trusted to answer them because it may invent a rule that sounds right. I built PolicyDesk, a live demo with fictional sample data. It answers only from a company's own documents, cites the exact passage behind every answer and refuses when the documents don't cover a question. On its 15-question test set, it scored 100% on correctness, citation accuracy and refusals.
-outcome: Answers staff questions about HR and payroll rules from the company's own documents, shows where each answer came from, and says so when it doesn't know. It got all 15 test questions right.
+  A general chatbot may invent an HR rule that sounds right. I built PolicyDesk, a demo on fictional data that answers only from a company's own documents, cites the passage and refuses when the documents are silent. It scored 100% on its 15-question test set.
+outcome: Answers HR and payroll questions from company documents, with sources, or says it doesn't know. All 15 test questions right.
 period: November 2026
 year: 2026
 role: Directed the AI agents that specified, built and tested it in Lovable
@@ -89,6 +89,10 @@ The alternatives each fail one test. Answering by hand is the slow status quo th
 - **Knowledge base:** add a policy by pasting text or uploading a .txt or .md file. The app splits it into passages that keep their section heading, then indexes them for search.
 - **Evaluations:** a 15-question test set that runs through the same answer pipeline as the Ask screen. It shows scores for correctness, citation accuracy and refusals, a per-question table and a history of past runs.
 - **Demo data:** three fictional policy documents for a made-up company, Bayanihan Digital Inc., and a Reset button that restores them.
+
+![PolicyDesk knowledge base listing three fictional Bayanihan Digital Inc. documents, the Employee Handbook, Leave Policy and Payroll & Benefits Guide, with 6 passages each](../../assets/images/content/policydesk-knowledge-base.png)
+
+*Live demo, fictional sample data, captured 18 Dec 2026.*
 
 ## How PolicyDesk works
 

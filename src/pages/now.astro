@@ -28,11 +28,13 @@ const crumbs = [
       <p class="meta mt-3">
         Updated <time datetime={isoDate(page.data.updated)}
           >{formatDate(page.data.updated, "D MMMM YYYY")}</time
-        >. This is a <a href="https://nownownow.com/about" rel="noopener"
-          >now page</a
+        >. This is a <a
+          href="https://nownownow.com/about"
+          rel="noopener"
+          title="What a now page is, on nownownow.com">now page</a
         >.
       </p>
-      <div class="app-prose mt-6"><Content /></div>
+      <div class="app-prose mt-block"><Content /></div>
     </div>
   </div>
 </Layout>

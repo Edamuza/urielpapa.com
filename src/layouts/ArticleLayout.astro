@@ -18,6 +18,8 @@ import ShareLinks from "@/components/ShareLinks.astro";
 import NewsletterBox from "@/components/NewsletterBox.astro";
 import BookACall from "@/components/BookACall.astro";
 import TOC from "@/components/TOC.astro";
+import IconCalendar from "@/assets/icons/IconCalendar.svg";
+import IconClock from "@/assets/icons/site/IconClock.svg";
 import PostCard from "@/components/PostCard.astro";
 import { mdxComponents } from "@/components/mdx";
 import { SHOW_DRAFTS, SITE } from "@/config";
@@ -170,7 +172,7 @@ const schema = [
        up it starts after the 14rem rail, whether or not a table of contents
        fills it, so posts, news takes and event notes share one left edge. -->
   <div
-    class="app-layout page-top xl:grid xl:grid-cols-[14rem_minmax(0,34rem)] xl:gap-12"
+    class="app-layout page-top max-sm:px-[16px] xl:grid xl:grid-cols-[14rem_minmax(0,34rem)] xl:gap-12"
   >
     {
       kind === "post" && (
@@ -180,7 +182,7 @@ const schema = [
       )
     }
 
-    <article data-pagefind-body class="min-w-0 xl:col-start-2">
+    <article data-pagefind-body class="max-w-read min-w-0 xl:col-start-2">
       <Breadcrumbs crumbs={crumbs} />
 
       <header>
@@ -192,27 +194,38 @@ const schema = [
           {kind !== "post" && <HubChip hub={data.hub} />}
           {kind === "news" && <span>News take</span>}
           {kind === "event" && <span>Event note</span>}
-          <span>{minutes} min read</span>
+          <span class="inline-flex items-center gap-1.5">
+            <IconClock class="size-[1em] shrink-0" aria-hidden="true" />
+            {minutes} min read
+          </span>
         </p>
-        <h1 class="h1 max-w-read [text-wrap:pretty]">{data.title}</h1>
-        <p class="max-w-read mt-3 text-xl leading-snug">{data.dek}</p>
-        <p class="meta mt-4" data-pagefind-ignore>
-          By <a href="/about" rel="author" title={`About ${SITE.name}`}
-            >{SITE.name}</a
-          >{" · "}
-          Published{" "}
-          <time datetime={isoDate(data.published)}>
-            {formatDate(data.published, "D MMMM YYYY")}
-          </time>
+        <h1 class="h1 wrap-anywhere">{data.title}</h1>
+        <p class="lede mt-3">{data.dek}</p>
+        <p
+          class="meta mt-4 flex flex-wrap items-center gap-x-3 gap-y-1"
+          data-pagefind-ignore
+        >
+          <span
+            >By <a href="/about" rel="author" title={`About ${SITE.name}`}
+              >{SITE.name}</a
+            ></span
+          >
+          <span class="inline-flex items-center gap-1.5">
+            <IconCalendar class="size-[1em] shrink-0" aria-hidden="true" />
+            <span
+              >Published <time datetime={isoDate(data.published)}
+                >{formatDate(data.published, "D MMMM YYYY")}</time
+              ></span
+            >
+          </span>
           {
             data.updated && kind !== "news" && (
-              <>
-                {" "}
-                · Updated{" "}
+              <span>
+                Updated{" "}
                 <time datetime={isoDate(data.updated)}>
                   {formatDate(data.updated, "D MMMM YYYY")}
                 </time>
-              </>
+              </span>
             )
           }
         </p>
@@ -292,7 +305,7 @@ const schema = [
               alt={data.heroAlt ?? ""}
               title={data.heroAlt ?? ""}
               widths={[720, 1080, 1440]}
-              sizes="(min-width: 1280px) 612px, (min-width: 640px) calc(100vw - 54px), calc(100vw - 34px)"
+              sizes="(min-width: 1280px) 612px, (min-width: 640px) calc(100vw - 54px), calc(100vw - 32px)"
               loading="eager"
               fetchpriority="high"
               class="rounded-xl"
@@ -325,9 +338,9 @@ const schema = [
 
   <!-- In the article's own column, so the end of the post lines up with its text. -->
   <div
-    class="app-layout xl:grid xl:grid-cols-[14rem_minmax(0,34rem)] xl:gap-12"
+    class="app-layout max-sm:px-[16px] xl:grid xl:grid-cols-[14rem_minmax(0,34rem)] xl:gap-12"
   >
-    <div class="min-w-0 xl:col-start-2">
+    <div class="max-w-read min-w-0 xl:col-start-2">
       <div class="max-w-read section-gap">
         <AuthorBox />
         <StackChips items={data.stack} />
@@ -335,11 +348,15 @@ const schema = [
         <ShareLinks url={url} title={data.title} />
       </div>
 
+      {
+        /* Closing heads (this, FAQ, business impact) take the prose h2 size, so
+          nothing after the article outsizes its own h2s. */
+      }
       <section
         class="max-w-read border-border section-gap border-t pt-6"
         aria-labelledby="keep-reading"
       >
-        <h2 id="keep-reading" class="h2 mb-2">Keep reading</h2>
+        <h2 id="keep-reading" class="h-prose mb-2">Keep reading</h2>
         <p class="mb-4">
           More in <a
             href={`/topics/${data.hub}`}

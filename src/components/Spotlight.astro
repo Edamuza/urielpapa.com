@@ -426,6 +426,7 @@ const SUGGESTIONS = [
   }
   .spotlight__row {
     display: grid;
+    min-height: 2.75rem;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 0.75rem;
     row-gap: 0.125rem;
@@ -441,9 +442,7 @@ const SUGGESTIONS = [
   }
   .spotlight__title {
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .spotlight__kind {
     align-self: center;
@@ -452,13 +451,10 @@ const SUGGESTIONS = [
   }
   .spotlight__excerpt {
     grid-column: 1 / -1;
-    display: -webkit-box;
-    overflow: hidden;
+    overflow-wrap: anywhere;
     font-size: 0.875rem;
     line-height: 1.45;
     opacity: 0.75;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
   .spotlight__excerpt mark {
     background: none;

@@ -60,10 +60,15 @@ const title =
   kind === "answers"
     ? "Answers: Short, Sourced Answers to Real Questions"
     : "Release Notes for the Tools I Use";
-const intro =
+// The schema keeps the longer line; the page shows the short one.
+const summary =
   kind === "answers"
     ? "One question per page, answered first and sourced: AI, automation, SEO, tech stacks, marketing and doing business in the Philippines."
     : "What changed in each new version of the tools on my Stack page, and whether a small team should upgrade now.";
+const intro =
+  kind === "answers"
+    ? "One question per page, answered first, with sources."
+    : "What changed in each release of the tools I use, and whether a small team should upgrade.";
 const heading = page > 1 ? `${name}: Page ${page}` : name;
 const crumbs = [
   { name: "Home", href: "/" },
@@ -78,7 +83,7 @@ const schema = [
   collectionNode({
     path,
     name: pageLabel ? `${title}, ${pageLabel.toLowerCase()}` : title,
-    description: intro,
+    description: summary,
     items: items.map(i => ({ name: i.title, href: i.href })),
   }),
   breadcrumbNode(crumbs),
@@ -96,11 +101,14 @@ const schema = [
       {pageLabel && <p class="meta mt-2">{pageLabel}</p>}
     </PageIntro>
     <div class="max-w-read">
-      <ul class="mb-6 flex flex-wrap gap-2" aria-label="Browse by topic">
+      <ul
+        class="mb-block flex flex-wrap gap-2 [&_a]:min-h-11"
+        aria-label="Browse by topic"
+      >
         {
           HUBS.map(h => (
             <li>
-              <HubChip hub={h.id} />
+              <HubChip hub={h.id} size="md" />
             </li>
           ))
         }
@@ -114,13 +122,13 @@ const schema = [
         ) : (
           <ul>
             {items.map(i => (
-              <li class="border-border border-b py-4 last:border-b-0 last:pb-0">
-                <h2 class="text-lg leading-snug font-semibold">
+              <li class="border-border border-b py-5 last:border-b-0 last:pb-0">
+                <h2 class="h-sub">
                   <a href={i.href} title={`Read: ${i.title}`}>
                     {i.title}
                   </a>
                 </h2>
-                <p class="max-w-read mt-1 text-[0.95rem]">{i.summary}</p>
+                <p class="max-w-read mt-1.5">{i.summary}</p>
                 <p class="meta mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <HubChip hub={i.hub} />
                   <span>
@@ -133,7 +141,9 @@ const schema = [
           </ul>
         )
       }
-      <Pagination base={base} page={page} pages={pages} label={name} />
+      <div class="[&_li>*]:min-h-11 [&_li>*]:min-w-11 [&_li>*]:text-center">
+        <Pagination base={base} page={page} pages={pages} label={name} />
+      </div>
     </div>
   </div>
 </Layout>

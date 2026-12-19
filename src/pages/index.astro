@@ -9,7 +9,7 @@ import WorkingTogether from "@/components/home/WorkingTogether.astro";
 import LatestWriting from "@/components/home/LatestWriting.astro";
 import NewsletterBox from "@/components/NewsletterBox.astro";
 import IconCalendar from "@/assets/icons/IconCalendar.svg";
-import { SITE, BOOK_A_CALL_HREF, BOOKING } from "@/config";
+import { SITE, BOOK_A_CALL_HREF, bookingHours } from "@/config";
 
 import { getPosts } from "@/utils/content";
 
@@ -18,14 +18,11 @@ const posts = await getPosts();
 const latest = posts.slice(0, 6);
 // The line under both "Book a call" buttons: facts from BOOKING, so it
 // says something the button doesn't ("weekdays 9am to 5pm Philippine time").
-const hour = ([h]: [number, number]) =>
-  `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
-const weekdays = BOOKING.days.join() === "1,2,3,4,5";
 // The hero's line is a joke that sends people to the calendar (Uriel, 11 Dec
 // 2026); the closing section keeps the real hours.
 const HERO_CALL_LINE =
   "I'm available 24/7. My calendar disagrees. Book a slot and see who's right.";
-const CALL_DETAILS = `On Google Meet${weekdays ? ", weekdays" : ""} ${hour(BOOKING.hours[0])} to ${hour(BOOKING.hours[1])} Philippine time. No obligation.`;
+const CALL_DETAILS = `On Google Meet, ${bookingHours()} Philippine time. No obligation.`;
 // "Start here" in Writing and news: the posts and projects that the old
 // "What changed" and "How I use AI tools" sections linked to.
 const START_HERE = [
@@ -69,7 +66,9 @@ const START_HERE = [
 ];
 
 // The roles above the headline, each kept whole on one line (Uriel, 11 Dec
-// 2026). Screen readers hear them as a list without the bars.
+// 2026), with " | " between them as real text. Each bar travels with the
+// role after it, and the row's clipped left edge hides the bar that starts
+// a wrapped line, so no line starts or ends with one.
 const HERO_ROLES = [
   "Founder",
   "Builder",
@@ -98,19 +97,19 @@ const ABBR: Record<string, string> = {
       aria-labelledby="intro-h"
     >
       <div class="hero-text max-w-3xl">
-        <h1 id="intro-h" class="h1 hero-title rise-only" style="--i: 1">
+        <h1 id="intro-h" class="hero-title h-display rise-only" style="--i: 1">
           {
             /* Greeting with the first name, then the roles, so search engines
               and AI read who this is and what the work is from the H1; the
               slogan stays the big line. */
           }
           <span class="hero-hello mb-1 block">Hi, I'm Uriel.</span>{" "}
-          <span class="hero-kicker mb-4 block"
-            >{
-              HERO_ROLES.map((role, i) => (
-                <>
-                  {i > 0 && <span aria-hidden="true"> | </span>}
-                  <span class="whitespace-nowrap">
+          <span class="hero-kicker mb-4"
+            ><span class="hero-kicker__row"
+              >{
+                HERO_ROLES.map((role, i) => (
+                  <span class="hero-kicker__role">
+                    {i > 0 && <span class="hero-kicker__sep"> | </span>}
                     {role
                       .split(/(SDD|TDD)/)
                       .map(part =>
@@ -121,9 +120,9 @@ const ABBR: Record<string, string> = {
                         )
                       )}
                   </span>
-                </>
-              ))
-            }</span
+                ))
+              }</span
+            ></span
           >{" "}
           <span class="block">I see the problem.</span>{" "}
           <span class="block">I build the solution.</span>{" "}
@@ -133,17 +132,12 @@ const ABBR: Record<string, string> = {
             ></span
           >
         </h1>
-        <p
-          class="hero-lead max-w-read rise mt-5 text-lg sm:mt-6"
-          style="--i: 2"
-        >
+        <p class="hero-lead lede rise mt-5 text-inherit sm:mt-6" style="--i: 2">
           <strong>Real talk. I know what it's like to carry a business.</strong
           >{" "}
-          Few decisions matter more than who you hire. You want someone who knows
-          how a business makes money, respects people, and has a record you can trust.
-          That's the person I work to be. AI can do much of the work now, but it still
-          needs human judgment, and that's the part I bring. If you're not sure where
-          to start with AI, that's normal. The ones that adapt are the ones that grow.
+          Who you hire matters. You want someone who knows how a business makes money
+          and has a record you can trust. AI does much of the work now. The judgment
+          is what I bring.
         </p>
         <a
           href="/about"
@@ -155,7 +149,7 @@ const ABBR: Record<string, string> = {
         <p class="hero-actions rise mt-6 flex flex-wrap gap-3" style="--i: 3">
           <a
             href={BOOK_A_CALL_HREF}
-            class="btn-brand min-h-12 text-[1.0625rem]"
+            class="btn-brand min-h-12 max-w-full text-[1.0625rem] max-sm:px-4 max-sm:whitespace-normal"
             title="Book a free 15-minute discovery call with Uriel Papa"
             data-event="work_with_me_click"
             data-event-from="home-hero"
@@ -171,14 +165,18 @@ const ABBR: Record<string, string> = {
             data-event-from="home-hero">See my projects</a
           >
         </p>
-        <p id="hero-offer" class="hero-offer meta rise mt-2" style="--i: 3">
+        <p
+          id="hero-offer"
+          class="hero-offer meta rise max-w-read mt-2"
+          style="--i: 3"
+        >
           {HERO_CALL_LINE}
         </p>
       </div>
       {
         /* Round portrait with a green ring. Large screens: beside the intro,
-          with "Hi, I'm Uriel." under it. Phones and tablets: after the
-          buttons and "Wait, who is this guy?". */
+          with "Hi, I'm Uriel." under it. Phones and tablets: between the
+          slogan and the buttons. */
       }
       <figure class="hero-portrait rise-only" style="--i: 2">
         <div class="hero-portrait__float" data-portrait>
@@ -187,12 +185,12 @@ const ABBR: Record<string, string> = {
               <source
                 type="image/avif"
                 srcset="/images/uriel-papa-portrait-320.avif 320w, /images/uriel-papa-portrait-480.avif 480w, /images/uriel-papa-portrait-560.avif 560w, /images/uriel-papa-portrait-800.avif 800w, /images/uriel-papa-portrait.avif 1200w"
-                sizes="(min-width: 1280px) 301px, (min-width: 1024px) 256px, 200px"
+                sizes="(min-width: 1280px) 301px, (min-width: 1024px) 256px, (min-width: 640px) 200px, 141px"
               />
               <img
                 src="/images/uriel-papa-portrait.webp"
                 srcset="/images/uriel-papa-portrait-320.webp 320w, /images/uriel-papa-portrait-480.webp 480w, /images/uriel-papa-portrait-560.webp 560w, /images/uriel-papa-portrait-800.webp 800w, /images/uriel-papa-portrait.webp 1200w"
-                sizes="(min-width: 1280px) 301px, (min-width: 1024px) 256px, 200px"
+                sizes="(min-width: 1280px) 301px, (min-width: 1024px) 256px, (min-width: 640px) 200px, 141px"
                 width="1200"
                 height="1787"
                 alt="Uriel Papa smiling, wearing black-framed glasses, a dark charcoal suit and a white open-collar shirt"
@@ -235,8 +233,8 @@ const ABBR: Record<string, string> = {
     <Recommendations />
 
     {/* 8. Writing: the newest posts and where to start. */}
-    <section class="pt-20 pb-16 lg:pt-28 lg:pb-24" aria-labelledby="writing-h">
-      <h2 id="writing-h" class="h-display mb-8 max-w-3xl">
+    <section class="py-chapter" aria-labelledby="writing-h">
+      <h2 id="writing-h" class="h-section mb-block max-w-3xl">
         I write down what I learn, so you can skip the expensive mistakes
       </h2>
       {
@@ -250,9 +248,9 @@ const ABBR: Record<string, string> = {
         )
       }
 
-      <section class="mt-12" aria-labelledby="start-h">
-        <h3 id="start-h" class="h3">Start here</h3>
-        <ul class="mt-4 grid gap-x-8 sm:grid-cols-2">
+      <section class="mt-block" aria-labelledby="start-h">
+        <h3 id="start-h" class="h-sub">Start here</h3>
+        <ul class="mt-stack grid gap-x-8 sm:grid-cols-2">
           {
             START_HERE.map(item => (
               <li class="border-border border-b">
@@ -278,19 +276,16 @@ const ABBR: Record<string, string> = {
         quiet row under it (one action per view; the newsletter is the second
         choice for people not ready to talk). */
     }
-    <div
-      class="border-border grid gap-10 border-t pt-16 lg:pt-24 [&>*]:min-w-0"
-    >
+    <div class="border-border gap-block pt-chapter grid border-t [&>*]:min-w-0">
       <section
         class="closing-cta flex flex-col items-start rounded-xl p-6 sm:p-10"
         aria-labelledby="work-h"
       >
-        <h2 id="work-h" class="h-display">
+        <h2 id="work-h" class="h-section">
           You scrolled all the way down. That's a project or a job offer.
         </h2>
-        <p class="max-w-read mt-3 flex-1 opacity-90">
-          Tell me which in a few lines: a website, a business system, an AI
-          chatbot, or a seat on your team. I read every message myself, and I'll
+        <p class="lede mt-3 flex-1 text-inherit opacity-90">
+          Tell me which in a few lines. I read every message myself and I'll
           tell you straight if I'm the right fit. Worst case, you get a free
           second opinion.
         </p>
@@ -301,8 +296,10 @@ const ABBR: Record<string, string> = {
           data-event="work_with_me_click"
           data-event-from="home"
           aria-describedby="work-offer"
-          ><IconCalendar class="size-5" aria-hidden="true" />Book a free
-          15-minute call</a
+          ><IconCalendar class="size-5 flex-none" aria-hidden="true" /><span
+            >Book a free <span class="whitespace-nowrap">15-minute call</span
+            ></span
+          ></a
         >
         <p id="work-offer" class="mt-2 text-sm opacity-85">{CALL_DETAILS}</p>
       </section>
@@ -568,8 +565,22 @@ html[data-flight] .nav-name { ${run("pf-name")} }`;
     line-height: 1.4;
     color: var(--foreground);
   }
+  /* The slogan sits on three lines, one sentence each (Uriel, 11 Dec 2026).
+     On phones the display size would break "I build the solution." and
+     the marked "I grow the business." in two, so there the size follows
+     the screen width: about 28px at 320px, up to the display size from
+     about 420px. Wider screens never reach the cap. */
+  .hero-title {
+    font-size: min(
+      clamp(2.25rem, 1.6rem + 2.9vw, 3.5rem),
+      calc((100vw - 2rem) / 10)
+    );
+  }
   .hero-kicker {
+    display: block;
     max-width: 34rem;
+    /* Clips the bar that leads a wrapped line (see .hero-kicker__row). */
+    overflow: hidden;
     font-family: var(--ff-body);
     font-size: 0.9375rem;
     font-weight: 500;
@@ -577,11 +588,26 @@ html[data-flight] .nav-name { ${run("pf-name")} }`;
     letter-spacing: 0;
     color: var(--muted-foreground);
   }
-  /* The hero's slogan: the largest, lightest type on the site. */
-  /* The slogan sits on three lines, one sentence each (Uriel, 11 Dec 2026). */
-  .hero-title {
-    font-size: clamp(2rem, 4vw, 3rem);
-    line-height: 1.08;
+  /* Each role after the first carries its bar in front of it, a fixed
+     1em wide. Every line of the row starts 1em left of the edge, so the bar
+     leading a wrapped line sits outside the clip; the first role is pushed
+     back to the edge. */
+  .hero-kicker__row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline-start: -1em;
+  }
+  .hero-kicker__role {
+    white-space: nowrap;
+  }
+  .hero-kicker__role:first-child {
+    margin-inline-start: 1em;
+  }
+  .hero-kicker__sep {
+    display: inline-block;
+    width: 1em;
+    text-align: center;
+    white-space: pre;
   }
   /* The closing call to action: a dark teal panel whose button flips the
      colours. In dark mode the panel is the dark tint with normal text, and
@@ -620,13 +646,16 @@ html[data-flight] .nav-name { ${run("pf-name")} }`;
      the header avatar (--portrait-bg), photo inset from the top of the hair
      down. The flight into the header shrinks it and squares it up. */
   .hero-portrait {
-    --photo-w: 250px;
+    --photo-w: clamp(140px, 40vw, 176px);
+    @media (min-width: 40rem) {
+      --photo-w: 250px;
+    }
     margin: 2.5rem auto 0;
   }
   /* Large screens: the photo sits in the middle of the text's height
      (lg:items-center), with "Hi, I'm Uriel." under it instead of above the
-     roles. Phones keep the greeting in the H1, since the photo comes after
-     the buttons there. Each screen shows it once. */
+     roles. Phones keep the greeting in the H1, above the portrait. Each
+     screen shows it once. */
   @media (min-width: 1024px) {
     .hero-portrait {
       --photo-w: 320px;
@@ -698,11 +727,8 @@ html[data-flight] .nav-name { ${run("pf-name")} }`;
     .hero-text {
       display: contents;
     }
-    /* Kept above the 1.6rem section headings, so the page title is the
-       largest heading on the page at every phone width. */
     .hero-intro h1 {
       order: 1;
-      font-size: clamp(1.625rem, 7vw, 2rem);
     }
     /* Phones, in the order of Uriel's reference screenshot (11 Dec 2026):
        headline, portrait, buttons, call details, then the "Real talk"
@@ -715,7 +741,7 @@ html[data-flight] .nav-name { ${run("pf-name")} }`;
        first screen. */
     @media (max-height: 700px) {
       .hero-intro .hero-portrait {
-        --photo-w: 210px;
+        --photo-w: 140px;
       }
     }
     .hero-actions {

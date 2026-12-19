@@ -42,9 +42,9 @@ const isActive = (href: string) =>
   data-home={isHome ? "" : undefined}
   class="site-header rise pointer-events-none sticky top-0 z-40 pt-3 md:pt-4"
 >
-  <div class="app-layout">
+  <div class="app-layout max-[23rem]:px-2">
     <div
-      class="site-header__bar pointer-events-auto relative flex h-14 items-center justify-between gap-2 rounded-full pr-2 pl-3.5 lg:pr-2.5 lg:pl-4"
+      class="site-header__bar pointer-events-auto relative flex h-14 items-center justify-between gap-2 rounded-full pr-2 pl-3.5 max-[23rem]:gap-1 max-[23rem]:px-2 lg:pr-2.5 lg:pl-4"
     >
       <a
         href="/"
@@ -94,7 +94,7 @@ const isActive = (href: string) =>
 
       <!-- z-10, not relative: it must paint above the pill's frosted layer
            (::before) while the menu sheet stays anchored to the pill. -->
-      <div class="z-10 flex items-center gap-0.5 sm:gap-1">
+      <div class="z-10 flex items-center gap-0.5 max-[23rem]:gap-0 sm:gap-1">
         <!-- Search and the theme toggle sit in the pill at every width. -->
         <a
           href="/search"
@@ -118,7 +118,7 @@ const isActive = (href: string) =>
         </button>
         <a
           href={BOOK_A_CALL_HREF}
-          class="header-cta btn-brand ms-1 min-h-10 px-4 text-[0.95rem] max-sm:hidden"
+          class="header-cta btn-brand ms-1 min-h-11 px-4 text-[0.95rem] max-sm:hidden"
           title="Book a free 15-minute discovery call with Uriel Papa"
           aria-current={isActive("/contact") ? "page" : undefined}
           data-event="work_with_me_click"
@@ -304,8 +304,8 @@ const isActive = (href: string) =>
   #site-header[data-home]:not([data-scrolled]) .header-cta:hover {
     border-color: var(--foreground);
   }
-  /* Round icon buttons in the pill (search, theme, menu): 44px, 40px on
-     the narrowest phones so the name still fits beside them. */
+  /* Round icon buttons in the pill (search, theme, menu): keep a 44px
+     minimum even when the pill padding tightens on narrow phones. */
   .pill-icon {
     display: flex;
     flex: none;
@@ -329,8 +329,8 @@ const isActive = (href: string) =>
   }
   @media (width < 23rem) {
     .pill-icon {
-      width: 2.5rem;
-      height: 2.5rem;
+      width: 44px;
+      height: 44px;
     }
   }
 

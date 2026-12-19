@@ -27,10 +27,15 @@ const span =
       ].join(" to ")
     : "";
 const heading = page > 1 ? `${title}: Page ${page}` : title;
-const intro =
+// The schema keeps the longer line; the page shows the short one.
+const summary =
   page > 1
     ? `Older news takes, from ${span}: what happened, what changed and what it means in practice.`
     : "Recent releases and announcements in the topics I write about, and what they mean in practice.";
+const intro =
+  page > 1
+    ? `Older news takes, from ${span}.`
+    : "New releases and announcements, and what they mean in practice.";
 const crumbs = [
   { name: "Home", href: "/" },
   { name: "News", href: "/news" },
@@ -57,7 +62,7 @@ const schema = [
   collectionNode({
     path,
     name: pageLabel ? `${title}, ${pageLabel.toLowerCase()}` : title,
-    description: intro,
+    description: summary,
     items: news.map(n => ({ name: n.data.title, href: postUrl(n) })),
   }),
   breadcrumbNode(crumbs),
@@ -83,24 +88,24 @@ const schema = [
             <p class="max-w-read">The first news takes are on the way.</p>
           ) : (
             [...months].map(([month, items]) => (
-              <section class="mb-10">
-                <h2 class="h3 border-foreground border-b py-2">{month}</h2>
+              <section class="mb-block">
+                <h2 class="h-sub border-foreground border-b py-2">{month}</h2>
                 <ul>
                   {items.map(n => {
                     const host = sourceHost(n.data.sourceUrl);
                     return (
-                      <li class="border-border grid grid-cols-[4.25rem_minmax(0,1fr)] gap-4 border-b py-4 last:border-b-0 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-6">
+                      <li class="border-border grid gap-2 border-b py-5 last:border-b-0 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-6">
                         <time
                           datetime={isoDate(n.data.published)}
                           class="text-muted-foreground font-mono text-sm leading-snug"
                         >
-                          {formatDate(n.data.published, "D MMM")}
-                          <span class="block text-xs">
+                          {formatDate(n.data.published, "D MMM")}{" "}
+                          <span class="ms-2 text-xs sm:ms-0 sm:block">
                             {formatDate(n.data.published, "ddd")}
                           </span>
                         </time>
                         <div class="min-w-0">
-                          <h3 class="text-lg leading-snug font-semibold">
+                          <h3 class="h-sub">
                             <a
                               href={postUrl(n)}
                               title={`Read: ${n.data.title}`}
@@ -108,9 +113,7 @@ const schema = [
                               {n.data.title}
                             </a>
                           </h3>
-                          <p class="max-w-read mt-1 text-[0.95rem]">
-                            {n.data.dek}
-                          </p>
+                          <p class="max-w-read mt-1.5">{n.data.dek}</p>
                           <p class="meta mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                             <HubChip hub={n.data.hub} />
                             {host && <span>Source: {host}</span>}
@@ -129,7 +132,9 @@ const schema = [
             ))
           )
         }
-        <Pagination base="/news" page={page} pages={pages} label="News" />
+        <div class="[&_li>*]:min-h-11 [&_li>*]:min-w-11 [&_li>*]:text-center">
+          <Pagination base="/news" page={page} pages={pages} label="News" />
+        </div>
         <NewsletterBox
           from="news-index"
           heading="Get the news by email"
@@ -137,14 +142,14 @@ const schema = [
         />
       </div>
       <aside
-        class="flex flex-col gap-6 max-lg:order-first lg:self-start lg:pb-12"
+        class="max-w-read gap-block flex flex-col max-lg:order-first lg:self-start lg:pb-12"
         aria-label="About news takes"
       >
         <section
           class="border-border border-t pt-4 lg:border-t-0 lg:pt-2"
           aria-labelledby="what-h"
         >
-          <h2 id="what-h" class="h3 mb-2">What's a news take?</h2>
+          <h2 id="what-h" class="h-sub mb-2">What's a news take?</h2>
           <p>
             A short post on one announcement: what happened, what changed, why
             it matters and what I think. Longer explainers live in <a

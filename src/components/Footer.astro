@@ -1,5 +1,6 @@
 ---
 import IconRss from "@/assets/icons/IconRss.svg";
+import IconMail from "@/assets/icons/site/IconMail.svg";
 import SocialIcon from "@/components/SocialIcon.astro";
 import Avatar from "./Avatar.astro";
 import { SITE, SOCIALS, TRUST_BADGES } from "@/config";
@@ -64,12 +65,12 @@ const moreLinks = [
 <!-- The footer's top margin is the only space at the end of a page (see the
      rhythm note in global.css). On phones the three link lists share two
      columns. "Site" holds the six main pages in two columns; the rest sit in
-     one small "More" row under them. -->
-<footer class="app-layout mt-10 sm:mt-12">
+     a "More" group under them. -->
+<footer class="app-layout mt-chapter">
   <div
-    class="border-border grid grid-cols-2 gap-x-6 gap-y-8 border-t py-8 md:grid-cols-[1.5fr_1fr_1.2fr_1fr] md:gap-x-8"
+    class="border-border py-block grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-8 border-t min-[22rem]:grid-cols-2 sm:gap-x-6 md:grid-cols-[1fr_1.2fr_1fr] lg:grid-cols-[1.5fr_1fr_1.2fr_1fr] lg:gap-x-8"
   >
-    <div class="col-span-2 max-w-sm md:col-span-1">
+    <div class="col-span-2 max-w-sm md:col-span-3 lg:col-span-1">
       <div class="flex items-center gap-3">
         <Avatar size={40} />
         <a
@@ -78,15 +79,12 @@ const moreLinks = [
           title="About Uriel Papa">{SITE.name}</a
         >
       </div>
-      <p class="meta mt-3">{SITE.bio}</p>
+      <p class="meta mt-3">{SITE.bioShort}</p>
       <p class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
         <a href="/newsletter" title="Get Uriel Papa's newsletter by email"
           >Newsletter</a
         >
-        <a
-          href="/rss.xml"
-          class="inline-flex items-center gap-1"
-          title="Follow new posts by RSS feed"
+        <a href="/rss.xml" class="gap-1" title="Follow new posts by RSS feed"
           ><IconRss class="size-4" aria-hidden="true" />RSS</a
         >
         <a
@@ -100,12 +98,12 @@ const moreLinks = [
 
     <nav aria-label="Topics">
       <h2 class="label-caps text-muted-foreground mb-3">Topics</h2>
-      <ul class="space-y-1 text-sm">
+      <ul class="text-sm">
         {
           HUBS.map(h => (
             <li>
               <a
-                class="inline-block py-1.5"
+                class="py-1.5"
                 href={`/topics/${h.id}`}
                 title={`Read Uriel Papa's writing on ${h.name}`}
               >
@@ -119,11 +117,11 @@ const moreLinks = [
 
     <nav aria-label="Site" class="max-md:order-last max-md:col-span-2">
       <h2 class="label-caps text-muted-foreground mb-3">Site</h2>
-      <ul class="columns-2 space-y-1 gap-x-6 text-sm">
+      <ul class="grid grid-cols-2 gap-x-3 text-sm">
         {
           siteLinks.map(l => (
             <li>
-              <a class="inline-block py-1.5" href={l.href} title={l.title}>
+              <a class="py-1.5" href={l.href} title={l.title}>
                 {l.label}
               </a>
             </li>
@@ -131,11 +129,11 @@ const moreLinks = [
         }
       </ul>
       <p class="meta mt-4">More</p>
-      <ul class="meta flex flex-wrap gap-x-3 gap-y-0" aria-label="More pages">
+      <ul class="meta grid grid-cols-2 gap-x-3" aria-label="More pages">
         {
           moreLinks.map(l => (
             <li>
-              <a class="inline-block py-1.5" href={l.href} title={l.title}>
+              <a class="py-1.5" href={l.href} title={l.title}>
                 {l.label}
               </a>
             </li>
@@ -146,14 +144,14 @@ const moreLinks = [
 
     <div>
       <h2 class="label-caps text-muted-foreground mb-3">Elsewhere</h2>
-      <ul class="space-y-1 text-sm">
+      <ul class="text-sm">
         {
           SOCIALS.map(s => (
             <li>
               <a
                 href={s.url}
                 rel="me noopener"
-                class="inline-flex items-center gap-1.5 py-1.5"
+                class="gap-1.5 py-1.5"
                 title={`Uriel Papa on ${s.label}`}
                 data-event="outbound_profile_click"
                 data-event-network={s.name}
@@ -166,10 +164,11 @@ const moreLinks = [
         }
         <li>
           <a
-            class="inline-block py-1.5"
+            class="gap-1.5 py-1.5 wrap-break-word"
             href={`mailto:${SITE.email}`}
             title="Email Uriel Papa"
           >
+            <IconMail class="size-4 shrink-0" aria-hidden="true" />
             {SITE.email}
           </a>
         </li>
@@ -181,10 +180,8 @@ const moreLinks = [
   >
     <p class="meta flex flex-wrap items-center gap-x-4 gap-y-1">
       <span>© {year} {SITE.name}</span>
-      <a
-        href="#top"
-        class="inline-block py-2"
-        title="Back to the top of this page">Back to top</a
+      <a href="#top" class="py-2" title="Back to the top of this page"
+        >Back to top</a
       >
       {/* The movie quote, as a signature (it used to sit above every page). */}
       <span data-nosnippet
@@ -216,3 +213,12 @@ const moreLinks = [
     }
   </div>
 </footer>
+
+<style>
+  footer a {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+</style>

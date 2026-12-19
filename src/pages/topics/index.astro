@@ -13,8 +13,11 @@ const count = (id: string) =>
   notes.filter(n => n.data.hub === id).length;
 
 const title = "Topics";
-const intro =
+// The schema keeps the longer line; the page shows the short one.
+const summary =
   "Everything here belongs to one subject: technology and how it shapes the way we build and do business. These are the seven areas I write about.";
+const intro =
+  "Seven areas, one subject: technology and how it shapes the way we build and do business.";
 const crumbs = [
   { name: "Home", href: "/" },
   { name: title, href: "/topics" },
@@ -23,7 +26,7 @@ const schema = [
   collectionNode({
     path: "/topics",
     name: title,
-    description: intro,
+    description: summary,
     items: hubs.map(h => ({ name: h.data.title, href: `/topics/${h.id}` })),
   }),
   breadcrumbNode(crumbs),
@@ -50,7 +53,7 @@ const schema = [
       {
         hubs.map(h => (
           <li class="border-border border-b py-5 max-lg:first:pt-0 lg:[&:nth-child(-n+2)]:pt-0">
-            <h2 class="h2">
+            <h2 class="h-sub">
               <a
                 href={`/topics/${h.id}`}
                 class="no-underline hover:underline focus-visible:underline"

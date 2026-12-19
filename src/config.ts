@@ -21,7 +21,10 @@ export const SITE = {
   jobTitle: "Builder, AI Engineer, Full-Stack Developer and Technopreneur",
   location: "Philippines",
   email: "work@urielpapa.com",
-  /** One-line bio used in the footer and author box. */
+  /** One-line bio used in the author box. */
+  /** Shorter bio for the footer. */
+  bioShort:
+    "I build business websites, business systems and AI automation. Based in the Philippines.",
   bio: "Builder and founder in the Philippines. I build business websites, business systems and AI automation, and write about what I learn doing it.",
   /**
    * Public URL of the 480×480 photo, used in the Person schema: the same
@@ -161,6 +164,15 @@ export const BOOKING = {
   /** How far ahead people can book. */
   daysAhead: 14,
 };
+
+/** Call hours from BOOKING, e.g. "weekdays 9am to 5pm", so copy stays true
+ *  if the hours change. */
+export function bookingHours(): string {
+  const hour = ([h]: [number, number]) =>
+    `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+  const weekdays = BOOKING.days.join() === "1,2,3,4,5";
+  return `${weekdays ? "weekdays " : ""}${hour(BOOKING.hours[0])} to ${hour(BOOKING.hours[1])}`;
+}
 
 /**
  * Business questions on the contact form when "Work together" is picked.

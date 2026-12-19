@@ -43,19 +43,27 @@ const compact = variant === "compact";
   class:list={[
     "post-card border-border border-b py-5 first:pt-0 last:border-b-0",
     thumb &&
-      "grid grid-cols-[minmax(0,1fr)_6rem] items-start gap-4 sm:grid-cols-[minmax(0,1fr)_8.5rem] sm:gap-5",
+      "grid grid-cols-[minmax(0,1fr)_5rem] items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_8.5rem] sm:gap-5",
   ]}
 >
-  <div class="min-w-0">
+  <div
+    class:list={[
+      "min-w-0",
+      thumb && "max-sm:contents max-sm:[&>p]:col-span-full",
+    ]}
+  >
     <Heading
       class:list={[
-        "leading-snug font-semibold",
-        compact ? "text-base sm:text-lg" : "text-lg sm:text-xl",
+        compact ? "text-base leading-snug font-semibold sm:text-lg" : "h-sub",
       ]}
     >
-      <a href={href} title={`Read: ${title}`}>{title}</a>
+      <a
+        class="inline-flex min-h-11 items-center [overflow-wrap:anywhere]"
+        href={href}
+        title={`Read: ${title}`}>{title}</a
+      >
     </Heading>
-    {summary && !compact && <p class="mt-1.5">{summary}</p>}
+    {summary && !compact && <p class="max-w-read mt-1.5">{summary}</p>}
     <p class="meta mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
       {showHub && hub && <HubChip hub={hub} />}
       {frame && <span>{frameLabel(frame)}</span>}
@@ -76,7 +84,7 @@ const compact = variant === "compact";
         href={href}
         tabindex="-1"
         aria-hidden="true"
-        class="post-card__thumb border-border bg-muted block overflow-hidden rounded-lg border"
+        class="post-card__thumb border-border bg-muted col-start-2 row-start-1 block overflow-hidden rounded-xl border"
         title={`Read: ${title}`}
       >
         <Image
@@ -84,7 +92,7 @@ const compact = variant === "compact";
           alt={thumb.alt}
           title={thumb.title}
           widths={[192, 288, 384]}
-          sizes="(min-width: 640px) 8.5rem, 6rem"
+          sizes="(min-width: 640px) 8.5rem, 5rem"
           class="aspect-[3/2] h-auto w-full object-cover"
           loading="lazy"
           decoding="async"

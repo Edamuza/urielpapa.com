@@ -11,7 +11,7 @@
 // Without JavaScript every row shows its card under it. With it, the rows
 // become tabs (WAI-ARIA tabs pattern: arrow keys move between them).
 //
-// Below 64rem the three services are a row of small tiles above one card,
+// Above the detail card, phones stack the tabs and tablets show one row,
 // so a phone visitor sees all three choices on the first screen (Uriel,
 // 13 Dec 2026). Phones drop the long story; from 37.5rem the card splits
 // into two columns (what you get on the left, the checklist on the right),
@@ -34,15 +34,15 @@ const SERVICES = [
     Icon: IconWorld,
     title: "Get Found Online",
     story:
-      "When your website takes too long to open on a phone, people give up and call someone else. I build your website the way I built this one: it opens fast, it's easy for anyone to use, and Google can find it. AI does most of the typing, and I make every decision that matters.",
+      "A slow website on a phone sends people to someone else. I build yours the way I built this one: fast, easy for anyone to use, and easy for Google to find.",
     chip: "Website & SEO",
-    promise: "A website that opens fast, so more visitors call, book or buy.",
+    promise: "A fast website, so more visitors call, book or buy.",
     gets: [
-      "Photos that load quickly, even on a weak phone signal",
-      "Nothing that slows the page down while it opens",
-      "Easy to read and use for everyone, including people with poor eyesight",
+      "Photos that load fast, even on a weak signal",
+      "Nothing that slows the page down",
+      "Easy to read and use, even with poor eyesight",
       "Set up so Google and AI tools like ChatGPT can find you",
-      "Checked on your real website before I call it done",
+      "Tested on your live site before I call it done",
     ],
     // From the PageSpeed guide (12 Nov 2026 reports), not from RESULTS.
     result: {
@@ -57,14 +57,13 @@ const SERVICES = [
     Icon: IconLayoutDashboard,
     title: "Spreadsheets to System",
     story:
-      "Your team runs on spreadsheets and group chats, and you pay per person for apps that don't talk to each other. I build one system around how your team already works, and I check every change before it ships.",
+      "Your team runs on spreadsheets and group chats, and you pay per person for apps that don't talk to each other. I build one system around how you already work.",
     chip: "Business system",
-    promise: "One login for your team, built around the way you work.",
+    promise: "One login for your team, built around how you work.",
     gets: [
       "HR, sales, projects and accounting behind one login",
-      "Built around the way your team already works",
-      "Automatic checks on the parts that handle money and staff records",
-      "No more paying per seat for tools you've outgrown",
+      "Automatic checks on anything that touches money or staff records",
+      "No more per-seat fees for tools you've outgrown",
     ],
     result: resultOf("Save money"),
   },
@@ -73,31 +72,26 @@ const SERVICES = [
     Icon: IconMessageChatbot,
     title: "AI That Answers for You",
     story:
-      "You answer the same questions all day, and the leads who wait too long go to someone faster. I build an AI chatbot and the automation behind it, and a person still approves anything that could go wrong.",
+      "You answer the same questions all day, and slow replies lose leads. I build the AI chatbot and the automation behind it.",
     chip: "AI automation",
     promise: "Questions answered and leads saved, even after hours.",
     gets: [
       "Answers on Messenger, Instagram or your website",
-      "Books the consultation and logs the lead for you",
-      "A person approves anything that could go wrong",
-      "Every conversation saved, so you can see what people ask",
+      "Books the consultation and logs the lead",
+      "A person approves anything risky",
+      "Every chat saved, so you see what people ask",
     ],
     result: resultOf("Automation"),
   },
 ] as const;
 ---
 
-<section
-  id="services"
-  class="svc pt-20 pb-8 lg:pt-28"
-  aria-labelledby="svc-h"
-  data-svc
->
-  <h2 id="svc-h" class="h-display max-w-3xl">
-    Where is your <span class="marker">business</span> right now?
+<section id="services" class="svc mt-chapter" aria-labelledby="svc-h" data-svc>
+  <h2 id="svc-h" class="h-section max-w-3xl">
+    Where is your business right now?
   </h2>
 
-  <div class="svc-layout mt-8 lg:mt-12">
+  <div class="svc-layout mt-block">
     <div class="svc-tabs" role="tablist" aria-label="What I do" hidden>
       {
         SERVICES.map((s, i) => (
@@ -111,7 +105,7 @@ const SERVICES = [
             class="svc-tab"
             style={`--svc-i: ${i}`}
           >
-            <span class="svc-tab__title">
+            <span class="svc-tab__title h-sub">
               <s.Icon class="svc-tab__icon" aria-hidden="true" />
               {s.title}
             </span>
@@ -138,7 +132,7 @@ const SERVICES = [
             </div>
             <div class="svc-card__lead">
               <span class="svc-chip">{s.chip}</span>
-              <h3 class="h3 mt-4 text-xl sm:text-2xl">What you get</h3>
+              <h3 class="h-sub mt-stack">What you get</h3>
               <p class="text-muted-foreground mt-2">{s.promise}</p>
               <p class="svc-card__story text-muted-foreground">{s.story}</p>
             </div>
@@ -174,9 +168,18 @@ const SERVICES = [
     list.hidden = false;
     root.dataset.tabs = "";
 
-    // On phones each card opens under its own row, so closing a card above
-    // the chosen row would pull that row up the screen. Keep the row where
-    // the reader tapped it.
+    const horizontal = matchMedia(
+      "(min-width: 40rem) and (max-width: 63.99rem)"
+    );
+    const syncOrientation = () =>
+      list.setAttribute(
+        "aria-orientation",
+        horizontal.matches ? "horizontal" : "vertical"
+      );
+    horizontal.addEventListener("change", syncOrientation);
+    syncOrientation();
+
+    // Keep the selected row where the reader tapped it.
     const select = (i: number, focus = false) => {
       const before = tabs[i].getBoundingClientRect().top;
       tabs.forEach((t, j) => {
@@ -261,9 +264,6 @@ const SERVICES = [
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    font-size: clamp(1.125rem, 1.6vw, 1.3125rem);
-    font-weight: 600;
-    line-height: 1.3;
   }
   .svc-tab__icon {
     flex: none;
@@ -275,9 +275,23 @@ const SERVICES = [
     line-height: 1.65;
     color: var(--muted-foreground);
   }
-  /* Below 64rem: the services become a row of three tiles above the one
-     card (icon over a short title, no story), all on the first screen. */
+  /* Phones stack the compact tabs, so every service is visible at once. */
+  @media (max-width: 39.99rem) {
+    .svc-tab {
+      min-height: 3rem;
+      padding: 0.75rem;
+    }
+    .svc-tab__title {
+      font-size: 1rem;
+    }
+  }
   @media (max-width: 63.99rem) {
+    .svc-tab__story {
+      display: none;
+    }
+  }
+  /* Tablets have room for three tiles above the detail card. */
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
     .svc[data-tabs] .svc-layout {
       gap: 1rem;
     }
@@ -313,20 +327,12 @@ const SERVICES = [
     .svc-tab__title {
       flex-direction: column;
       gap: 0.375rem;
-      font-size: 0.8125rem;
+      font-size: 0.9375rem;
       line-height: 1.25;
       text-wrap: balance;
     }
     .svc-tab[aria-selected="true"] .svc-tab__icon {
       color: var(--brand);
-    }
-    .svc-tab__story {
-      display: none;
-    }
-  }
-  @media (min-width: 30rem) and (max-width: 63.99rem) {
-    .svc-tab__title {
-      font-size: 0.9375rem;
     }
     .svc-tab__icon {
       width: 1.5rem;
@@ -385,8 +391,6 @@ const SERVICES = [
     color: var(--brand-ink);
     font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
   .svc-gets {
     display: grid;

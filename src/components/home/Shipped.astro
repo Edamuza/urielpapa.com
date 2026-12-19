@@ -6,16 +6,21 @@
 // frontmatter and from RESULTS in config.ts; only the short category labels
 // are written here. Each card says what the project really is (status), so
 // a demo or a hackathon build never passes as client work.
+import { Image } from "astro:assets";
 import { getEntries, getEntry, type CollectionEntry } from "astro:content";
 import { BOOK_A_CALL_HREF, RESULTS } from "@/config";
 import CarouselArrows from "@/components/CarouselArrows.astro";
 import CarouselDots from "@/components/CarouselDots.astro";
 import { getProjects, projectUrl } from "@/utils/content";
+import IconPhone from "@/assets/icons/IconPhone.svg";
+import IconStack2 from "@/assets/icons/home/IconStack2.svg";
+import IconActivity from "@/assets/icons/home/IconActivity.svg";
+import IconMessageCircle from "@/assets/icons/home/IconMessageCircle.svg";
 
 /** The four projects Uriel picked, in his order, with a short category. */
 const FEATURED = [
   { id: "job-client-crm", label: "AI automation" },
-  { id: "zeke", label: "Open source / Mac security" },
+  { id: "zeke", label: "Mac security" },
   { id: "tell-liora", label: "Mobile / Health" },
   { id: "docusift", label: "AI / Invoices" },
 ] as const;
@@ -31,7 +36,7 @@ const STAT_PICKS = [
     once he shares it. */
 const UPTIME = {
   value: "99% uptime",
-  text: "For the systems we built at VITE SEO: the ERP, the NFC card platform and the client quotation portal.",
+  text: "For our VITE SEO systems: the ERP, the NFC card platform and the quotation portal.",
   href: "/projects/vite-seo-erp",
   title: "Read the VITE SEO ERP case study",
 };
@@ -49,44 +54,40 @@ const cards = await Promise.all(
     const stack = (await getEntries(
       p.data.stack.slice(0, 3)
     )) as CollectionEntry<"stack">[];
+    // Every card says what the project did (its outcome), so the row
+    // reads the same way across.
     return { p, label, stack };
   })
 );
 const stats = [
   {
     value: `${all.length}+ projects`,
-    text: "Built and shipped, from systems that ran inside my agency to open-source tools and live demos.",
+    text: "Agency systems, open-source tools and live demos, all shipped.",
     href: "/projects",
     title: "See all of Uriel Papa's projects and case studies",
+    Icon: IconStack2,
   },
-  UPTIME,
+  { ...UPTIME, Icon: IconActivity },
   ...STAT_PICKS.map(({ kind, value }) => {
     const r = RESULTS.find(r => r.kind === kind);
     if (!r) throw new Error(`Shipped: no result of kind "${kind}"`);
-    return { ...r, value };
+    return { ...r, value, Icon: IconMessageCircle };
   }),
 ];
 ---
 
-<section
-  id="shipped"
-  class="pt-10 lg:pt-12"
-  aria-labelledby="shipped-h"
-  data-car
->
+<section id="shipped" class="mt-chapter" aria-labelledby="shipped-h" data-car>
   <div class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
     <div>
-      <h2 id="shipped-h" class="h-display max-w-3xl">
-        Build. Automate. <span class="marker">Shipped</span>.
+      <h2 id="shipped-h" class="h-section max-w-3xl">
+        Build. Automate. Shipped.
       </h2>
-      <p class="meta mt-3 max-w-xl">
-        Each card opens a case study that shows how it works.
-      </p>
+      <p class="lede mt-3">Each card opens the full case study.</p>
     </div>
     <div class="flex items-center gap-4">
       <a
         href="/projects"
-        class="font-semibold whitespace-nowrap"
+        class="inline-flex min-h-11 items-center font-semibold whitespace-nowrap"
         title="See all of Uriel Papa's projects and case studies"
       >
         See all {all.length} projects
@@ -97,29 +98,36 @@ const stats = [
 
   <ul
     id="shipped-track"
-    class="ship-track mt-8"
+    class="ship-track mt-block"
     aria-label="Featured projects"
     data-car-track
   >
     {
-      cards.map(({ p, label, stack }) => (
+      cards.map(({ p, label, stack }, i) => (
         <li>
           <a
             href={projectUrl(p)}
             title={`Read the ${p.data.title} case study`}
             class="ship-card"
           >
-            <span class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <Image
+              src={p.data.cover}
+              alt={p.data.coverAlt}
+              title={p.data.title}
+              widths={[320, 480, 640, 800]}
+              sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 60vw"
+              class="ship-card__img"
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
+            />
+            <span class="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <span class="ship-card__chip">{label}</span>
               <span class="meta">
                 {statusLabel(p.data.status)} / {p.data.period}
               </span>
             </span>
-            <h3 class="mt-3 text-lg font-semibold tracking-tight">
-              {p.data.title}
-            </h3>
-            <p class="ship-card__line mt-1 font-medium">{p.data.description}</p>
-            <p class="ship-card__line text-muted-foreground mt-2">
+            <h3 class="h-sub mt-3">{p.data.title}</h3>
+            <p class="ship-card__outcome text-muted-foreground mt-2">
               {p.data.outcome}
             </p>
             {stack.length > 0 && (
@@ -136,13 +144,16 @@ const stats = [
   </ul>
   <CarouselDots controls="shipped-track" noun="projects" />
 
-  <ul class="ship-stats mt-12">
+  <ul class="ship-stats mt-block">
     {
       stats.map(r => (
         <li>
           <a href={r.href} title={r.title} class="ship-stat">
-            <span class="ship-stat__value" data-count={r.value}>
-              {r.value}
+            <span class="ship-stat__line">
+              <r.Icon class="ship-stat__icon" aria-hidden="true" />
+              <span class="ship-stat__value" data-count={r.value}>
+                {r.value}
+              </span>
             </span>
             <span class="meta mt-2 block">{r.text}</span>
           </a>
@@ -151,14 +162,18 @@ const stats = [
     }
   </ul>
 
-  <p class="meta mt-10 text-center">
-    Got a problem that could be the next one on this list?{" "}
+  <p class="meta mt-block max-w-read mx-auto text-center">
+    Got a problem that belongs on this list?{" "}
     <a
       href={BOOK_A_CALL_HREF}
       title="Book a free 15-minute discovery call with Uriel Papa"
-      class="text-foreground font-semibold"
+      class="text-foreground font-semibold whitespace-nowrap"
       data-event="work_with_me_click"
-      data-event-from="home-shipped">Book a call</a
+      data-event-from="home-shipped"
+      ><IconPhone
+        class="me-1 inline-block size-[1.1em] align-[-0.2em]"
+        aria-hidden="true"
+      />Book a call</a
     >
   </p>
 </section>
@@ -219,13 +234,13 @@ const stats = [
 
 <style>
   /* One row of compact cards that scrolls sideways and snaps to each card
-     (Uriel, 11 Dec 2026: two to three on screen). Phones show one card and
-     a good part of the next; 40rem and up show two; 64rem and up show
-     three. The full story is in each case study. */
+     (Uriel, 11 Dec 2026: two to three on screen). Phones show about one and
+     a half cards; 40rem and up show two; 64rem and up show three. The full
+     story is in each case study. */
   .ship-track {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: 64%;
+    grid-auto-columns: max(15rem, 66%);
     gap: 0.75rem;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -265,18 +280,22 @@ const stats = [
     text-decoration: none;
     transition: border-color 150ms ease;
   }
-  /* Two lines each for what it is and what it did; the rest is in the case
-     study the card opens. */
-  .ship-card__line {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-  }
   .ship-card:hover,
   .ship-card:focus-visible {
     border-color: var(--control-border);
+  }
+  /* The project's real screenshot, framed, cropped from the top so the
+     app's header and first screen show. */
+  .ship-card :global(.ship-card__img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: top;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--muted);
   }
   .ship-card:hover h3,
   .ship-card:focus-visible h3 {
@@ -323,6 +342,20 @@ const stats = [
       padding-right: 0;
     }
   }
+  /* The icon sits on the number's first line if the number wraps. */
+  .ship-stat__line {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: clamp(1.375rem, 1.9vw, 1.75rem);
+  }
+  .ship-stat__icon {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    margin-top: 0.05em;
+    color: var(--muted-foreground);
+  }
   .ship-stat {
     display: block;
     padding-block: 1.5rem;
@@ -333,7 +366,7 @@ const stats = [
   .ship-stat__value {
     display: block;
     color: var(--brand-ink);
-    font-size: clamp(1.375rem, 1.9vw, 1.75rem);
+    font-size: 1em;
     font-weight: 600;
     line-height: 1.1;
     letter-spacing: -0.02em;
@@ -343,29 +376,18 @@ const stats = [
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  /* Phones: about one and a half cards on screen, so each card keeps only
-     what it is (Uriel, 11 Dec 2026). The outcome and the third tag are in
-     the case study. */
+  /* Leave a glimpse of the next card and room to wrap status and tools. */
   @media (max-width: 39.99rem) {
     .ship-card {
-      padding: 1rem;
+      padding: 0.75rem;
+      font-size: 1rem;
+    }
+    .ship-card__outcome {
       font-size: 0.9375rem;
-    }
-    .ship-card h3 {
-      font-size: 1.0625rem;
-    }
-    /* The category chip and the status line stay on one line each. */
-    .ship-card__chip,
-    .ship-card .meta {
-      max-width: 100%;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
     }
     .ship-card .meta {
       font-size: 0.8125rem;
     }
-    .ship-card__line + .ship-card__line,
     .ship-card__tag:nth-child(n + 3) {
       display: none;
     }

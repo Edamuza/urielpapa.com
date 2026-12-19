@@ -4,11 +4,11 @@ const { items } = Astro.props;
 ---
 
 <section class="max-w-read section-gap" aria-labelledby="faq">
-  <h2 id="faq" class="h2 mb-4">Questions people ask</h2>
+  <h2 id="faq" class="h-prose mb-4">Questions people ask</h2>
   {
     items.map(({ q, a }) => (
       <div class="border-border border-t py-4">
-        <h3 class="h3 mb-2">{q}</h3>
+        <h3 class="h-sub mb-2">{q}</h3>
         <p>{a}</p>
       </div>
     ))

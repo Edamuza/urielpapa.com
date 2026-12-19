@@ -4,8 +4,8 @@ seoTitle: "ModelBench: Compare LLMs on Cost and Quality"
 updated: 2026-11-03
 description: A model comparison tool that runs one business task on several LLMs, grades every answer against a rubric and names the cheapest model that meets the bar.
 summary: >-
-  Every team that adds an AI model to a business process has to pick one, and as of November 2026, OpenAI's flagship list prices per token differ 100-fold. I built ModelBench, which runs the same test inputs on several models and grades each answer against a rubric. It computes cost from stored tokens and current prices, then recommends the cheapest model that meets the quality bar. On a seeded email-classification run with example prices, a model about 23 times cheaper than GPT-6 Sol met the 80% target.
-outcome: Model recommendations backed by graded test runs, where a model about 23 times cheaper met the quality bar on email classification.
+  ModelBench runs the same test inputs on several models, grades each answer against a rubric and recommends the cheapest one that passes. In a seeded email-classification run with example prices, a model about 23 times cheaper than GPT-6 Sol met the 80% target.
+outcome: "Model recommendations backed by graded test runs: a model about 23 times cheaper met the bar on email classification."
 period: November 2026
 year: 2026
 role: Directed the AI agents that specified, built and tested it in Lovable
@@ -96,6 +96,10 @@ Versioned prompts cover the other moving part. When a model retires or a cheaper
 - **Runs:** pick a task, a prompt version and 2 to 4 models. Every input runs on every model, with live progress, and then a grader scores each answer.
 - **Results:** a per-model summary (average score, pass rate, average and p95 latency, tokens, run cost and projected cost per 1,000 runs), a quality-versus-cost chart, recommendation cards and a side-by-side view of every answer.
 - **Prices:** an editable table of input and output prices per million tokens, with a peso exchange rate. Every cost in the app recomputes from it.
+
+![ModelBench Prices screen with example input and output prices per million tokens for six models, from Gemini 3.1 Flash Lite to Gemini 3.1 Pro, their peso equivalents, a rate of 58 pesos per US dollar and an 80% pass-rate target](../../assets/images/content/modelbench-prices.png)
+
+*Live demo, fictional sample data, captured 18 Dec 2026.*
 
 The app runs on TanStack Start with React 19 and TypeScript, built in Lovable. The database is Postgres on Lovable Cloud (Supabase), with every read and write going through server functions. Gemini and GPT models run through the Lovable AI gateway, with Gemini 3 Flash as the fixed grader. Charts use Recharts, and Vitest covers the cost formula and the recommendation logic.
 

@@ -12,6 +12,9 @@ import { getEventNotes, postUrl } from "@/utils/content";
 import { abs, breadcrumbNode, PERSON_ID } from "@/utils/schema";
 import IconArrowLeft from "@/assets/icons/IconArrowLeft.svg";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import IconBriefcase from "@/assets/icons/site/IconBriefcase.svg";
+import IconMapPin from "@/assets/icons/site/IconMapPin.svg";
+import IconSchool from "@/assets/icons/site/IconSchool.svg";
 
 const crumbs = [
   { name: "Home", href: "/" },
@@ -932,6 +935,8 @@ type Fact = {
   href?: { url: string; text: string; title: string };
   wide?: boolean;
   quote?: boolean;
+  /** A small muted icon before the text, on the plain facts only. */
+  icon?: "pin" | "work" | "school";
 };
 const FACTS: Fact[] = [
   {
@@ -950,6 +955,7 @@ const FACTS: Fact[] = [
   },
   {
     text: "I founded a startup before I graduated. We opened our first office in May 2025.",
+    icon: "work",
     photo: {
       src: "2025-05-ribbon-cutting",
       w: 1280,
@@ -980,6 +986,7 @@ const FACTS: Fact[] = [
   },
   {
     text: "I graduated cum laude in Information Systems in August 2026.",
+    icon: "school",
     photo: {
       src: "2026-06-graduation",
       w: 1280,
@@ -1019,9 +1026,15 @@ const FACTS: Fact[] = [
   },
   {
     text: "I’m based in the Philippines. I speak Filipino and English.",
+    icon: "pin",
     wide: true,
   },
 ];
+const FACT_ICONS = {
+  pin: IconMapPin,
+  work: IconBriefcase,
+  school: IconSchool,
+};
 ---
 
 <Layout
@@ -1035,7 +1048,7 @@ const FACTS: Fact[] = [
       <Breadcrumbs crumbs={crumbs} />
     </div>
 
-    <section class="app-layout hero" aria-labelledby="about-h">
+    <section class="app-layout hero pb-chapter" aria-labelledby="about-h">
       <figure class="spot portrait" aria-labelledby="spot-cap">
         <div class="spot__frame">
           <picture>
@@ -1085,20 +1098,18 @@ const FACTS: Fact[] = [
 
       <div class="ident">
         <div class="ident__top">
-          <h1 id="about-h" class="ident__name">
+          <h1 id="about-h" class="h-display">
             <span class="ident__hi">Hi there! I’m</span>
             {SITE.name}
           </h1>
           <p class="ident__role">{SITE.jobTitle}&nbsp;· {SITE.location}</p>
         </div>
         <div class="ident__body">
-          <p class="ident__intro">
-            I'm a technical leader who thinks strategically before anything gets
-            built. I question the plan, find the real problem, then lead the
-            work until it ships. I'm hungry to grow, and I don't wait for luck.
-            I earn my place by giving a company or a client enough value that we
-            grow together. My motto is if you want to win the lottery, you've
-            got to make money to buy a ticket.
+          <p class="ident__intro lede">
+            I'm a technical leader who thinks before anything gets built. I
+            question the plan, find the real problem, then lead the work until
+            it ships. I don't wait for luck. I earn my place by giving a company
+            or a client enough value that we grow together.
           </p>
           <a
             href="#story"
@@ -1111,11 +1122,9 @@ const FACTS: Fact[] = [
       </div>
     </section>
 
-    <div class="app-layout meet">
+    <div class="app-layout pb-chapter">
       <section class="facts" aria-labelledby="facts-h">
-        <h2 id="facts-h" class="sec-h">
-          A few things <span class="marker">about me</span>
-        </h2>
+        <h2 id="facts-h" class="h-section">A few things about me</h2>
         <ul class="facts__grid">
           {
             FACTS.map(f => (
@@ -1155,7 +1164,14 @@ const FACTS: Fact[] = [
                 )}
                 <div class="fact__body">
                   {f.label && <p class="fact__label">{f.label}</p>}
-                  <p class="fact__text">{f.text}</p>
+                  <p class="fact__text">
+                    {f.icon &&
+                      (() => {
+                        const Icon = FACT_ICONS[f.icon];
+                        return <Icon class="fact__icon" aria-hidden="true" />;
+                      })()}
+                    {f.text}
+                  </p>
                   {f.href && (
                     <a
                       href={f.href.url}
@@ -1175,10 +1191,9 @@ const FACTS: Fact[] = [
 
     <section class="stack" aria-labelledby="stack-h">
       <div class="app-layout stack__head">
-        <h2 id="stack-h" class="sec-h">What I build with</h2>
-        <p class="stack__intro">
-          The languages, frameworks, AI models and tools I've shipped with, from
-          code to search. <a
+        <h2 id="stack-h" class="h-section">What I build with</h2>
+        <p class="stack__intro lede">
+          The tools I've shipped with, from code to search. <a
             href="/stack"
             title="How Uriel Papa uses each tool on the Stack page"
             >How I use each one</a
@@ -1198,8 +1213,8 @@ const FACTS: Fact[] = [
     </section>
 
     <div class="app-layout">
-      <nav class="sec chapters" id="story" aria-labelledby="story-h">
-        <h2 id="story-h" class="sec-h">My story in five chapters</h2>
+      <nav class="pt-chapter chapters" id="story" aria-labelledby="story-h">
+        <h2 id="story-h" class="h-section">My story in five chapters</h2>
         <ol class="chapters__list">
           {
             STORY.map(c => (
@@ -1230,8 +1245,12 @@ const FACTS: Fact[] = [
 
       {
         STORY.map(c => (
-          <section class="sec chapter" id={c.id} aria-labelledby={`${c.id}-h`}>
-            <h2 id={`${c.id}-h`} class="sec-h">
+          <section
+            class="pt-chapter chapter"
+            id={c.id}
+            aria-labelledby={`${c.id}-h`}
+          >
+            <h2 id={`${c.id}-h`} class="h-section">
               {c.title}
             </h2>
             <p class="chapter__span">{c.span}</p>
@@ -1456,8 +1475,8 @@ const FACTS: Fact[] = [
             {c.sponsors &&
               events.sponsored.map(e => (
                 <div class="sponsor">
-                  <h3 class="chapter__sub">Events I sponsored</h3>
-                  <p class="sponsor__lede">
+                  <h3 class="h-sub">Events I sponsored</h3>
+                  <p class="lede mt-3">
                     I was a{" "}
                     <a
                       href={e.sponsorsUrl}
@@ -1476,7 +1495,7 @@ const FACTS: Fact[] = [
                     </a>
                     , {e.dateLabel}, at the {e.venue} in {e.city}.
                   </p>
-                  <SponsorList event={e.id} class="mt-6" />
+                  <SponsorList event={e.id} class="max-w-read mt-6" />
                 </div>
               ))}
             {c.galleries.map(g => (
@@ -1488,7 +1507,7 @@ const FACTS: Fact[] = [
               >
                 <div class="clients__head">
                   <div>
-                    <h3 id={`${g.id}-h`} class="chapter__sub">
+                    <h3 id={`${g.id}-h`} class="h-sub">
                       {g.title}
                     </h3>
                     <p class="clients__lede">{g.lede}</p>
@@ -1559,14 +1578,17 @@ const FACTS: Fact[] = [
         ))
       }
 
-      <section class="sec philo" id="philosophy" aria-labelledby="philo-h">
-        <h2 id="philo-h" class="sec-h">
+      <section
+        class="pt-chapter philo"
+        id="philosophy"
+        aria-labelledby="philo-h"
+      >
+        <h2 id="philo-h" class="h-section">
           My philosophy: the probability persistence formula
         </h2>
         <div class="philo__body">
           <p>
-            You came here to learn about me, so let me tell you how I think. I
-            don't wait for luck. My motto is if you want to win the lottery,
+            I don't wait for luck. My motto: if you want to win the lottery,
             you've got to make money to buy a ticket. I call the idea behind it
             my probability persistence formula.
           </p>
@@ -1583,7 +1605,7 @@ const FACTS: Fact[] = [
             </figcaption>
           </figure>
 
-          <h3 class="philo__h">How I lived it</h3>
+          <h3 class="h-sub mt-block mb-3">How I lived it</h3>
           <p>
             I didn't start with a plan to run a company. I started with
             freelance work for international marketing clients while I was still
@@ -1599,18 +1621,16 @@ const FACTS: Fact[] = [
             new almost every day.
           </p>
 
-          <h3 class="philo__h">Failing made me better at trying</h3>
+          <h3 class="h-sub mt-block mb-3">Failing made me better at trying</h3>
           <p>
             Most of our early sales calls ended without a deal. I could have
             just made more calls. Instead I looked at why they failed and
             rebuilt how we sold, with clearer packages, a playbook for
             consultations and a fit check before every proposal. Our close rate
-            doubled. More tries help, but <span class="marker"
-              >better tries help more</span
-            >.
+            doubled. More tries help, but better tries help more.
           </p>
 
-          <h3 class="philo__h">When it ended</h3>
+          <h3 class="h-sub mt-block mb-3">When it ended</h3>
           <p>
             The startup closed because of financial losses. I won't pretend it
             was a clean decision. It was a loss, and it hurt. The company had
@@ -1623,7 +1643,7 @@ const FACTS: Fact[] = [
             looked at my own decisions, I started learning again.
           </p>
 
-          <h3 class="philo__h">How I pivoted</h3>
+          <h3 class="h-sub mt-block mb-3">How I pivoted</h3>
           <p>
             For me, pivoting meant keeping the lessons and changing where I
             point them. I take on fewer commitments now and only say yes to what
@@ -1644,39 +1664,41 @@ const FACTS: Fact[] = [
 
     <div class="app-layout">
       <section
-        class="sec more"
+        class="pt-chapter more"
         id="credentials"
         aria-labelledby="credentials-h"
       >
-        <h2 id="credentials-h" class="sec-h more__title">
+        <h2 id="credentials-h" class="h-section more__title">
           Education, certifications and languages
         </h2>
         <div>
-          <h3 class="sub-h">Education</h3>
+          <h3 class="h-sub">Education</h3>
           <p class="more__lang">
             BS Information Systems, cum laude, Technological University of the
             Philippines, August 2026.
           </p>
-          <h3 class="sub-h more__gap">Languages</h3>
+          <h3 class="h-sub more__gap">Languages</h3>
           <p class="more__lang">
             Filipino (native) and English (professional working proficiency).
           </p>
         </div>
         <div class="more__certs">
-          <h3 class="sub-h">Certifications</h3>
+          <h3 class="h-sub">Certifications</h3>
           <CertificationList />
         </div>
       </section>
 
-      <section class="close" aria-labelledby="close-h">
-        <h2 id="close-h" class="close__title">Have a problem worth solving?</h2>
-        <p class="close__line">
+      <section class="close mt-chapter pt-block" aria-labelledby="close-h">
+        <h2 id="close-h" class="h-section max-w-[20ch]">
+          Have a problem worth solving?
+        </h2>
+        <p class="lede mt-3">
           Tell me about it. The call goes straight into my calendar.
         </p>
         <div class="close__actions">
           <a
             href={BOOK_A_CALL_HREF}
-            class="btn btn-filled btn-primary"
+            class="btn btn-filled btn-primary text-center"
             title="Book a free 15-minute discovery call with Uriel Papa"
             data-event="work_with_me_click"
             data-event-from="about">Book a free 15-minute call</a
@@ -1808,12 +1830,8 @@ const FACTS: Fact[] = [
     --step-1: 1.1875rem;
     --step-2: clamp(1.3125rem, 1.2rem + 0.6vw, 1.625rem);
     --step-3: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
-    --step-4: clamp(2rem, 1.5rem + 2vw, 2.75rem);
     --step-5: clamp(3rem, 2rem + 4.5vw, 5.25rem);
-    --step-6: clamp(3.5rem, 2rem + 7vw, 6rem);
 
-    --space-section: clamp(2rem, 4vw, 3rem);
-    --space-head: clamp(1.125rem, 2vw, 1.5rem);
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 
     color: var(--ink);
@@ -1823,35 +1841,13 @@ const FACTS: Fact[] = [
     color: var(--paper);
   }
 
-  /* The breadcrumb and certificate links come from shared components; the
-     padding makes them 44px tall here without moving anything. */
-  .about-page :global(nav[aria-label="Breadcrumb"] a),
+  /* Allow certificate links to wrap onto separate, tappable rows. */
   .more__certs :global(p a) {
-    display: inline-block;
-    margin-block: -0.75rem;
-    padding-block: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 
-  .sec-h {
-    font-family: var(--ff-body);
-    font-size: var(--step-3);
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: -0.02em;
-  }
-  .sub-h {
-    font-family: var(--ff-body);
-    font-size: var(--step-2);
-    font-weight: 600;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-  }
-  .sec {
-    padding-top: var(--space-section);
-  }
-  .sec > .sec-h {
-    margin-bottom: var(--space-head);
-  }
   /* Jumps inside the page ("Read the story") glide instead of cutting. */
   @media (prefers-reduced-motion: no-preference) {
     :global(html:has(.about-page)) {
@@ -1865,7 +1861,6 @@ const FACTS: Fact[] = [
   .hero {
     display: grid;
     gap: 1.5rem;
-    padding-bottom: var(--space-section);
   }
   .hero .ident,
   .hero .ident__body {
@@ -1879,7 +1874,6 @@ const FACTS: Fact[] = [
   }
   .hero .ident__intro {
     order: 3;
-    max-width: 44rem;
     margin-top: 0;
   }
   .hero .ident__cue {
@@ -1927,15 +1921,6 @@ const FACTS: Fact[] = [
       );
     }
   }
-  @media (min-width: 40rem) and (width < 64rem) {
-    .hero .ident__name {
-      font-size: var(--step-5);
-    }
-    .hero .ident__intro {
-      font-size: var(--step-0);
-      line-height: 1.55;
-    }
-  }
   @media (width < 40rem) {
     .about-page :global(nav[aria-label="Breadcrumb"]) {
       margin-bottom: 0.75rem;
@@ -1943,16 +1928,9 @@ const FACTS: Fact[] = [
     .hero {
       gap: 1rem;
     }
-    .hero .ident__name {
-      font-size: 2.5rem;
-    }
     .hero .ident__role {
       margin-top: 0.375rem;
       font-size: var(--step--1);
-    }
-    .hero .ident__intro {
-      font-size: var(--step-0);
-      line-height: 1.5;
     }
   }
 
@@ -1968,11 +1946,6 @@ const FACTS: Fact[] = [
 
   /* "That's me": the Breakfast Club photo with Uriel spotlit. The overlay
      darkens everything but him; the hand-drawn ring and arrow draw in once. */
-  .meet {
-    display: grid;
-    gap: var(--space-section);
-    padding-bottom: var(--space-section);
-  }
   .spot {
     display: grid;
     gap: 0.625rem;
@@ -2087,19 +2060,23 @@ const FACTS: Fact[] = [
   }
 
   /* A few things about me: a tile grid of true facts, photo on top. */
-  /* Phones get two columns too, so the tiles read as a grid of snapshots
-     instead of one long stack; the quote and the last tile run full width. */
+  /* Keep two snapshots side by side where captions have room. */
   .facts__grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-flow: dense;
     gap: 0.75rem;
-    margin-top: 1.5rem;
+    margin-top: var(--spacing-block);
+  }
+  @media (width < 23.5rem) {
+    .facts__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   @media (width < 40rem) {
     .fact--quote,
     .fact:last-child {
-      grid-column: span 2;
+      grid-column: 1 / -1;
     }
     .facts__grid .fact__body {
       gap: 0.375rem;
@@ -2149,6 +2126,14 @@ const FACTS: Fact[] = [
     line-height: 1.35;
     letter-spacing: -0.01em;
   }
+  .fact__text :global(.fact__icon) {
+    display: inline-block;
+    width: 1.125em;
+    height: 1.125em;
+    margin-right: 0.375em;
+    vertical-align: -0.1875em;
+    color: var(--muted-foreground);
+  }
   .fact--quote {
     justify-content: center;
     border-color: var(--brand);
@@ -2193,25 +2178,12 @@ const FACTS: Fact[] = [
     display: grid;
     gap: 1.5rem;
   }
-  .ident__name {
-    font-family: var(--ff-body);
-    font-size: var(--step-6);
-    font-weight: 600;
-    line-height: 0.9;
-    letter-spacing: -0.04em;
-  }
   .ident__role {
     margin-top: 0.75rem;
     color: var(--quiet);
     font-size: var(--step-1);
     font-weight: 500;
     line-height: 1.4;
-  }
-  .ident__intro {
-    max-width: 34rem;
-    margin-top: 1rem;
-    font-size: var(--step-1);
-    line-height: 1.55;
   }
   .ident__cue {
     display: inline-flex;
@@ -2240,17 +2212,11 @@ const FACTS: Fact[] = [
     gap: 0.5rem 3rem;
     margin-bottom: 0.875rem;
   }
-  .stack__intro {
-    font-size: var(--step--1);
-  }
   @media (min-width: 64rem) {
     .stack__head {
       grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
       align-items: end;
     }
-  }
-  .stack__intro {
-    color: var(--quiet);
   }
   .stack__intro a {
     color: var(--ink);
@@ -2428,7 +2394,7 @@ const FACTS: Fact[] = [
     }
     .snap:only-child figure {
       display: grid;
-      grid-template-columns: minmax(0, 9.5rem) minmax(0, 1fr);
+      grid-template-columns: min(40%, 9.5rem) minmax(0, 1fr);
       align-items: start;
       gap: 0.75rem;
     }
@@ -2521,7 +2487,7 @@ const FACTS: Fact[] = [
     align-items: baseline;
     justify-content: space-between;
     gap: 0 1rem;
-    margin-bottom: var(--space-head);
+    margin-bottom: var(--spacing-block);
   }
   .events__all {
     display: inline-flex;
@@ -2535,7 +2501,19 @@ const FACTS: Fact[] = [
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem;
-    margin-top: 1.5rem;
+    margin-top: var(--spacing-block);
+  }
+  @media (width < 30rem) {
+    .chapters__list {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .chapters__list .chapters__link {
+      padding: 0.625rem 1rem;
+    }
+    .year__what {
+      flex-wrap: wrap;
+      row-gap: 0.25rem;
+    }
   }
   .chapters__link {
     display: flex;
@@ -2566,7 +2544,7 @@ const FACTS: Fact[] = [
     }
   }
   .chapter__span {
-    margin-top: 0.5rem;
+    margin-top: 1rem;
     color: var(--quiet);
   }
   .chapter__lead {
@@ -2577,23 +2555,10 @@ const FACTS: Fact[] = [
     margin-top: 1rem;
   }
   .chapter .years,
-  .chapter .events {
-    margin-top: 2.5rem;
-  }
-  .chapter .clients {
-    margin-top: 3rem;
-  }
+  .chapter .events,
+  .chapter .clients,
   .chapter .sponsor {
-    margin-top: 3rem;
-  }
-  .sponsor__lede {
-    max-width: 65ch;
-    margin-top: 0.75rem;
-  }
-  .chapter__sub {
-    font-size: var(--step-2);
-    font-weight: 600;
-    line-height: 1.15;
+    margin-top: var(--spacing-block);
   }
   .more__title {
     grid-column: 1 / -1;
@@ -2608,13 +2573,6 @@ const FACTS: Fact[] = [
   }
   .philo__body > p + p {
     margin-top: 1rem;
-  }
-  .philo__h {
-    margin-top: 2.25rem;
-    margin-bottom: 0.75rem;
-    font-size: var(--step-1);
-    font-weight: 600;
-    line-height: 1.25;
   }
   .philo__formula {
     margin-block: 1.75rem;
@@ -2838,8 +2796,8 @@ const FACTS: Fact[] = [
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border-radius: 999px;
     color: inherit;
   }
@@ -2877,12 +2835,13 @@ const FACTS: Fact[] = [
     color: var(--quiet);
     font-size: var(--step--1);
   }
+  /* One step under the group titles (h-sub): body size at 600. */
   .event__name {
     margin-top: 0.75rem;
     font-family: var(--ff-body);
-    font-size: var(--step-1);
+    font-size: 1rem;
     font-weight: 600;
-    line-height: 1.3;
+    line-height: 1.35;
   }
   .event__meta {
     margin-top: 0.25rem;
@@ -2922,7 +2881,7 @@ const FACTS: Fact[] = [
   .more__lang {
     margin-top: 0.5rem;
   }
-  .more__certs .sub-h {
+  .more__certs .h-sub {
     margin-bottom: 1rem;
   }
   @media (min-width: 40rem) {
@@ -2938,22 +2897,7 @@ const FACTS: Fact[] = [
 
   /* The close: one large question and the page's only call to action. */
   .close {
-    margin-top: var(--space-section);
-    padding-block: clamp(2rem, 4vw, 3rem) 0;
     border-top: 1px solid var(--rule-strong);
-  }
-  .close__title {
-    max-width: 14ch;
-    font-family: var(--ff-body);
-    font-size: var(--step-5);
-    font-weight: 600;
-    line-height: 0.98;
-    letter-spacing: -0.035em;
-  }
-  .close__line {
-    max-width: 34rem;
-    margin-top: 1.25rem;
-    font-size: var(--step-1);
   }
   .close__actions {
     display: flex;
@@ -2967,6 +2911,7 @@ const FACTS: Fact[] = [
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
+    min-width: 2.75rem;
     min-height: 2.75rem;
   }
   .close__socials {

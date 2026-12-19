@@ -14,6 +14,17 @@
   --font-app: var(--ff-body);
   --font-display: var(--ff-body);
   --font-mono: var(--ff-mono);
+  --spacing-chapter: clamp(4rem, 2.5rem + 5vw, 7rem);
+  --spacing-stack: 1rem;
+  --margin-block: var(--spacing-block);
+  --gap-block: var(--spacing-block);
+  --padding-block: var(--spacing-block);
+}
+
+/* Register only the spacing uses above. In @theme, --spacing-block also
+   makes Tailwind set inline-size on every .inline-block element. */
+:root {
+  --spacing-block: clamp(2rem, 1.5rem + 1.6vw, 3rem);
 }
 
 /* Light theme: black and white, with one pine brand colour (DESIGN.md).

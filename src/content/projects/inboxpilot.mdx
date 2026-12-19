@@ -4,8 +4,8 @@ seoTitle: "InboxPilot: AI Inbox Agent with Human Approval"
 updated: 2026-11-03
 description: A customer-inbox AI agent for a small café that classifies messages, drafts grounded replies and proposes bookings, with a person approving every action.
 summary: >-
-  Small businesses answer bookings, quotes, complaints and spam across email, Facebook and website forms. A rushed reply can promise a refund, discount or table the business can't honor. I built InboxPilot, an AI agent that checks the café's real data, then drafts replies and bookings for a person to approve. In browser testing on fictional sample data, it triaged 12 messages in about 40 seconds with no invented prices, refunds or availability.
-outcome: Sorts a café's messages and drafts the replies. It handled 12 messages in about 40 seconds, never made up a price or refund, and does nothing until a person says yes.
+  I built InboxPilot, an AI agent that checks a café's real data and drafts replies and bookings for a person to approve. In testing on fictional messages, it triaged 12 in about 40 seconds and invented no prices, refunds or availability.
+outcome: "Drafts a café's replies: 12 messages in about 40 seconds, no made-up prices. Nothing happens until a person says yes."
 period: November 2026
 year: 2026
 role: Directed the AI agents that specified, built and tested it in Lovable
@@ -83,6 +83,10 @@ Each draft also shows the agent's intent, confidence and reasoning, so a reviewe
 - **Knowledge base:** the facts the agent must stick to: hours, menu and catering prices, delivery areas, refund policy and booking rules.
 - **Audit log and metrics:** every tool call and human decision, plus approval, edit and rejection rates computed from stored data.
 - **Webhook:** a public endpoint that accepts new messages from any outside system, with input validation.
+
+![InboxPilot Bookings & tickets screen, noting that rows are created only when a human approves the agent's proposal, with no bookings or tickets yet and a 14-day grid of open and struck-through table times](../../assets/images/content/inboxpilot-bookings-availability.png)
+
+*Live demo, fictional sample data, captured 18 Dec 2026.*
 
 The demo business is Kape Kultura Café & Catering, a fictional café in Makati. Sending is simulated, so no real email ever goes out.
 

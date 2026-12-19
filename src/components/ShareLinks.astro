@@ -26,19 +26,24 @@ const links = [
   <p class="mb-2 font-semibold">Share</p>
   <ul class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
     <li>
-      <button type="button" class="underline underline-offset-[3px]" data-copy
-        >Copy link</button
+      <button
+        type="button"
+        class="min-h-11 underline underline-offset-[3px]"
+        data-copy>Copy link</button
       >
     </li>
     <li class="hidden" data-native-wrap>
-      <button type="button" class="underline underline-offset-[3px]" data-native
-        >Share…</button
+      <button
+        type="button"
+        class="min-h-11 underline underline-offset-[3px]"
+        data-native>Share…</button
       >
     </li>
     {
       links.map(l => (
         <li>
           <a
+            class="inline-flex min-h-11 min-w-11 items-center justify-center"
             href={l.href}
             rel="noopener"
             target="_blank"

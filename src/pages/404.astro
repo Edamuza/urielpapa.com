@@ -9,11 +9,11 @@ const latest = (await getPosts()).filter(p => !p.data.draft).slice(0, 3);
 ---
 
 <Layout title="Page not found" description="This page doesn't exist." noindex>
-  <div class="app-layout pt-12 lg:pt-8">
+  <div class="app-layout page-top">
     <div class="max-w-read xl:ms-68">
       <h1 class="h1">That page doesn't exist</h1>
-      <p class="mt-4 text-lg">
-        It may have moved, or the link has a typo. Try searching:
+      <p class="lede mt-3">
+        Maybe it moved, or the link has a typo. Try a search:
       </p>
       <form action="/search" method="get" role="search" class="mt-4 flex gap-2">
         <label for="nf-q" class="sr-only">Search the site</label>
@@ -21,12 +21,14 @@ const latest = (await getPosts()).filter(p => !p.data.draft).slice(0, 3);
           id="nf-q"
           name="q"
           type="search"
-          class="border-foreground bg-background min-h-11 flex-1 rounded-lg border px-3"
+          class="border-foreground bg-background min-h-11 min-w-0 flex-1 rounded-xl border px-3"
           placeholder="Search posts"
         />
         <button class="btn" type="submit">Search</button>
       </form>
-      <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+      <ul
+        class="mt-6 flex flex-wrap gap-x-6 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center"
+      >
         <li><a href="/" title="Go to Uriel Papa's home page">Home</a></li>
         <li>
           <a href="/projects" title="See Uriel Papa's projects and case studies"
@@ -42,12 +44,17 @@ const latest = (await getPosts()).filter(p => !p.data.draft).slice(0, 3);
           >
         </li>
       </ul>
-      <h2 class="h2 section-gap mb-3">Or browse a topic</h2>
-      <ul class="space-y-1">
+      <h2 class="h-section mt-chapter mb-3">Or browse a topic</h2>
+      <ul class="[&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
         {
           HUBS.map(h => (
             <li>
-              <a href={`/topics/${h.id}`}>{h.name}</a>
+              <a
+                href={`/topics/${h.id}`}
+                title={`Read Uriel Papa's writing on ${h.name}`}
+              >
+                {h.name}
+              </a>
             </li>
           ))
         }
@@ -55,7 +62,7 @@ const latest = (await getPosts()).filter(p => !p.data.draft).slice(0, 3);
       {
         latest.length > 0 && (
           <>
-            <h2 class="h2 section-gap mb-3">Latest posts</h2>
+            <h2 class="h-section mt-chapter mb-3">Latest posts</h2>
             <ul>
               {latest.map(p => (
                 <PostCard

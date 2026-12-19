@@ -1,5 +1,94 @@
 ---
+// The tools a post used, as chips that open the tool on /stack. A chip shows
+// the tool's brand mark from Simple Icons (CC0) when the set has one, in the
+// text colour; tools without a mark show their name only.
 import { getEntries, type CollectionEntry } from "astro:content";
+import {
+  siAstro,
+  siClaude,
+  siCloudflare,
+  siCursor,
+  siDocker,
+  siExpo,
+  siExpress,
+  siGithub,
+  siGoogleanalytics,
+  siGooglegemini,
+  siGooglesearchconsole,
+  siHomebrew,
+  siJavascript,
+  siLaravel,
+  siLmstudio,
+  siMeta,
+  siMysql,
+  siN8n,
+  siNextdotjs,
+  siNodedotjs,
+  siOpencode,
+  siOpenrouter,
+  siPhp,
+  siPostgresql,
+  siPrisma,
+  siPython,
+  siReact,
+  siRedis,
+  siSemrush,
+  siSupabase,
+  siSwift,
+  siTailwindcss,
+  siTanstack,
+  siTypescript,
+  siVercel,
+  siVite,
+  siVitest,
+  siWordpress,
+  siYoast,
+  type SimpleIcon,
+} from "simple-icons";
+
+/** Stack entry id → its brand mark. Missing ids get no icon. */
+const LOGOS: Record<string, SimpleIcon> = {
+  astro: siAstro,
+  claude: siClaude,
+  "claude-code": siClaude,
+  cloudflare: siCloudflare,
+  cursor: siCursor,
+  docker: siDocker,
+  expo: siExpo,
+  express: siExpress,
+  ga4: siGoogleanalytics,
+  gemini: siGooglegemini,
+  github: siGithub,
+  "google-search-console": siGooglesearchconsole,
+  homebrew: siHomebrew,
+  javascript: siJavascript,
+  laravel: siLaravel,
+  "lm-studio": siLmstudio,
+  "meta-ads": siMeta,
+  mysql: siMysql,
+  n8n: siN8n,
+  nextjs: siNextdotjs,
+  nodejs: siNodedotjs,
+  opencode: siOpencode,
+  openrouter: siOpenrouter,
+  php: siPhp,
+  postgresql: siPostgresql,
+  prisma: siPrisma,
+  python: siPython,
+  react: siReact,
+  redis: siRedis,
+  semrush: siSemrush,
+  supabase: siSupabase,
+  swift: siSwift,
+  "tailwind-css": siTailwindcss,
+  "tanstack-start": siTanstack,
+  typescript: siTypescript,
+  vercel: siVercel,
+  vite: siVite,
+  vitest: siVitest,
+  wordpress: siWordpress,
+  "yoast-seo": siYoast,
+};
 
 type Props = { items: { collection: "stack"; id: string }[] };
 const entries = (await getEntries(
@@ -10,19 +99,36 @@ const entries = (await getEntries(
 {
   entries.length > 0 && (
     <div class="my-6">
-      <p class="meta mb-2">Tools in this post</p>
-      <ul class="flex flex-wrap gap-2">
-        {entries.map(e => (
-          <li>
-            <a
-              href={`/stack#${e.id}`}
-              title={`What ${e.data.name} is and how I use it`}
-              class="bg-muted inline-block rounded-full px-3 py-1 text-sm no-underline hover:underline"
-            >
-              {e.data.name}
-            </a>
-          </li>
-        ))}
+      <p class="meta mb-1">Tools in this post</p>
+      {/* Each link is a full 44px tall target; the pill inside stays small,
+          and rows sit flush so the targets don't overlap. */}
+      <ul class="flex flex-wrap gap-x-2">
+        {entries.map(e => {
+          const logo = LOGOS[e.id];
+          return (
+            <li>
+              <a
+                href={`/stack#${e.id}`}
+                title={`What ${e.data.name} is and how I use it`}
+                class="group inline-flex min-h-11 items-center no-underline"
+              >
+                <span class="bg-muted inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm group-hover:underline">
+                  {logo && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      class="size-[1em] shrink-0"
+                      aria-hidden="true"
+                    >
+                      <path d={logo.path} />
+                    </svg>
+                  )}
+                  {e.data.name}
+                </span>
+              </a>
+            </li>
+          );
+        })}
       </ul>
     </div>
   )

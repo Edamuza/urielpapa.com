@@ -2,9 +2,9 @@
 title: DocuSift
 seoTitle: "DocuSift: AI Invoice and Receipt Extraction"
 updated: 2026-11-03
-description: Invoice and receipt extraction for Philippine documents. A vision model reads the fields, rules in code check the math, and a person reviews anything unsure.
+description: Invoice and receipt extraction for Philippine documents. A vision model reads fields, rules in code check the math, and a person reviews anything unsure.
 summary: >-
-  DocuSift reads Philippine sales invoices and official receipts with an AI model that reads images. Rules in code then check the arithmetic, the 12% VAT, the TIN format and the date. Anything the model was unsure about, or the rules rejected, goes to a person for review. In browser testing, it read every field of three fictional invoices correctly and caught a deliberate PHP 100.00 total error. It runs as a live demo with fictional sample data.
+  DocuSift reads Philippine invoices and receipts with an AI vision model. Code checks the math, VAT, TIN and date, and anything doubtful goes to a person. In testing, it read every field of three fictional invoices correctly and caught a deliberate PHP 100.00 total error.
 outcome: Invoice extraction that read every field of three test invoices correctly and caught a deliberate PHP 100.00 total error.
 period: November 2026
 year: 2026
@@ -91,6 +91,10 @@ The alternatives compare like this:
 - **Review:** the document image beside editable fields with green, amber and red confidence badges, an editable line-item table and a panel listing every rule result. Approving records which fields the reviewer changed.
 - **Export:** approved documents as a CSV with one row per document, or one row per line item.
 - **Accuracy:** field-by-field accuracy, based on how often reviewers had to correct each field.
+
+![DocuSift Documents screen with an upload box, three fictional sample documents to try, and a table of five documents with vendor, total in PHP, date and status: four Approved and Mabilis Hardware marked Needs review](../../assets/images/content/docusift-documents-list.png)
+
+*Live demo, fictional sample data, captured 18 Dec 2026.*
 
 ## How DocuSift works
 

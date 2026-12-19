@@ -18,6 +18,8 @@ import {
   type Post,
 } from "@/utils/content";
 import { postThumb } from "@/utils/thumbnails";
+import IconClock from "@/assets/icons/home/IconClock.svg";
+import IconCalendar from "@/assets/icons/IconCalendar.svg";
 
 type Props = { posts: Post[] };
 const { posts } = Astro.props;
@@ -26,12 +28,14 @@ const cards = posts.map(p => ({ p, thumb: postThumb(p) }));
 ---
 
 <section aria-labelledby="latest-h" class="min-w-0" data-car>
-  <div class="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-    <h3 id="latest-h" class="h3">Latest writing</h3>
+  <div
+    class="mb-stack flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+  >
+    <h3 id="latest-h" class="h-sub">Latest writing</h3>
     <div class="flex items-center gap-4">
       <a
         href="/blog"
-        class="font-semibold whitespace-nowrap"
+        class="inline-flex min-h-11 items-center font-semibold whitespace-nowrap"
         title="All of Uriel Papa's writing">All writing</a
       >
       <CarouselArrows controls="writing-track" noun="posts" />
@@ -82,22 +86,28 @@ const cards = posts.map(p => ({ p, thumb: postThumb(p) }));
             <div class="wr-card__body">
               <p class="meta flex flex-wrap items-center gap-x-3 gap-y-1">
                 <HubChip hub={p.data.hub} />
-                <time datetime={isoDate(p.data.published)}>
-                  {formatDate(p.data.published)}
-                </time>
+                <span class="wr-card__fact">
+                  <IconCalendar class="wr-card__icon" aria-hidden="true" />
+                  <time datetime={isoDate(p.data.published)}>
+                    {formatDate(p.data.published)}
+                  </time>
+                </span>
                 {p.data.draft && (
                   <span class="border-foreground rounded border border-dashed px-1.5 text-xs font-semibold">
                     Draft
                   </span>
                 )}
               </p>
-              <h4 class="wr-card__title">
+              <h4 class="wr-card__title h-sub">
                 <a href={postUrl(p)} title={`Read: ${p.data.title}`}>
                   {p.data.title}
                 </a>
               </h4>
-              {p.data.dek && <p class="wr-card__dek">{p.data.dek}</p>}
-              <p class="meta mt-auto pt-3">{readingTime(p.body)} min read</p>
+              {p.data.dek && <p class="text-muted-foreground">{p.data.dek}</p>}
+              <p class="wr-card__fact meta mt-auto pt-3">
+                <IconClock class="wr-card__icon" aria-hidden="true" />
+                {readingTime(p.body)} min read
+              </p>
             </div>
           </article>
         </li>
@@ -182,12 +192,24 @@ const cards = posts.map(p => ({ p, thumb: postThumb(p) }));
     padding: 1rem 1.25rem 1.25rem;
   }
   .wr-card__title {
-    font-size: 1.125rem;
-    font-weight: 600;
-    line-height: 1.35;
     text-wrap: balance;
   }
+  /* Date and reading time, each with a small muted icon. */
+  .wr-card__fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .wr-card__icon {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    color: var(--muted-foreground);
+  }
   .wr-card__title a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
     color: inherit;
     text-decoration: none;
   }
@@ -196,26 +218,9 @@ const cards = posts.map(p => ({ p, thumb: postThumb(p) }));
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  /* The title and summary keep to a few lines; the post has the rest. */
-  .wr-card__title,
-  .wr-card__dek {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-  .wr-card__dek {
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    color: var(--muted-foreground);
-  }
   @media (max-width: 39.99rem) {
     .wr-card__body {
       padding: 0.875rem 1rem 1rem;
-    }
-    .wr-card__title {
-      font-size: 1.0625rem;
     }
   }
 </style>

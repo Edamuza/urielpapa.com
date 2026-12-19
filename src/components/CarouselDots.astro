@@ -1,7 +1,7 @@
 ---
 // Three dots under a homepage carousel (src/lib/carousel.mjs): they show how
 // far along the row is (start, middle, end) and jump there when tapped
-// (Uriel, 13 Dec 2026). Each dot is small, but its button is a 44px-tall
+// (Uriel, 13 Dec 2026). Each dot is small, but its button is a 44px-square
 // touch target. Hidden until the script finds the row actually scrolls.
 type Props = { controls: string; noun: string };
 const { controls, noun } = Astro.props;
@@ -47,7 +47,7 @@ const where = ["the start", "the middle", "the end"];
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
+    width: 2.75rem;
     height: 2.75rem;
     cursor: pointer;
   }

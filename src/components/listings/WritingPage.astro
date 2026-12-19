@@ -25,8 +25,10 @@ const startHere = START_HERE.map(id => allPosts.find(p => p.id === id)).filter(
 const path = pageHref("/blog", page);
 const pageLabel = page > 1 ? `Page ${page} of ${pages}` : "";
 const title = "Writing";
-const intro =
+// The schema keeps the longer line; the page shows the short one.
+const summary =
   "Guides, comparisons, explainers and build stories, newest first. Each one answers one question from first-hand work.";
+const intro = "Guides and build stories from first-hand work, newest first.";
 const crumbs = [
   { name: "Home", href: "/" },
   { name: title, href: "/blog" },
@@ -36,7 +38,7 @@ const schema = [
   collectionNode({
     path,
     name: pageLabel ? `${title}, ${pageLabel.toLowerCase()}` : title,
-    description: intro,
+    description: summary,
     items: posts.map(p => ({ name: p.data.title, href: postUrl(p) })),
   }),
   breadcrumbNode(crumbs),
@@ -62,12 +64,12 @@ const schema = [
     >
       <nav aria-label="Browse by topic" class="min-w-0">
         <ul
-          class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0"
+          class="-mx-4 flex snap-x scroll-px-4 [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pb-0 [&_a]:min-h-11 [&_li]:snap-start"
         >
           <li class="shrink-0">
             <a
               href="/blog"
-              class="inline-flex items-center rounded-full border border-[var(--brand-ink)] bg-[var(--brand-tint)] px-3 py-1 text-sm font-medium text-[var(--brand-ink)] no-underline hover:underline max-lg:min-h-11"
+              class="inline-flex min-h-11 items-center rounded-full border border-[var(--brand-ink)] bg-[var(--brand-tint)] px-3 py-1 text-sm font-medium text-[var(--brand-ink)] no-underline hover:underline"
               aria-current="page"
               title="All writing by Uriel Papa"
             >
@@ -95,7 +97,7 @@ const schema = [
           name="q"
           type="search"
           placeholder="Search posts"
-          class="border-foreground bg-background min-h-11 w-full rounded-xl border px-3 py-2 text-base lg:w-52"
+          class="border-foreground bg-background min-h-11 w-full min-w-0 rounded-xl border px-3 py-2 text-base lg:w-52"
         />
         <button type="submit" class="btn shrink-0">Search</button>
       </form>
@@ -125,22 +127,27 @@ const schema = [
             <p class="max-w-read">The first posts are being written.</p>
           )
         }
-        <Pagination base="/blog" page={page} pages={pages} label="Writing" />
+        <div class="[&_li>*]:min-h-11 [&_li>*]:min-w-11 [&_li>*]:text-center">
+          <Pagination base="/blog" page={page} pages={pages} label="Writing" />
+        </div>
       </div>
 
-      <aside class="flex flex-col gap-6 lg:pb-12" aria-label="More to read">
+      <aside
+        class="max-w-read gap-block flex flex-col lg:pb-12"
+        aria-label="More to read"
+      >
         {
           startHere.length > 0 && (
             <section aria-labelledby="start-here-h">
-              <h2 id="start-here-h" class="h3 mb-2">
+              <h2 id="start-here-h" class="h-sub mb-2">
                 Start here
               </h2>
               <ul class="divide-border divide-y">
                 {startHere.map(p => (
-                  <li class="py-3 last:pb-0">
+                  <li>
                     <a
                       href={postUrl(p)}
-                      class="font-semibold"
+                      class="flex min-h-11 items-center py-3 font-semibold"
                       title={`Read: ${p.data.title}`}
                     >
                       {p.data.title}
@@ -155,7 +162,7 @@ const schema = [
           class="border-border border-t pt-5"
           aria-labelledby="shorter-h"
         >
-          <h2 id="shorter-h" class="h3 mb-2">Shorter reads</h2>
+          <h2 id="shorter-h" class="h-sub mb-2">Shorter reads</h2>
           <p>
             <a href="/news" title="Uriel Papa's takes on recent tech news"
               >News takes</a

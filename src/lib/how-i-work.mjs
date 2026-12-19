@@ -54,8 +54,7 @@ export const STAGES = [
     id: "grill",
     column: "Grill",
     title: "Find the real problem",
-    description:
-      'You say "add an AI chatbot." I keep asking why until we both find the real problem.',
+    description: 'You say "add an AI chatbot." I ask why before we build.',
     chip: "Business Analysis",
     items: [
       {
@@ -92,7 +91,7 @@ export const STAGES = [
     column: "Spec",
     title: "Write down what we'll build",
     description:
-      "I write down the goal, the limits and how we'll know it works. No technical brief needed.",
+      "The goal, limits and proof it works. No technical brief needed.",
     chip: "Spec-Driven Development",
     items: [
       {
@@ -132,8 +131,7 @@ export const STAGES = [
     id: "design",
     column: "Design",
     title: "Design the fix",
-    description:
-      "What solves the real problem, how it works, and what it's built with.",
+    description: "What solves it, how it works and the tools.",
     chip: "System design",
     items: [
       {
@@ -174,7 +172,7 @@ export const STAGES = [
     column: "Test",
     title: "Test first, then build",
     description:
-      "One AI agent writes a check that fails. The other writes code until it passes.",
+      "One agent writes a failing test. Another codes until it passes.",
     chip: "Test-Driven Development",
     items: [
       {
@@ -215,8 +213,7 @@ export const STAGES = [
     id: "review",
     column: "Review",
     title: "I check every change",
-    description:
-      "The agents write the code. Nothing goes live until I've read it and said yes.",
+    description: "Agents write the code. Nothing ships until I say yes.",
     chip: "Human-in-the-loop",
     items: [
       {
@@ -350,7 +347,7 @@ export const EXAMPLES = [
 
 /** The Grill stage's explanation for an example. */
 export const askLine = (/** @type {Example} */ ex) =>
-  `You say "${ex.ask}." I keep asking why until we both find the real problem.`;
+  `You say "${ex.ask}." I ask why before we build.`;
 
 /**
  * What a finished stage leaves behind in its column once the card moves on,

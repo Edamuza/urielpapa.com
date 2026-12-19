@@ -9,12 +9,11 @@ const { hub, active = false, size = "sm" } = Astro.props;
   href={`/topics/${hub}`}
   class:list={[
     "border-foreground inline-flex items-center rounded-full border font-medium no-underline hover:underline",
-    // The chip stays small to look at; its tap area is at least 44px tall:
-    // the small one through an invisible ::after, the filter-bar one by
-    // growing on touch layouts.
-    size === "sm"
-      ? "relative px-2.5 py-1 text-xs after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
-      : "px-3 py-1 text-sm max-lg:min-h-11",
+    // The chip stays small to look at; an invisible ::after gives it a tap
+    // area exactly 44px tall, centred on the chip. The filter-bar one also
+    // grows on touch layouts.
+    "relative after:absolute after:inset-x-0 after:inset-y-[calc(50%-22px)] after:content-['']",
+    size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1 text-sm max-lg:min-h-11",
     active &&
       "border-[var(--brand-ink)] bg-[var(--brand-tint)] text-[var(--brand-ink)]",
   ]}

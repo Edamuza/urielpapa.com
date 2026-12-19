@@ -26,24 +26,31 @@ const items = Astro.props.headings.filter(h => h.depth === 2);
           />
         </summary>
         <nav aria-label="On this page" class="pb-4">
-          <ul class="space-y-1.5 text-[0.95rem]">
+          <ul class="text-[0.95rem]">
             {items.map(h => (
               <li>
-                <a href={`#${h.slug}`}>{h.text}</a>
+                <a class="flex min-h-11 items-center py-1" href={`#${h.slug}`}>
+                  {h.text}
+                </a>
               </li>
             ))}
           </ul>
         </nav>
       </details>
     ) : (
-      <nav aria-labelledby="toc-h" class="my-8 xl:sticky xl:top-24 xl:my-0">
+      <nav
+        aria-labelledby="toc-h"
+        class="my-8 xl:sticky xl:top-24 xl:my-0 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto"
+      >
         <h2 id="toc-h" class="mb-2 font-sans text-base font-semibold">
           On this page
         </h2>
-        <ul class="space-y-1.5 text-[0.95rem]">
+        <ul class="text-[0.95rem]">
           {items.map(h => (
             <li>
-              <a href={`#${h.slug}`}>{h.text}</a>
+              <a class="flex min-h-11 items-center py-1" href={`#${h.slug}`}>
+                {h.text}
+              </a>
             </li>
           ))}
         </ul>

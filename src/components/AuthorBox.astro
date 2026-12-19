@@ -15,7 +15,9 @@ const linkedin = SOCIALS.find(s => s.name === "linkedin");
       </a>
     </p>
     <p class="mt-1 text-[0.95rem]">{SITE.bio}</p>
-    <p class="meta mt-2 flex flex-wrap gap-x-4">
+    <p
+      class="meta mt-2 flex flex-wrap gap-x-4 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center"
+    >
       <a href="/about" title={`More about ${SITE.name}: story, work and talks`}>
         More about me
       </a>

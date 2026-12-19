@@ -141,13 +141,13 @@ const schema = [
 
     {
       startHere.length > 0 && (
-        <section class="max-w-read section-gap" aria-labelledby="start-h">
-          <h2 id="start-h" class="h2 mb-4">
+        <section class="max-w-read mt-chapter" aria-labelledby="start-h">
+          <h2 id="start-h" class="h-section mb-6">
             Start here
           </h2>
           <ol class="space-y-4">
             {startHere.map(s => (
-              <li class="bg-muted rounded-lg p-4">
+              <li class="bg-muted rounded-xl p-4">
                 <a href={postUrl(s.entry!)} class="font-semibold">
                   {s.entry!.data.title}
                 </a>
@@ -159,8 +159,8 @@ const schema = [
       )
     }
 
-    <section class="max-w-read section-gap" aria-labelledby="all-h">
-      <h2 id="all-h" class="h2 mb-4">
+    <section class="max-w-read mt-chapter" aria-labelledby="all-h">
+      <h2 id="all-h" class="h-section mb-6">
         Guides and notes on{" "}
         {hub.data.title.replace(/^The /, "the ")}
       </h2>
@@ -196,8 +196,8 @@ const schema = [
 
     {
       news.length > 0 && (
-        <section class="max-w-read section-gap" aria-labelledby="news-h">
-          <h2 id="news-h" class="h2 mb-4">
+        <section class="max-w-read mt-chapter" aria-labelledby="news-h">
+          <h2 id="news-h" class="h-section mb-6">
             News takes on {hub.data.title.replace(/^The /, "the ")}
           </h2>
           <ul>
@@ -221,10 +221,10 @@ const schema = [
     {
       shortBlocks.map(b => (
         <section
-          class="max-w-read section-gap"
+          class="max-w-read mt-chapter"
           aria-labelledby={`short-${b.id}`}
         >
-          <h2 id={`short-${b.id}`} class="h2 mb-4">
+          <h2 id={`short-${b.id}`} class="h-section mb-6">
             {b.heading}
           </h2>
           <ul class="space-y-2">
@@ -248,8 +248,8 @@ const schema = [
 
     {
       projects.length > 0 && (
-        <section class="max-w-read section-gap" aria-labelledby="proj-h">
-          <h2 id="proj-h" class="h2 mb-4">
+        <section class="max-w-read mt-chapter" aria-labelledby="proj-h">
+          <h2 id="proj-h" class="h-section mb-6">
             Related projects
           </h2>
           <ul class="space-y-2">
@@ -271,8 +271,8 @@ const schema = [
 
     {
       eventNotes.length > 0 && (
-        <section class="max-w-read section-gap" aria-labelledby="ev-h">
-          <h2 id="ev-h" class="h2 mb-4">
+        <section class="max-w-read mt-chapter" aria-labelledby="ev-h">
+          <h2 id="ev-h" class="h-section mb-6">
             Events on this topic
           </h2>
           <ul>

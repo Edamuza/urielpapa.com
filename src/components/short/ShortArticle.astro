@@ -4,6 +4,7 @@
  * notes (docs/content-500.md). Every page shows its sources, links up to its
  * topic hub and across to related pages, so none of them is an orphan.
  */
+import IconCalendar from "@/assets/icons/IconCalendar.svg";
 import Breadcrumbs from "@/components/Breadcrumbs.astro";
 import HubChip from "@/components/HubChip.astro";
 import ShareLinks from "@/components/ShareLinks.astro";
@@ -62,11 +63,14 @@ const shown = groups.filter(g => g.items.length > 0);
         >{SITE.name}</a
       ></span
     >
-    <span
-      >Published <time datetime={isoDate(published)}
-        >{formatDate(published)}</time
-      ></span
-    >
+    <span class="inline-flex items-center gap-1.5">
+      <IconCalendar class="size-[1em] shrink-0" aria-hidden="true" />
+      <span
+        >Published <time datetime={isoDate(published)}
+          >{formatDate(published)}</time
+        ></span
+      >
+    </span>
     {
       checked && (
         <span>
@@ -82,7 +86,7 @@ const shown = groups.filter(g => g.items.length > 0);
   {
     sources.length > 0 && (
       <section class="section-gap" aria-labelledby="sources-h">
-        <h2 id="sources-h" class="h3 mb-3">
+        <h2 id="sources-h" class="h-prose mb-3">
           Sources
         </h2>
         <ol class="list-decimal space-y-1 pl-5 text-[0.95rem]">
@@ -101,7 +105,7 @@ const shown = groups.filter(g => g.items.length > 0);
   {
     shown.map((g, n) => (
       <section class="section-gap" aria-labelledby={`links-${n}`}>
-        <h2 id={`links-${n}`} class="h3 mb-3">
+        <h2 id={`links-${n}`} class="h-prose mb-3">
           {g.heading}
         </h2>
         <ul class="space-y-2">

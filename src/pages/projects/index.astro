@@ -64,7 +64,7 @@ const groups = [
 // Columns that fill every row: four across for groups of 4, three for groups
 // of 3 or 6 (no lone tile, no empty slot).
 const gridCols = (n: number) =>
-  n % 4 === 0 ? "lg:grid-cols-4" : n % 3 === 0 ? "lg:grid-cols-3" : "";
+  n % 4 === 0 ? "xl:grid-cols-4" : n % 3 === 0 ? "lg:grid-cols-3" : "";
 
 const title = "Projects";
 const intro =
@@ -101,15 +101,15 @@ const callDetails = `On Google Meet${weekdays ? ", weekdays" : ""} ${hour(BOOKIN
       groups.map(g => (
         <section
           aria-labelledby={`${g.id}-h`}
-          class="border-border mt-12 border-t pt-8 first-of-type:mt-10"
+          class="border-border mt-chapter pt-block first-of-type:mt-block border-t"
         >
-          <h2 id={`${g.id}-h`} class="h2">
+          <h2 id={`${g.id}-h`} class="h-section">
             {g.heading}
           </h2>
           <p class="meta mt-1">
             {g.items.length} project{g.items.length === 1 ? "" : "s"}
           </p>
-          <p class="max-w-read mt-3 mb-6">{g.intro}</p>
+          <p class="lede mb-block mt-3">{g.intro}</p>
           <ul
             class:list={[
               "grid sm:grid-cols-2 sm:gap-5",
@@ -125,14 +125,14 @@ const callDetails = `On Google Meet${weekdays ? ", weekdays" : ""} ${hour(BOOKIN
     }
     <section
       aria-labelledby="projects-call-h"
-      class="border-border mt-12 border-t pt-8"
+      class="border-border mt-chapter pt-block border-t"
     >
-      <h2 id="projects-call-h" class="h2">
+      <h2 id="projects-call-h" class="h-section">
         Want something like this for your business?
       </h2>
       <a
         href={BOOK_A_CALL_HREF}
-        class="btn-brand mt-5 min-h-12 text-[1.0625rem]"
+        class="btn-brand mt-5 min-h-12 text-[1.0625rem] max-sm:text-center max-sm:whitespace-normal"
         title="Book a free 15-minute discovery call with Uriel Papa"
         data-event="work_with_me_click"
         data-event-from="projects">Book a free 15-minute call</a

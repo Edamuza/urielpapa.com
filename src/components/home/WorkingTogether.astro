@@ -11,35 +11,44 @@
 // demo cadence, retainers or monthly plans, code hand-over terms.
 //
 // Without JavaScript, or with reduced motion, every step shows in full.
+import IconPhone from "@/assets/icons/IconPhone.svg";
+import IconFileText from "@/assets/icons/home/IconFileText.svg";
+import IconEye from "@/assets/icons/home/IconEye.svg";
+import IconRocket from "@/assets/icons/home/IconRocket.svg";
+
 const STEPS = [
   {
+    Icon: IconPhone,
     title: "A free 15-minute call",
-    text: "Fifteen minutes to tell me what's driving you crazy and where you're stuck. I'll ask why before we get to how, and I'll tell you straight away if I'm the wrong person for the job.",
+    text: "Tell me what's driving you crazy. I'll ask why before how, and tell you straight if I'm the wrong person.",
   },
   {
+    Icon: IconFileText,
     title: "A plan you can actually read",
-    text: "I cut the work down to what solves the real problem and pick the simplest tools that fit. You get it in writing, in plain words, before any work starts.",
+    text: "I cut the work to what fixes the real problem. You get it in writing, in plain words, before work starts.",
   },
   {
+    Icon: IconEye,
     title: "You see it working as it's built",
-    text: "AI agents write the first draft and I review every change before it ships. You get working pieces to try along the way, so you can change course early and nothing surprises you at the end.",
+    text: "AI agents draft. I review every change before it ships. You try working pieces as we go, so there are no surprises.",
   },
   {
+    Icon: IconRocket,
     title: "Launch, then a month of support",
-    text: "I put it live, then stay on it for one month and fix what comes up while your team gets used to it.",
+    text: "I put it live, then stay one month to fix what comes up while your team settles in.",
   },
 ] as const;
 ---
 
 <section
   id="working-together"
-  class="wt pt-20 pb-4 lg:pt-28"
+  class="wt mt-chapter"
   aria-labelledby="together-h"
   data-wt
 >
-  <div class="wt-layout">
-    <h2 id="together-h" class="wt-heading h-display">
-      What <span class="marker">working with me</span> looks like
+  <div class="wt-layout gap-block">
+    <h2 id="together-h" class="wt-heading h-section">
+      What working with me looks like
     </h2>
 
     <div class="wt-steps" data-wt-steps>
@@ -54,7 +63,10 @@ const STEPS = [
                 {i + 1}
               </span>
               <div>
-                <h3 class="wt-title">{s.title}</h3>
+                <h3 class="wt-title h-sub mt-2">
+                  <s.Icon class="wt-icon" aria-hidden="true" />
+                  {s.title}
+                </h3>
                 <p class="wt-text">{s.text}</p>
               </div>
             </li>
@@ -112,10 +124,8 @@ const STEPS = [
 <style>
   .wt-layout {
     display: grid;
-    gap: 2.5rem;
     @media (min-width: 64rem) {
-      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-      gap: 4rem;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       align-items: start;
     }
   }
@@ -186,14 +196,8 @@ const STEPS = [
     background: var(--brand-fill);
     color: var(--on-brand);
   }
-  .wt-title {
-    margin-top: 0.5rem;
-    font-size: clamp(1.125rem, 1.6vw, 1.375rem);
-    font-weight: 600;
-    line-height: 1.3;
-  }
   .wt-text {
-    max-width: 56ch;
+    max-width: 36rem;
     margin-top: 0.5rem;
     line-height: 1.7;
     color: var(--muted-foreground);
@@ -203,7 +207,16 @@ const STEPS = [
      readable) and the number circle stays empty. Fading with opacity took
      the text down to 2:1. */
   .wt-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     transition: color 300ms ease-out;
+  }
+  .wt-icon {
+    flex: none;
+    width: 1.1em;
+    height: 1.1em;
+    color: var(--muted-foreground);
   }
   .wt[data-live] .wt-step:not([data-on]) .wt-title {
     color: var(--muted-foreground);

@@ -13,6 +13,14 @@ import BookACall from "@/components/BookACall.astro";
 import RepoCard from "@/components/RepoCard.astro";
 import TOC from "@/components/TOC.astro";
 import { mdxComponents } from "@/components/mdx";
+import IconCalendar from "@/assets/icons/project/IconCalendar.svg";
+import IconCircleDot from "@/assets/icons/project/IconCircleDot.svg";
+import IconExternalLink from "@/assets/icons/project/IconExternalLink.svg";
+import IconRefresh from "@/assets/icons/project/IconRefresh.svg";
+import IconStack2 from "@/assets/icons/project/IconStack2.svg";
+import IconUser from "@/assets/icons/project/IconUser.svg";
+import IconUsers from "@/assets/icons/project/IconUsers.svg";
+import { siGithub } from "simple-icons";
 import { SHOW_DRAFTS } from "@/config";
 import {
   formatDate,
@@ -93,7 +101,7 @@ const schema = [
     <article class="max-w-read min-w-0" data-pagefind-body>
       <Breadcrumbs crumbs={crumbs} />
       <h1 class="h1">{data.title}</h1>
-      <p class="mt-4 text-lg">{data.summary}</p>
+      <p class="lede mt-3">{data.summary}</p>
 
       {
         data.cover && (
@@ -114,29 +122,44 @@ const schema = [
       <!-- The facts as a hairline list, not a box (DESIGN.md section 2). -->
       <dl class="project-facts border-border mt-6 border-t text-[0.95rem]">
         <div>
-          <dt>When</dt>
+          <dt>
+            <IconCalendar aria-hidden="true" />
+            When
+          </dt>
           <dd>{data.period}</dd>
         </div>
         <div>
-          <dt>Role</dt>
+          <dt>
+            <IconUser aria-hidden="true" />
+            Role
+          </dt>
           <dd>{data.role}</dd>
         </div>
         {
           data.team && (
             <div>
-              <dt>Team</dt>
+              <dt>
+                <IconUsers aria-hidden="true" />
+                Team
+              </dt>
               <dd>{data.team}</dd>
             </div>
           )
         }
         <div>
-          <dt>Status</dt>
+          <dt>
+            <IconCircleDot aria-hidden="true" />
+            Status
+          </dt>
           <dd>{data.status}</dd>
         </div>
         {
           data.updated && (
             <div>
-              <dt>Updated</dt>
+              <dt>
+                <IconRefresh aria-hidden="true" />
+                Updated
+              </dt>
               <dd>
                 <time datetime={isoDate(data.updated)}>
                   {formatDate(data.updated)}
@@ -148,12 +171,16 @@ const schema = [
         {
           data.liveUrl && (
             <div>
-              <dt>Live</dt>
+              <dt>
+                <IconExternalLink aria-hidden="true" />
+                Live
+              </dt>
               <dd>
                 <a
                   href={data.liveUrl}
                   rel="noopener"
                   title={`Open ${data.title} live`}
+                  class="fact-link"
                 >
                   {new URL(data.liveUrl).hostname}
                 </a>
@@ -162,19 +189,50 @@ const schema = [
           )
         }
         {
+          data.repo && (
+            <div>
+              <dt>
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d={siGithub.path} />
+                </svg>
+                Code
+              </dt>
+              <dd>
+                <a
+                  href={`https://github.com/${data.repo}`}
+                  rel="noopener"
+                  title={`${data.repo} on GitHub`}
+                  class="fact-link"
+                >
+                  <span>
+                    {data.repo.split("/")[0]}/<wbr />
+                    {data.repo.split("/")[1]}
+                  </span>
+                </a>
+              </dd>
+            </div>
+          )
+        }
+        {
           stack.length > 0 && (
             <div>
-              <dt>Built with</dt>
-              <dd>
+              <dt>
+                <IconStack2 aria-hidden="true" />
+                Built with
+              </dt>
+              <dd class="fact-stack">
                 {stack.map((s, i) => (
                   <>
-                    {i > 0 && ", "}
-                    <a
-                      href={`/stack#${s.id}`}
-                      title={`${s.data.name} in my stack`}
-                    >
-                      {s.data.name}
-                    </a>
+                    {/* The comma stays with its name, so a line never starts with one. */}
+                    <span class="whitespace-nowrap">
+                      <a
+                        href={`/stack#${s.id}`}
+                        title={`${s.data.name} in my stack`}
+                      >
+                        {s.data.name}
+                      </a>
+                      {i < stack.length - 1 && ","}
+                    </span>{" "}
                   </>
                 ))}
               </dd>
@@ -195,8 +253,8 @@ const schema = [
 
       {
         writtenIn.length > 0 && (
-          <section class="section-gap" aria-labelledby="written-h">
-            <h2 id="written-h" class="h2 mb-4">
+          <section class="mt-chapter" aria-labelledby="written-h">
+            <h2 id="written-h" class="h-section mb-4">
               Written about in
             </h2>
             <ul>
@@ -215,7 +273,11 @@ const schema = [
       }
 
       <p class="mt-8">
-        <a href="/projects" title="All projects by Uriel Papa">All projects</a>
+        <a
+          class="inline-flex min-h-11 items-center"
+          href="/projects"
+          title="All projects by Uriel Papa">All projects</a
+        >
       </p>
       <BookACall
         text="Want something like this for your business?"
@@ -237,7 +299,38 @@ const schema = [
     border-bottom: 1px solid var(--border);
   }
   .project-facts dt {
+    display: flex;
+    align-self: start;
+    align-items: center;
+    gap: 0.375rem;
     color: var(--muted-foreground);
+  }
+  /* Tabler and Simple Icons marks at text size, sitting on the label's line. */
+  .project-facts dt svg {
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+  }
+  /* A full 44px target without making the row taller than its text. */
+  .project-facts .fact-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    margin-block: -0.5rem;
+  }
+
+  /* Each stack name is its own 44px target; rows wrap without overlap. */
+  .project-facts .fact-stack {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.35em;
+    margin-block: -0.5rem;
+  }
+
+  .project-facts .fact-stack a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
   }
 
   /* Wide tables scroll sideways inside the column. A soft shadow marks the
