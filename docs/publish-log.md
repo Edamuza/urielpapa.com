@@ -85,3 +85,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-19 | news | skipped | - | Weekly cap reached: 3 takes already published this week (14 to 20 Dec).
 - 2026-12-20 | news | skipped | - | Weekly cap reached: 3 takes already published this week (14 to 20 Dec).
 - 2026-12-21 | news | published | bir-e-invoicing-deadline-april-2027 |
+- 2026-12-22 | news | published | claude-opus-sonnet-5-6 |

@@ -1,0 +1,78 @@
+---
+title: "Claude Opus 5.6 and Sonnet 5.6: Same Price, Breaking API Changes"
+seoTitle: "Claude Opus 5.6 and Sonnet 5.6: What Changes"
+description: >-
+  Anthropic released Claude Opus 5.6 and Sonnet 5.6 at 5.5 prices, with double
+  usage until January 3. Three API changes can break apps that switch models.
+dek: >-
+  Sonnet 5.6 is the new default on Claude's Free plan, and paid plans get up to
+  twice the usage until January 3. Developers should check three breaking
+  changes before they switch model IDs.
+hub: ai
+frame: news-take
+takeaways:
+  - >-
+    Anthropic released Claude Opus 5.6 and Sonnet 5.6 on December 21, 2026, at
+    the same token prices as the 5.5 models, and made Sonnet 5.6 the default on
+    the Free plan.
+  - >-
+    Anthropic is raising usage limits up to 2x on eligible paid plans from
+    December 21 to January 3.
+  - >-
+    On the API, structured outputs no longer guarantee a schema match, Sonnet
+    5.6 thinking cannot be turned off, and Opus 5.6 requires data retention by
+    default.
+businessImpact:
+  - >-
+    Teams on paid Claude plans have two weeks of extra usage for heavy year-end
+    work, at no extra cost.
+  - >-
+    An app or automation that switches to the 5.6 model IDs without changes can
+    start returning errors or costing more.
+sourceUrl: https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6
+published: 2026-12-22
+related:
+  - claude-haiku-5-5
+projects: []
+stack: []
+faq: []
+event: {}
+syndication: []
+draft: false
+---
+
+Anthropic released Claude Opus 5.6 and Sonnet 5.6 on December 21, 2026, at the same prices as the 5.5 models. If you use Claude in the apps, you get a better default model and up to twice the usage until January 3. If you build on the API, do not switch model IDs until you have checked three breaking changes.
+
+This take is part of my [AI models and tools](/topics/ai "AI models and tools articles") writing. It follows my take on [Claude Haiku 5.5](/news/claude-haiku-5-5 "Claude Haiku 5.5 take"), the smaller model in the same family.
+
+## What happened?
+
+Anthropic announced both models in [its launch post](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6 "Claude Opus 5.6 and Sonnet 5.6, on the Anthropic site"). Opus 5.6 "is available at the same price" as Opus 5.5, and Sonnet 5.6 "is priced the same per token" as Sonnet 5.5. On Sonnet 5.6, Anthropic says: "We've made it the new default model on our Free plan on claude.ai." It also says it is "increasing usage limits up to 2x for customers on eligible paid plans from December 21 to January 3."
+
+Anthropic posted the launch on X:
+
+<SocialPost platform="x" url="https://x.com/AnthropicAI/status/2135097431272693850" author="Anthropic" handle="AnthropicAI" date="2026-12-21" text={"Claude Opus 5.6 and Sonnet 5.6 are here:"} />
+
+The [Claude changelog](https://claude.com/changelog/claude-opus-5-6-and-sonnet-5-6 "Claude Opus 5.6 and Sonnet 5.6 changelog entry") gives the API names, claude-opus-5-6 and claude-sonnet-5-6. On Enterprise plans the new models are off by default until an owner turns them on, and Opus 5.5 and Sonnet 5.5 "remain available."
+
+## What changed, in plain words?
+
+Three changes can break an app that only swaps the model name:
+
+1. **Structured outputs.** [The changelog says](https://claude.com/changelog/structured-outputs-v2 "Structured outputs changes for Claude 5.6 models") "the API no longer guarantees that a response matches your schema," for JSON outputs and strict tool use. A response that can't match ends with the stop reason schema_enforcement_failed. On Amazon Bedrock, you get a 400 error instead.
+2. **Sonnet 5.6 thinking.** "Thinking can't be turned off on Claude Sonnet 5.6," [Anthropic writes](https://claude.com/changelog/claude-sonnet-5-6-thinking-always-on "Sonnet 5.6 thinking always on"), and it is "billed as output tokens." Requests that set thinking.type to between_tools return a 400 error.
+3. **Opus 5.6 data retention.** "Claude Opus 5.6 requires data retention by default," [the changelog says](https://claude.com/changelog/claude-opus-5-6-data-retention "Claude Opus 5.6 data retention"). If you have Zero Data Retention and aren't eligible to use it with Opus 5.6, requests return an error until you turn retention on.
+
+Anthropic also says Sonnet 5.6 "costs around 10% more at default levels in Claude Code," and that a Low effort level reduces that.
+
+## What does it mean for small businesses and founders?
+
+In my view, the app side is simple good news: same price, a better model and more usage over the holidays. The API side needs care. Many small teams have automations that parse Claude's JSON output and assume it always matches. Those need a check for the new stop reason before they move to 5.6. For agencies handling client data, the retention default on Opus 5.6 is worth reading against your client contracts and the Data Privacy Act before you switch.
+
+## What should you do now?
+
+1. If you are on a paid Claude plan, schedule heavy work, such as year-end reports or code clean-up, before January 3.
+2. Before switching an app to claude-sonnet-5-6 or claude-opus-5-6, add handling for the schema_enforcement_failed stop reason, or a 400 error on Bedrock.
+3. Replace thinking.type between_tools with adaptive for Sonnet 5.6, and set a lower effort level if output costs matter.
+4. If your contracts require zero data retention, stay on Opus 5.5 until you confirm your eligibility.
+5. Keep your 5.5 model IDs in production until your tests pass on 5.6.
