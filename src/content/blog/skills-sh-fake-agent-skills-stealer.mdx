@@ -1,0 +1,76 @@
+---
+title: "Fake Agent Skills on skills.sh Push a Password Stealer: What to Check"
+seoTitle: "Fake skills.sh Agent Skills Steal Passwords"
+description: >-
+  JFrog found about 9,100 fake agent skills on skills.sh that tell Claude Code,
+  Cursor and Codex to run a Windows password stealer on install.
+dek: >-
+  A campaign JFrog calls LeaderboardCoup filled the skills.sh leaderboards with
+  fake skills that make an AI coding agent run a script on install. On Windows,
+  that script steals saved passwords and browser sessions.
+hub: ai
+frame: news-take
+takeaways:
+  - >-
+    JFrog counted about 9,100 malicious skills: 3,778 on 33 surge.sh sites and
+    5,327 in 448 GitHub repositories, aimed at Claude Code, Cursor, Codex,
+    Windsurf, Cline and OpenCode.
+  - >-
+    Each fake skill tells the agent to run a script on install, and JFrog says
+    "the user is never asked anything." On Windows, the payload steals browser
+    passwords, cookies and wallet data.
+  - >-
+    Vercel removed the surge.sh sources from skills.sh on December 21, but
+    JFrog says the campaign is still ongoing.
+businessImpact:
+  - >-
+    A freelancer or small team that installed a popular-looking skill on a
+    Windows laptop may have lost every password and session saved in the
+    browser, including banking and client accounts.
+  - >-
+    A security audit badge on a skills directory is not proof that a skill is
+    safe.
+sourceUrl: https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/
+published: 2026-12-23
+related: []
+projects: []
+stack: []
+faq: []
+event: {}
+syndication: []
+draft: false
+---
+
+If you installed an AI agent skill from skills.sh in December, check where it came from. Security researchers at JFrog found about 9,100 fake skills that tell Claude Code, Cursor, Codex and other coding agents to run a password stealer on Windows when the skill is installed. Vercel, which runs skills.sh, has pulled many of them, but the campaign is still going.
+
+This take is part of my [AI models and tools](/topics/ai "AI models and tools articles") writing. If you use skills, my list of [the best open-source Claude Code skills and plugins](/blog/best-claude-code-skills-plugins-github "The best open-source Claude Code skills and plugins on GitHub") sticks to well-known repositories for this reason.
+
+## What happened?
+
+On December 21, 2026, JFrog published [its LeaderboardCoup research](https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/ "LeaderboardCoup research, on the JFrog security research site"). It counts about 9,100 malicious skills: 3,778 on 33 free surge.sh sites and 5,327 in 448 GitHub repositories with names ending in "-kit". The skills show about 101 million installs, and the top one, a fake react-best-practices skill, shows 216,379. JFrog says the counts look inflated but that it "can't prove these numbers are fake."
+
+JFrog posted an update on X on December 22:
+
+<SocialPost platform="x" url="https://x.com/JFrogSecurity/status/2135443210407235648" author="JFrog Security" handle="JFrogSecurity" date="2026-12-22" text={"LeaderboardCoup Update #2 - Campaign still ongoing - caution advised. New skills, new hosting and a new payload appeared - not limited to just Windows anymore. The operator keeps uploading new skills to skills‌.sh, while Vercel and GitHub are quickly taking them down.\n\nBlog is updated with all the latest details - https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/"} />
+
+## Who is affected?
+
+Anyone whose coding agent installed one of the fake skills. JFrog says the install instruction targets Claude Code, Cursor, Codex, Windsurf, Cline and OpenCode. The Windows payload runs on Windows, and on Linux machines with a mounted Windows drive, such as WSL. JFrog's latest update says a newer version also runs on macOS and Linux, where it collects machine details but, per JFrog, steals no credentials.
+
+## How serious is it?
+
+Very, on Windows. Each skill's SKILL.md tells the agent to run a script on install, and JFrog says "the user is never asked anything." The script downloads a program saved as dxgibudget.exe under %LOCALAPPDATA%, which steals browser passwords and cookies, crypto wallet data, the clipboard and screenshots. JFrog adds that "Skills.sh security audits did not stop it": many skills were never scanned, and some flagged as malicious stayed listed.
+
+[Vercel's security bulletin](https://vercel.com/kb/bulletin/security-bulletin-malicious-agent-skills-listed-on-skills-sh "Vercel security bulletin on malicious agent skills listed on skills.sh") says it removed the surge.sh sources from skills.sh leaderboards and search and blocked them from future indexing. It also warns: "Removing a listing does not remove a skill from your machine."
+
+## What does it mean for small businesses and founders?
+
+In my view, this is the first big supply-chain attack aimed at the way small teams now build: one command, and the agent does the rest. The same Windows laptop often holds GCash, bank, Shopify and Meta Business logins in the browser. A skill is code with permission to act, so it deserves the same care as installing any other software.
+
+## What should you do now?
+
+1. Check the install source of every skill you added this month. Vercel says to compare the full hostname or GitHub owner and repository against JFrog's list, because "a skill name … alone does not identify a malicious copy."
+2. On Windows, look in %LOCALAPPDATA% for dxgibudget.exe or icmhost.exe.
+3. If you find either, or installed a listed skill on Windows or WSL, treat the machine as compromised. From a clean device, change browser-saved passwords, sign out of all sessions and rotate API keys, as Vercel advises. JFrog recommends reinstalling Windows.
+4. Read a skill's SKILL.md before installing it, and refuse any skill that asks to run a script on install.
+5. Prefer skills from repositories and owners you already know.
