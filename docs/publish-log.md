@@ -88,3 +88,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-22 | news | published | claude-opus-sonnet-5-6 |
 - 2026-12-23 | news | published | skills-sh-fake-agent-skills-stealer |
 - 2026-12-24 | news | skipped | - | Weekly cap reached: 3 takes already published this week (21 to 27 Dec).
+- 2026-12-25 | news | skipped | - | Weekly cap reached: 3 takes already published this week (21 to 27 Dec).
