@@ -7,59 +7,50 @@ import { spoken, type chatVoice } from "./chat-voice";
 import "./chat-orb.css";
 
 const captions = {
-  listening: ["Listening…", "Listening. Tap to pause"],
-  thinking: ["Thinking…", "Thinking. Tap to interrupt and talk"],
-  speaking: ["Speaking…", "Speaking. Tap to interrupt and talk"],
-  paused: ["Tap the orb to talk", "Tap the orb to talk"],
+  listening: ["Listening", "Tap to pause"],
+  thinking: ["Thinking", "Tap to interrupt and talk"],
+  speaking: ["Speaking", "Tap to interrupt and talk"],
+  paused: ["Paused", "Tap to talk"],
 };
 
 type Chat = {
   voice: ReturnType<typeof chatVoice>;
   ask: (text: string) => void;
-  append: (text: string) => void;
-  cancel: () => void;
-  ended: () => void;
+  cancel: (mode: "stop" | "release") => void;
+  ended: (typeInstead: boolean, failed: boolean) => void;
   failed: (blocked: boolean) => void;
 };
 
 export function attachOrb(panel: HTMLElement, chat: Chat) {
-  const sheet = panel.querySelector<HTMLDialogElement>("#chat-orb")!;
+  const sheet = panel.querySelector<HTMLElement>("#chat-orb")!;
+  const textMode = panel.querySelector<HTMLElement>("#chat-text")!;
   const orb = sheet.querySelector<HTMLButtonElement>("#orb-talk")!;
   const pause = sheet.querySelector<HTMLButtonElement>("#orb-pause")!;
-  const endButton = sheet.querySelector<HTMLButtonElement>("#orb-end")!;
   const caption = sheet.querySelector<HTMLElement>("#orb-state")!;
+  const live = panel.querySelector<HTMLElement>("#chat-answer")!;
+  const hint = sheet.querySelector<HTMLElement>("#orb-hint")!;
+  const copy = sheet.querySelector<HTMLElement>(".orb-copy")!;
   const transcript = sheet.querySelector<HTMLElement>("#chat-transcript")!;
   const sources = sheet.querySelector<HTMLElement>("#orb-sources")!;
   const check = sheet.querySelector<HTMLElement>("#orb-check")!;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let state: VoiceState = "ended";
-  let frame = 0;
 
-  function meter(node: AnalyserNode | null) {
-    cancelAnimationFrame(frame);
-    orb.removeAttribute("data-meter");
-    orb.style.removeProperty("--level");
-    if (!node || state === "ended" || reduced.matches) return;
-    orb.setAttribute("data-meter", "");
-    const data = new Float32Array(node.fftSize);
-    const sample = () => {
-      if (reduced.matches) return meter(null);
-      node.getFloatTimeDomainData(data);
-      const rms = Math.sqrt(
-        data.reduce((sum, v) => sum + v * v, 0) / data.length
-      );
-      orb.style.setProperty("--level", String(1 + Math.min(0.12, rms * 0.7)));
-      frame = requestAnimationFrame(sample);
-    };
-    sample();
+  function end(typeInstead = false, failed = false) {
+    if (state === "ended") return;
+    state = voiceStep(state, "end");
+    chat.cancel("release");
+    sheet.hidden = true;
+    textMode.inert = false;
+    chat.ended(typeInstead, failed);
   }
 
   function listen(fromTap: boolean) {
     chat.voice.listen(
       text => {
-        transcript.textContent = text;
+        if (text) transcript.textContent = text;
       },
       text => {
+        sources.replaceChildren();
         move("heard", text);
         chat.ask(text);
       },
@@ -68,24 +59,19 @@ export function attachOrb(panel: HTMLElement, chat: Chat) {
           reason === "not-allowed" || reason === "service-not-allowed";
         if (refused && !fromTap) return move("auto-denied");
         if (reason === "no-speech") return move("no-speech");
+        end(true, true);
         chat.failed(refused);
-        end();
       },
       !fromTap
     );
   }
 
-  function move(event: VoiceEvent, text = "") {
+  function move(event: VoiceEvent, text = "", fromTap = false) {
     const next = voiceStep(state, event);
     if (next === state) return;
+    if (next === "ended") return end();
     state = next;
-    if (event === "tap" || state === "paused" || state === "ended")
-      chat.cancel();
-    if (state === "ended") {
-      sheet.close();
-      chat.ended();
-      return;
-    }
+    if (event === "tap" || state === "paused") chat.cancel("stop");
     const visual =
       state === "retrying"
         ? "listening"
@@ -93,33 +79,41 @@ export function attachOrb(panel: HTMLElement, chat: Chat) {
           ? "speaking"
           : state;
     const [label, action] = captions[visual];
-    sheet.dataset.state = visual;
-    if (caption.textContent !== label) caption.textContent = label;
-    orb.setAttribute(
-      "aria-label",
-      state === "limit" ? "Speaking. End voice chat" : action
-    );
+    orb.dataset.state = visual;
+    caption.textContent = label;
+    hint.textContent = state === "limit" ? "Tap to end voice chat" : action;
+    orb.setAttribute("aria-label", label + ". " + hint.textContent);
     pause.textContent = state === "paused" ? "Resume" : "Pause";
+    if (state === "limit" && document.activeElement === pause)
+      orb.focus({ preventScroll: true });
     pause.hidden = state === "limit";
-    transcript.textContent = spoken(text);
-    transcript.scrollTop = 0;
-    if (visual === "listening") listen(event === "tap" || event === "start");
-    else if (visual === "speaking")
+    if (
+      state === "paused" &&
+      (event === "auto-denied" || event === "no-speech")
+    )
+      live.textContent = "Paused. Tap to talk.";
+
+    // Keep the last answer or prompt visible through silence, auto-denial
+    // and pause. Only a new utterance should replace the transcript.
+    if (text || event === "start") {
+      transcript.textContent = spoken(text);
+      copy.scrollTop = 0;
+    }
+    // The orb's accessible description must include the greeting on focus.
+    if (event === "start") orb.focus({ preventScroll: true });
+    if (visual === "listening") {
+      if (fromTap) chat.voice.unlock(true);
+      listen(fromTap);
+    } else if (visual === "speaking") {
       chat.voice.speak(text, () => move("answer-done"));
-    else if (state === "paused" && event === "no-speech") {
-      const notice = "I'll pause here. Tap the orb when you want to talk.";
-      chat.append(notice);
-      transcript.textContent = notice;
-      chat.voice.speak(notice);
     }
   }
 
-  function start(greeting?: string) {
+  function start(fromTap: boolean, greeting = "") {
     sources.replaceChildren();
-    sheet.showModal();
-    orb.focus({ preventScroll: true });
-    if (greeting) chat.append(greeting);
-    move(greeting ? "greet" : "start", greeting);
+    textMode.inert = true;
+    sheet.hidden = false;
+    move("start", greeting, fromTap);
   }
   function answer(text: string, list?: HTMLUListElement) {
     if (sources.contains(document.activeElement)) orb.focus();
@@ -127,53 +121,47 @@ export function attachOrb(panel: HTMLElement, chat: Chat) {
     if (list) sources.append(list.cloneNode(true));
     move("answer", text);
   }
-  function end() {
-    move("end");
-  }
-  function tap() {
-    chat.voice.unlock(true);
-    move("tap");
-  }
-  orb.addEventListener("click", tap);
-  pause.addEventListener("click", () =>
-    state === "paused" ? tap() : move("pause")
+  orb.addEventListener("click", event => move("tap", "", event.isTrusted));
+  pause.addEventListener("click", event =>
+    state === "paused" ? move("tap", "", event.isTrusted) : move("pause")
   );
-  endButton.addEventListener("click", end);
-  // Keep Tab in the sheet, including when a turn adds or removes sources.
-  sheet.addEventListener("keydown", event => {
-    if (event.key !== "Tab") return;
-    if (event.target === (event.shiftKey ? orb : endButton)) {
+  sheet.querySelector("#chat-type")!.addEventListener("click", () => end(true));
+  sheet.querySelector("#orb-end")!.addEventListener("click", () => end());
+
+  // Native dialog handles focus and Escape. The /ask section is non-modal.
+  if (panel instanceof HTMLDialogElement) {
+    panel.addEventListener("cancel", event => {
+      if (sheet.hidden) return;
       event.preventDefault();
-      (event.shiftKey ? endButton : orb).focus();
-    }
-  });
-  sheet.addEventListener("cancel", event => {
-    event.preventDefault();
-    end();
-  });
-  sheet.addEventListener("close", () => {
-    if (!sheet.open) end();
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && sheet.open) {
-      if (state === "paused") chat.voice.stop();
-      else move("pause");
-    }
-  });
+      end();
+    });
+  } else {
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !document.querySelector(":modal")) end();
+    });
+    document.addEventListener("click", event => {
+      if (event.target instanceof Node && !panel.contains(event.target)) end();
+    });
+  }
   return {
     start,
     answer,
     end,
     check,
-    meter,
-    limit(text: string) {
+    pause() {
+      if (!sheet.hidden) move("pause");
+    },
+    // All server errors are terminal for this voice turn. Read the message
+    // once, then return to the question and any available Retry control.
+    error(text: string) {
       sources.replaceChildren();
       move("limit", text);
     },
     checking(active: boolean) {
-      if (active)
-        transcript.textContent = "Please finish the quick spam check below.";
-      else transcript.textContent = "";
+      hint.textContent = active
+        ? "Please finish the quick spam check below."
+        : captions.thinking[1];
+      if (active) live.textContent = hint.textContent;
     },
   };
 }

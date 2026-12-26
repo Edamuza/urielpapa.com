@@ -1,6 +1,6 @@
 /**
  * @typedef {"ended" | "listening" | "retrying" | "thinking" | "speaking" | "limit" | "paused"} VoiceState
- * @typedef {"start" | "greet" | "heard" | "answer" | "answer-done" | "no-speech" | "auto-denied" | "tap" | "pause" | "limit" | "end"} VoiceEvent
+ * @typedef {"start" | "heard" | "answer" | "answer-done" | "no-speech" | "auto-denied" | "tap" | "pause" | "limit" | "end"} VoiceEvent
  */
 
 /**
@@ -10,13 +10,12 @@
  */
 export function voiceStep(state, event) {
   if (event === "end") return "ended";
-  if (state === "ended") {
-    if (event === "greet") return "speaking";
-    if (event === "start") return "listening";
-    return state;
-  }
+  if (state === "ended") return event === "start" ? "listening" : state;
   // A limit can be dismissed, never interrupted into another question.
-  if (state === "limit") return "ended";
+  if (state === "limit")
+    return event === "answer-done" || event === "tap" || event === "pause"
+      ? "ended"
+      : state;
   if (event === "pause" || event === "auto-denied") return "paused";
   if (event === "tap")
     return state === "listening" || state === "retrying"

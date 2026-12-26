@@ -17,6 +17,16 @@ Open the CMS at <http://localhost:4321/keystatic> while `pnpm dev` runs. In loca
 
 To preview drafts in a build (for example a Vercel preview deployment), set `PUBLIC_SHOW_DRAFTS=true`. Drafts get a banner and `noindex`, and never appear in production builds, the RSS feed, the sitemap or `llms.txt`.
 
+### Run chat locally without keys
+
+```bash
+CHAT_MOCK=1 PUBLIC_CHAT_ENABLED=true pnpm dev
+```
+
+Open [Ask me](http://localhost:4321/ask) or the chat widget. Try “What have you built for businesses?” or “What certifications does he have?” The dev server searches the same site index as production and streams cited excerpts without calling Turnstile, Redis or OpenRouter. Production builds ignore `CHAT_MOCK`.
+
+Include `#429` in a question to trigger the rate limit, `#500` for a server error or `#slow` to wait eight seconds before the stream starts.
+
 ## Where things are
 
 | Path                                                                                | What                                                                                                                                                                                                                      |

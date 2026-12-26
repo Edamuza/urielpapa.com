@@ -4,10 +4,11 @@ import { KokoroTTS, env } from "kokoro-js";
 // alongside the worker; keep the runtime and its WASM binary in lockstep.
 import wasm from "../../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url";
 
+export type VoiceRequest = { id: number; text: string };
 export type VoiceEvent =
   | { kind: "ready"; device: string }
-  | { kind: "audio"; samples: Float32Array; rate: number }
-  | { kind: "error"; reason: string };
+  | { kind: "audio"; id: number; samples: Float32Array; rate: number }
+  | { kind: "error"; id?: number; reason: string };
 
 function send(event: VoiceEvent, transfer: Transferable[] = []) {
   self.postMessage(event, { transfer });
@@ -28,13 +29,17 @@ async function load() {
   const generate = (text: string) => tts.generate(text, { voice: "af_heart" });
   // Fetch the voice and initialize the phonemizer before timing real speech.
   await generate("Hi.");
-  self.onmessage = async ({ data }: MessageEvent<string>) => {
+  self.onmessage = async ({
+    data: { id, text },
+  }: MessageEvent<VoiceRequest>) => {
     try {
-      const { audio, sampling_rate } = await generate(data);
+      const { audio, sampling_rate } = await generate(text);
       const samples = new Float32Array(audio);
-      send({ kind: "audio", samples, rate: sampling_rate }, [samples.buffer]);
+      send({ kind: "audio", id, samples, rate: sampling_rate }, [
+        samples.buffer,
+      ]);
     } catch {
-      send({ kind: "error", reason: "synthesis failed" });
+      send({ kind: "error", id, reason: "synthesis failed" });
     }
   };
   send({ kind: "ready", device });

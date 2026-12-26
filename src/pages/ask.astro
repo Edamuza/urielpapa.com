@@ -18,7 +18,7 @@ const crumbs = [
   noindex={!enabled}
 >
   <div class="app-layout page-top">
-    <div class="max-w-read mx-auto">
+    <div class="mx-auto max-w-[36rem]">
       {
         enabled ? (
           <ChatWidget fullPage />
@@ -32,3 +32,14 @@ const crumbs = [
     </div>
   </div>
 </Layout>
+
+<style>
+  /* Reserve the sticky header, page-top spacing and a bottom safe area. */
+  :global(section#chat) {
+    height: clamp(
+      15rem,
+      var(--chat-height) - 7.5rem - env(safe-area-inset-bottom),
+      42rem
+    );
+  }
+</style>

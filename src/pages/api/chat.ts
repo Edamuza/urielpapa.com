@@ -36,6 +36,10 @@ const headers = {
 
 export const POST: APIRoute = async context => {
   const { request, cookies } = context;
+  if (import.meta.env.DEV && process.env.CHAT_MOCK === "1") {
+    const { mockChat } = await import("@/lib/chat/mock");
+    return mockChat(request, event, headers);
+  }
   const start = Date.now();
   let name: string | undefined;
   const personal = (text: string) => (name ? `Sorry, ${name}. ${text}` : text);

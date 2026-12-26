@@ -4,8 +4,8 @@ import { voiceStep } from "../src/lib/chat-voice-loop.mjs";
 
 const run = (...events) => events.reduce(voiceStep, "ended");
 
-test("the greeting, local replies and API answers all reopen the microphone", () => {
-  assert.equal(run("greet", "answer-done"), "listening");
+test("local replies and API answers both reopen the microphone", () => {
+  assert.equal(run("start", "heard", "answer", "answer-done"), "listening");
   assert.equal(
     run(
       "start",
@@ -30,7 +30,7 @@ test("silence retries once, then pauses until a tap", () => {
 });
 
 test("a tap interrupts speech, pauses listening or resumes a declined auto-start", () => {
-  assert.equal(run("greet", "tap"), "listening");
+  assert.equal(run("start", "heard", "answer", "tap"), "listening");
   assert.equal(run("start", "tap"), "paused");
   assert.equal(run("start", "auto-denied"), "paused");
   assert.equal(run("start", "auto-denied", "tap"), "listening");
@@ -48,7 +48,10 @@ test("End and hiding the page ignore late speech and recognition callbacks", () 
     ["end", "ended"],
     ["pause", "paused"],
   ]) {
-    assert.equal(run("greet", event, "answer-done"), expected);
+    assert.equal(
+      run("start", "heard", "answer", event, "answer-done"),
+      expected
+    );
     assert.equal(run("start", event, "heard"), expected);
     assert.equal(run("start", "heard", event, "answer"), expected);
   }

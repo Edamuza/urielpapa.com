@@ -1,4 +1,4 @@
-import { validName } from "@/lib/chat-valid-name.mjs";
+import { refusal, validName } from "@/lib/chat-valid-name.mjs";
 import { cleanQuestion } from "@/lib/chat/prompt.mjs";
 import { ChatError, type Source } from "@/lib/chat-stream.mjs";
 import { chatVoice, spoken } from "@/scripts/chat-voice";
@@ -18,6 +18,38 @@ async function getSiteKey(signal: AbortSignal): Promise<string> {
   return config.turnstileSiteKey;
 }
 
+// Keep completed paragraphs in place while the next one streams in.
+function renderAnswer(answer: HTMLElement, text: string) {
+  const paragraphs = text.split(/\r?\n(?:[ \t]*\r?\n)+/);
+  for (const [index, content] of paragraphs.entries()) {
+    const paragraph = answer.children[index] ?? document.createElement("p");
+    if (paragraph.textContent !== content) paragraph.textContent = content;
+    if (!paragraph.parentNode) answer.append(paragraph);
+  }
+  // A citation split across deltas can disappear once its closing ] arrives.
+  while (answer.childElementCount > paragraphs.length)
+    answer.lastElementChild!.remove();
+}
+
+// Keep the validated links as full-sized targets below the answer.
+// Only use URLs from readAnswer's sources, never from the model's text.
+function citedSources(text: string, sources: Source[]) {
+  const cited = sources.filter(source => text.includes(`[${source.n}]`));
+  if (!cited.length) return;
+  const list = document.createElement("ul");
+  list.setAttribute("aria-label", "Sources");
+  for (const { n, title, url } of cited) {
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    link.href = url;
+    link.title = `Read ${title}`;
+    link.textContent = `${n} · ${title}`;
+    item.append(link);
+    list.append(item);
+  }
+  return list;
+}
+
 export function mountChat(panel: HTMLElement) {
   const dialog = panel instanceof HTMLDialogElement ? panel : null;
   const launch = document.querySelector<HTMLButtonElement>("#chat-open");
@@ -31,16 +63,16 @@ export function mountChat(panel: HTMLElement) {
   const send = form.querySelector<HTMLButtonElement>("[type=submit]")!;
   const mic = form.querySelector<HTMLButtonElement>("#chat-mic")!;
   const stop = form.querySelector<HTMLButtonElement>("#chat-stop")!;
-  const type = panel.querySelector<HTMLButtonElement>("#chat-type")!;
-  const aloud = panel.querySelector<HTMLInputElement>("#chat-aloud")!;
+  const aloud = panel.querySelector<HTMLButtonElement>("#chat-aloud")!;
   const retry = panel.querySelector<HTMLButtonElement>("#chat-retry")!;
-  const desktop = matchMedia("(min-width: 64rem) and (pointer: fine)");
   const change = panel.querySelector<HTMLButtonElement>("#chat-change")!;
-  const sheet = panel.querySelector<HTMLDialogElement>("#chat-orb")!;
+  const sheet = panel.querySelector<HTMLElement>("#chat-orb")!;
+  const loading = panel.querySelector<HTMLElement>("#chat-voice-status")!;
   let orb: ReturnType<typeof import("./chat-orb").attachOrb> | undefined;
-  const resend = panel.querySelector<HTMLButtonElement>("#chat-resend")!;
   let speaking = false;
   let blocked = false;
+  let sitekey = "";
+  let request: AbortController | undefined;
   let name: string | undefined;
   let asked = false;
   let awaitingName = false;
@@ -61,8 +93,8 @@ export function mountChat(panel: HTMLElement) {
     } catch {
       /* The conversation also works without storage. */
     }
-    controls();
   }
+
   // Add ?voicedebug to the URL to see what the browser's speech does, on
   // phones where there is no developer console.
   const debugBox = /[?&]voicedebug\b/.test(location.search)
@@ -72,140 +104,159 @@ export function mountChat(panel: HTMLElement) {
     debugBox.className = "chat-debug";
     debugBox.style.cssText =
       "font-size:12px;white-space:pre-wrap;max-height:8rem;overflow:auto;margin:0";
-    log.before(debugBox);
+    panel.append(debugBox);
   }
   const debug = (event: string) => {
-    if (debugBox)
+    if (debugBox) {
       debugBox.textContent += `${(performance.now() / 1000).toFixed(1)}s ${event}\n`;
+      debugBox.scrollTop = debugBox.scrollHeight;
+    }
   };
   const voice = chatVoice(
     window,
     active => {
       const restore = document.activeElement === stop;
       speaking = active;
-      controls();
+      updateLog(controls);
       if (!active && restore) focusControl();
     },
     debug,
-    loading => {
-      panel.querySelector("#chat-voice-status")!.textContent = loading
-        ? "Loading natural voice…"
-        : "";
-    },
-    node => orb?.meter(node)
+    active => {
+      loading.textContent = active ? " Loading natural voice…" : "";
+    }
   );
-  let typing = false;
-  let failedVoice = false;
-  let sitekey = "";
-  let request: AbortController | undefined;
-  let pending = "";
-  const atBottom = () =>
-    log.scrollHeight - log.scrollTop - log.clientHeight < 4;
+
+  // Measure before each mutation, including the one that mounts the turn.
+  function updateLog(write: () => void) {
+    const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 4;
+    write();
+    if (follow) log.scrollTop = log.scrollHeight;
+  }
+  function resizeInput() {
+    input.style.height = "";
+    if (input.value) input.style.height = `${input.scrollHeight}px`;
+  }
   const vv = window.visualViewport;
   function fit() {
-    if (!dialog) return;
-    const mobile = dialog.open && !desktop.matches && vv;
-    dialog.style.height = mobile ? `${vv.height}px` : "";
-    dialog.style.top = mobile ? `${vv.offsetTop}px` : "";
+    if (!vv) return;
+    updateLog(() => {
+      panel.style.setProperty("--chat-height", `${vv.height}px`);
+      panel.style.setProperty("--chat-top", `${vv.offsetTop}px`);
+      resizeInput();
+    });
   }
-
+  function notice(text = "", error = false) {
+    status.textContent = text;
+    status.toggleAttribute("data-error", error);
+    if (error) live.textContent = text;
+  }
   function controls() {
-    const keyboard = desktop.matches || typing;
     const busy = !!request;
-    input.hidden = !keyboard;
     input.minLength = awaitingName ? 1 : 2;
+    input.placeholder = awaitingName ? "Your name" : "Ask a question";
+    input.setAttribute(
+      "aria-label",
+      awaitingName ? "Your name" : "Your question"
+    );
     input.readOnly = busy;
-    send.hidden = !keyboard || busy;
-    mic.hidden = busy || !voice.canListen || (typing && blocked);
-    mic.title = desktop.matches ? "Ask by voice" : "Tap to talk";
-    mic.setAttribute("aria-label", mic.title);
-    change.hidden = !sitekey || !name || busy;
-    change.textContent = name ? `Not ${name}? Change` : "";
-    resend.hidden = !pending || busy || keyboard;
-    mic.classList.toggle("talk", !keyboard);
-    type.hidden = !sitekey || keyboard || busy;
     stop.hidden = !busy && !speaking;
     stop.setAttribute(
       "aria-label",
       speaking ? "Stop reading" : "Stop answering"
     );
-    examples.hidden = busy || log.childElementCount > 1;
-    form.hidden = !sitekey || (!keyboard && !voice.canListen && !busy);
-    log.hidden = !sitekey;
-    aloud.parentElement!.hidden = !voice.canSpeak || !sitekey;
+    send.hidden = !stop.hidden;
+    mic.hidden = !stop.hidden || !orb || blocked;
+    change.hidden = !sitekey || (!name && !awaitingName) || busy || speaking;
+    change.textContent = name ? `Not ${name}? Change` : "Skip";
+    log.hidden = form.hidden = !sitekey;
+    aloud.hidden = !voice.canSpeak || !sitekey || !sheet.hidden;
+    for (const button of log.querySelectorAll("button")) button.disabled = busy;
   }
-
   function focusControl() {
-    if (!sitekey || sheet.open) return;
-    const target = !stop.hidden
-      ? stop
-      : !input.hidden
-        ? input
-        : !mic.hidden
-          ? mic
-          : type;
-    target.focus({ preventScroll: true });
+    if (!sitekey || !sheet.hidden || (dialog && !dialog.open)) return;
+    if (!stop.hidden) stop.focus({ preventScroll: true });
+    else if (document.activeElement !== input) {
+      // Don't raise the software keyboard over the conversation.
+      const touch = window.matchMedia("(pointer: coarse), (hover: none)");
+      (touch.matches ? log : input).focus({ preventScroll: true });
+    }
   }
-
-  function cancel() {
-    voice.stop();
+  function cancel(mode: "stop" | "release") {
     request?.abort();
     request = undefined;
+    if (mode === "release") {
+      voice.release();
+      loading.textContent = "";
+    } else voice.stop();
     controls();
   }
 
   async function open() {
     const restore = document.activeElement === retry;
-    const phoneMic =
-      dialog &&
-      !restore &&
-      !desktop.matches &&
-      voice.canListen &&
-      !typing &&
-      !failedVoice;
-    if (phoneMic) voice.unlock();
     if (dialog && !dialog.open) {
+      // Reserving a gutter on a page without one would itself cause a jump.
+      const root = document.documentElement;
+      const gutter = Math.max(0, window.innerWidth - root.clientWidth);
+      root.style.setProperty("--chat-gutter", `${gutter}px`);
       dialog.showModal();
-      vv?.addEventListener("resize", fit);
-      vv?.addEventListener("scroll", fit);
-      fit();
     }
     launch?.setAttribute("aria-expanded", "true");
-    retry.hidden = true;
-    controls();
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+    fit();
+    updateLog(() => {
+      retry.hidden = true;
+      blocked = false;
+      controls();
+      if (!sitekey) notice("Opening chat…");
+    });
     if (!sitekey) {
       const task = new AbortController();
       request = task;
-      status.textContent = "Opening chat…";
       try {
         const key = await getSiteKey(task.signal);
         if (task.signal.aborted) return;
         sitekey = key;
       } catch (error) {
         if (task.signal.aborted) return;
-        status.textContent =
-          error instanceof ChatError
-            ? error.message
-            : "I couldn't open the chat. Please try again.";
-        retry.hidden = false;
+        updateLog(() => {
+          notice(
+            error instanceof ChatError
+              ? error.message
+              : "I couldn't open the chat. Please try again.",
+            true
+          );
+          retry.hidden = false;
+        });
         if (dialog || restore) retry.focus();
         return;
       } finally {
         if (request === task) request = undefined;
       }
     }
-    status.textContent =
-      !desktop.matches && !voice.canListen && !typing
-        ? "This browser doesn't support voice input."
-        : "";
-    controls();
-    if (phoneMic && !document.hidden) void startVoice();
-    else if (dialog || restore) focusControl();
+    updateLog(() => {
+      notice();
+      controls();
+      resizeInput();
+    });
+    if (dialog || restore) focusControl();
   }
 
-  async function ask(raw: string, byVoice = false) {
+  function showError(answer: HTMLElement, message: string, retry?: () => void) {
+    answer.className = "chat-error";
+    answer.textContent = message;
+    if (!retry) return;
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = "btn-pill";
+    action.textContent = "Retry";
+    action.addEventListener("click", retry);
+    answer.append(action);
+  }
+
+  async function ask(raw: string, byVoice = false, failedTurn?: HTMLElement) {
     if (request || !sitekey) return;
-    const forName = awaitingName;
+    const forName = awaitingName && !failedTurn;
     // A single letter can be a complete name, but not an API question.
     const q =
       forName && /^\p{L}$/u.test(raw.trim())
@@ -213,226 +264,273 @@ export function mountChat(panel: HTMLElement) {
         : cleanQuestion(raw);
     if (!q.ok) {
       if (byVoice) {
-        append(q.error);
         orb?.answer(q.error);
-        return;
+        if (!speaking) live.textContent = q.error;
+      } else {
+        updateLog(() => notice(q.error, true));
+        focusControl();
       }
-      status.textContent = q.error;
-      focusControl();
       return;
     }
-    pending = "";
     voice.silence();
     const task = new AbortController();
     request = task;
-    const turn = document.createElement("article");
+    const turn = failedTurn ?? document.createElement("article");
+    // A retry can run while a different question is already in the editor.
+    const previous =
+      failedTurn && input.value ? [...failedTurn.children] : null;
     const title = document.createElement("h3");
     title.textContent = q.text;
-    const answer = document.createElement("p");
-    turn.append(title, answer);
-    log.append(turn);
-    live.textContent = "";
-    status.textContent = "";
-    input.value = "";
-    controls();
-    focusControl();
-    log.scrollTop = log.scrollHeight;
+    const answer = document.createElement("div");
     let text = "";
     let sources: Source[] = [];
+    updateLog(() => {
+      turn.replaceChildren(title, answer);
+      if (!failedTurn) examples.before(turn);
+      live.textContent = "";
+      notice();
+      if (!byVoice && !failedTurn) {
+        input.value = "";
+        resizeInput();
+      }
+      controls();
+    });
+    focusControl();
+    // Restore immediately on Stop. A slow fetch or import may settle after
+    // the visitor has already started editing the recovered question.
+    task.signal.addEventListener(
+      "abort",
+      () => {
+        updateLog(() => {
+          notice();
+          if (text.trim()) {
+            renderAnswer(answer, spoken(text) + " (Stopped.)");
+            return;
+          }
+          if (previous) turn.replaceChildren(...previous);
+          else {
+            turn.remove();
+            if (!log.querySelector("article")) examples.hidden = false;
+          }
+          if (!byVoice) {
+            if (!previous) input.value = raw;
+            resizeInput();
+            notice("Stopped.");
+          }
+        });
+      },
+      { once: true }
+    );
+
+    let list: HTMLUListElement | undefined;
+    let failure = "";
     try {
-      const { localTurn, readAnswer, requestAnswer, cite } =
+      const { localTurn, readAnswer, requestAnswer } =
         await import("./chat-turn");
       if (task.signal.aborted) return;
       const result = localTurn(q.text, name, byVoice, forName);
       awaitingName = false;
-      if (result.name || !asked) setVisitor(result.name ?? name, true);
+      if (result.name) setVisitor(result.name, true);
+      else if (forName && refusal.test(q.text.replace(/[.!?]+$/, "")))
+        setVisitor(undefined, true);
       if ("reply" in result) {
-        answer.textContent = result.reply;
-        log.scrollTop = log.scrollHeight;
-        // A silent or unavailable voice may complete synchronously.
-        request = undefined;
-        controls();
-        if (byVoice) orb?.answer(result.reply);
-        else if (aloud.checked) voice.speak(result.reply);
-        else live.textContent = result.reply;
-        focusControl();
-        return;
-      }
-      if (!byVoice) status.textContent = "Looking through my website…";
-      const body = await requestAnswer(
-        { question: result.question, name },
-        sitekey,
-        byVoice && orb ? orb.check : check,
-        task.signal,
-        active => {
+        text = result.reply;
+        updateLog(() => renderAnswer(answer, text));
+      } else {
+        updateLog(() => {
+          examples.hidden = true;
+          if (!byVoice) notice("Looking through my website…");
+        });
+        const body = await requestAnswer(
+          { question: result.question, name },
+          sitekey,
+          byVoice && orb ? orb.check : check,
+          task.signal,
+          active => {
+            if (task.signal.aborted) return;
+            if (byVoice) orb?.checking(active);
+            else
+              updateLog(() =>
+                notice(
+                  active
+                    ? "Please finish the quick spam check below."
+                    : "Looking through my website…"
+                )
+              );
+          }
+        );
+        for await (const event of readAnswer(body)) {
           if (task.signal.aborted) return;
-          if (byVoice) orb?.checking(active);
+          if (event.type === "sources") sources = event.sources;
           else
-            status.textContent = active
-              ? "Please finish the quick spam check below."
-              : "Looking through my website…";
+            updateLog(() => {
+              notice();
+              text += event.text;
+              renderAnswer(answer, spoken(text));
+            });
         }
-      );
-      for await (const event of readAnswer(body)) {
         if (task.signal.aborted) return;
-        if (event.type === "sources") sources = event.sources;
-        else {
-          status.textContent = "";
-          // Don't pull the reader back down if they scrolled to an earlier turn.
-          const atEnd = atBottom();
-          text += event.text;
-          answer.textContent = text;
-          if (atEnd) log.scrollTop = log.scrollHeight;
-        }
+        if (!text.trim())
+          throw new ChatError("I didn't get an answer. Please try again.");
+        updateLog(() => {
+          list = citedSources(text, sources);
+          if (list) turn.append(list);
+        });
       }
-      if (task.signal.aborted) return;
-      if (!text.trim())
-        throw new ChatError("I didn't get an answer. Please try again.");
-      const follow = atBottom();
-      const list = cite(answer, text, sources);
-      if (follow) log.scrollTop = log.scrollHeight;
-      if (byVoice) orb?.answer(text, list);
-      else if (aloud.checked) voice.speak(text);
-      else live.textContent = spoken(text);
     } catch (error) {
       if (task.signal.aborted) return;
-      const message =
+      failure =
         error instanceof ChatError
           ? error.message
           : "I couldn't get an answer. Please try again.";
-      if (byVoice) {
-        answer.textContent = message;
-        request = undefined;
-        if (error instanceof ChatError && error.status === 429)
-          orb?.limit(message);
-        else orb?.end();
-        return;
-      }
-      status.textContent = message;
-      turn.remove();
-      pending = q.text;
-      input.value = q.text;
+      updateLog(() => {
+        notice();
+        const limited = error instanceof ChatError && error.status === 429;
+        if (limited && !byVoice && !input.value) input.value = q.text;
+        showError(
+          answer,
+          failure,
+          limited ? undefined : () => sendText(q.text, turn)
+        );
+      });
     } finally {
-      if (task.signal.aborted) {
-        if (byVoice)
-          answer.textContent = text ? `${text} (Stopped.)` : "Stopped.";
-        else turn.remove();
-        controls();
-      }
       if (request === task) {
         request = undefined;
         const restore = document.activeElement === stop;
-        controls();
+        updateLog(() => {
+          controls();
+          // A restored question may wrap when the mic and Send replace Stop.
+          if (input.value) resizeInput();
+        });
+        // A silent or unavailable voice may complete synchronously.
+        if (byVoice) {
+          if (failure) orb?.error(failure);
+          else orb?.answer(text, list);
+        } else if (!failure && aloud.ariaPressed === "true" && !document.hidden)
+          voice.speak(text);
+        if (!speaking) live.textContent = failure || spoken(text);
         if (restore) focusControl();
       }
     }
   }
 
-  function append(text: string) {
-    const line = document.createElement("p");
-    line.textContent = text;
-    log.append(line);
-    controls();
-    log.scrollTop = log.scrollHeight;
-  }
-
-  async function startVoice() {
-    if (request || sheet.open) return;
-    voice.silence();
-    voice.unlock(true);
-    status.textContent = "";
-    if (!orb) {
-      const task = new AbortController();
-      request = task;
-      controls();
-      try {
-        const { attachOrb } = await import("./chat-orb");
-        if (task.signal.aborted || document.hidden || (dialog && !dialog.open))
-          return;
+  // Fetch the voice UI alongside the session key. The mic is only exposed
+  // when the tap can start recognition synchronously, including on iOS.
+  if (voice.canListen) {
+    void import("./chat-orb")
+      .then(({ attachOrb }) => {
         orb = attachOrb(panel, {
           voice,
-          append,
           cancel,
           ask(text) {
-            failedVoice = blocked = false;
             void ask(text, true);
           },
           failed(refused) {
-            failedVoice = true;
             blocked = refused;
-            status.textContent = refused
-              ? "Microphone access is blocked. On iPhone, check Settings > Safari > Microphone, and that Siri & Dictation is on."
-              : "I couldn't use your microphone. You can type your question instead.";
+            const ios =
+              /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+              (/Macintosh/.test(navigator.userAgent) &&
+                navigator.maxTouchPoints > 1);
+            updateLog(() => {
+              notice(
+                refused
+                  ? ios
+                    ? "Microphone access is blocked. Check microphone permissions in Settings and make sure Siri & Dictation is on."
+                    : "Microphone access is blocked. Allow it in your browser’s site settings or type your question."
+                  : "I couldn't use your microphone. You can type your question instead.",
+                true
+              );
+              controls();
+            });
           },
-          ended() {
-            if (debugBox) log.before(debugBox);
-            log.scrollTop = log.scrollHeight;
-            if (!dialog || dialog.open) mic.focus({ preventScroll: true });
+          ended(typeInstead, failed) {
+            awaitingName = false;
+            if (!failed && !asked) setVisitor(name, true);
+            updateLog(controls);
+            if (
+              (!dialog || dialog.open) &&
+              (typeInstead || dialog || panel.contains(document.activeElement))
+            ) {
+              if (failed) focusControl();
+              else (typeInstead ? input : mic).focus({ preventScroll: true });
+            }
           },
         });
-      } catch {
-        failedVoice = true;
-        status.textContent =
-          "Voice didn't load. You can type your question instead.";
-        return;
-      } finally {
-        if (request === task) request = undefined;
         controls();
-      }
-    }
-    if (debugBox) sheet.prepend(debugBox);
-    if (!asked && !name) {
-      awaitingName = true;
-      setVisitor(undefined, true);
-      orb.start("Hi, I'm the assistant on Uriel's website. What's your name?");
-    } else orb.start();
+      })
+      .catch(() => {
+        mic.hidden = true;
+      });
   }
-  mic.addEventListener("click", startVoice);
-  change.addEventListener("click", () => {
+  mic.addEventListener("click", event => {
+    if (request || !sheet.hidden) return;
+    if (!orb) {
+      updateLog(() =>
+        notice("Voice didn't load. You can type your question instead.", true)
+      );
+      return;
+    }
     voice.silence();
-    awaitingName = false;
-    setVisitor(undefined, false);
+    updateLog(() => notice());
+    awaitingName = !asked && !name;
+    // Show the greeting while listening. Playing it first would lose the
+    // tap and make the recognizer pick up the assistant's own voice.
+    const greeting = awaitingName
+      ? "Hi, I’m the assistant on Uriel’s website. What’s your name? You can also say “skip”."
+      : "";
+    live.textContent = "";
+    orb.start(event.isTrusted, greeting);
+    controls();
+  });
+  change.addEventListener("click", () => {
+    updateLog(() => {
+      awaitingName = !awaitingName;
+      setVisitor(undefined, !awaitingName);
+      notice(awaitingName ? "What’s your name?" : "");
+      live.textContent = status.textContent;
+      controls();
+    });
     focusControl();
   });
   // Keep every typed path in the originating gesture, before import or fetch.
-  function sendText(text: string) {
-    if (aloud.checked) voice.unlock();
-    void ask(text);
+  function sendText(text: string, failedTurn?: HTMLElement) {
+    if (request) return;
+    if (aloud.ariaPressed === "true") voice.unlock();
+    void ask(text, false, failedTurn);
   }
-  resend.addEventListener("click", () => sendText(pending));
   input.addEventListener("input", () => {
-    typing = true;
-    pending = "";
     voice.silence();
-    controls();
-  });
-  type.addEventListener("click", () => {
-    voice.silence();
-    typing = true;
-    status.textContent = "";
-    controls();
-    focusControl();
+    updateLog(() => {
+      notice();
+      resizeInput();
+    });
   });
   stop.addEventListener("click", () => {
-    cancel();
-    status.textContent = "Stopped.";
+    updateLog(() => {
+      if (!request) notice("Stopped.");
+      cancel("stop");
+    });
+    live.textContent = "Stopped.";
     focusControl();
   });
-  aloud.checked = !desktop.matches && voice.canSpeak;
-  aloud.addEventListener("change", () => {
-    if (aloud.checked) voice.unlock();
-    if (!aloud.checked) voice.silence();
-  });
-  desktop.addEventListener("change", () => {
-    controls();
-    fit();
+  aloud.addEventListener("click", () => {
+    const enabled = aloud.ariaPressed !== "true";
+    aloud.ariaPressed = String(enabled);
+    if (enabled) voice.unlock();
+    else voice.silence();
   });
   form.addEventListener("submit", e => {
     e.preventDefault();
     sendText(input.value);
   });
   input.addEventListener("keydown", e => {
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    // Safari can clear isComposing before dispatching the IME's Enter.
+    if (
+      e.key === "Enter" &&
+      !e.shiftKey &&
+      !e.isComposing &&
+      e.keyCode !== 229
+    ) {
       e.preventDefault();
       form.requestSubmit();
     }
@@ -446,31 +544,39 @@ export function mountChat(panel: HTMLElement) {
     .querySelector("#chat-close")
     ?.addEventListener("click", () => dialog?.close());
   dialog?.addEventListener("click", e => {
-    const modal = sheet.open ? sheet : dialog;
-    if (e.target !== modal) return;
-    const r = modal.getBoundingClientRect();
+    if (e.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
     if (
       e.clientX < r.left ||
       e.clientX > r.right ||
       e.clientY < r.top ||
       e.clientY > r.bottom
-    ) {
-      orb?.end();
+    )
       dialog.close();
-    }
   });
-  dialog?.addEventListener("close", () => {
+  function close() {
     vv?.removeEventListener("resize", fit);
     vv?.removeEventListener("scroll", fit);
-    fit();
-    orb?.end();
-    cancel();
+    if (dialog) document.documentElement.style.removeProperty("--chat-gutter");
+    awaitingName = false;
+    if (sheet.hidden) cancel("release");
+    else orb?.end();
     launch?.setAttribute("aria-expanded", "false");
+  }
+  dialog?.addEventListener("close", () => {
+    close();
     launch?.focus({ preventScroll: true });
   });
-  window.addEventListener("pagehide", () => {
-    orb?.end();
-    cancel();
+  function pause() {
+    if (sheet.hidden) voice.stop();
+    else orb?.pause();
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pause();
+  });
+  window.addEventListener("pagehide", event => {
+    if (event.persisted) pause();
+    else close();
   });
   void open();
 }
