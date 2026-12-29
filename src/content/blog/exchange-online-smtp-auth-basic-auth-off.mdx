@@ -1,0 +1,70 @@
+---
+title: "Microsoft 365 Turns Off SMTP Passwords: Check Your Scanners Now"
+seoTitle: "Microsoft 365 Ends SMTP Basic Auth in 2027"
+description: >-
+  From late January 2027, Exchange Online stops accepting username and password
+  logins for SMTP sending. Printers, scanners and site forms may stop emailing.
+dek: >-
+  Microsoft will start switching off Basic authentication for SMTP AUTH in
+  Exchange Online toward the end of January 2027. Old devices and apps that
+  send mail with a plain username and password need a new way to send.
+hub: tech-and-business
+frame: news-take
+takeaways:
+  - >-
+    Microsoft says the change "will begin rolling out toward the end of January
+    2027," tenant by tenant, not all at once.
+  - >-
+    An admin report in the Exchange Admin Center shows which accounts still send
+    mail with Basic authentication.
+  - >-
+    Admins can exempt up to 50 mailboxes until March 31, 2027. Old settings
+    such as SmtpClientAuthenticationDisabled do not count as an exemption.
+businessImpact:
+  - >-
+    Office scanners, printers, billing tools and website contact forms that send
+    mail through Microsoft 365 with a saved password can stop sending.
+  - >-
+    Microsoft says it will not take urgent escalations for this, so a broken
+    device is the business's problem to fix.
+sourceUrl: https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078
+published: 2026-12-29
+related:
+  - microsoft-365-phishing-kit-hostile-harbor
+projects: []
+stack: []
+faq: []
+event: {}
+syndication: []
+draft: false
+---
+
+If your office scanner, printer, billing system or website form sends email through Microsoft 365 with a saved username and password, plan to fix it in January. Microsoft will start turning off that kind of login, called Basic authentication for SMTP AUTH, toward the end of January 2027. Anything still using it may stop sending mail.
+
+This take is part of my [tech and business](/topics/tech-and-business "Tech and business articles") writing. My last Microsoft 365 take covered [a phishing kit that gets past MFA](/news/microsoft-365-phishing-kit-hostile-harbor "Microsoft 365 phishing kit gets past MFA"), and this change is part of the same push away from plain passwords.
+
+## What happened?
+
+On December 16, 2026, the Exchange Team posted [a reminder on the Microsoft Tech Community blog](https://techcommunity.microsoft.com/blog/exchange/reminder-smtp-auth-basic-authentication-will-be-disabled-by-default-soon/4583078 "Reminder: SMTP AUTH Basic authentication will be disabled by default soon, Exchange Team Blog"). It says: "The change will begin rolling out toward the end of January 2027." Microsoft adds that "This will be a slow, gradual rollout rather than a change applied to all tenants and traffic at once."
+
+BleepingComputer picked up the story on X:
+
+<SocialPost platform="x" url="https://x.com/BleepinComputer/status/2137559754511720908" author="BleepingComputer" handle="BleepinComputer" date="2026-12-28" text={"Microsoft to disable Exchange Online basic auth by default in January\nhttps://www.bleepingcomputer.com/news/microsoft/microsoft-will-disable-exchange-online-basic-auth-in-january/\n\nhttps://www.bleepingcomputer.com/news/microsoft/microsoft-will-disable-exchange-online-basic-auth-in-january/"} />
+
+## What changed, in plain words?
+
+SMTP AUTH is how a device or app logs in to Microsoft 365 to send an email. Many older devices log in with just a username and password. After the change, Microsoft expects them to use a modern login such as OAuth instead. The post says: "We recommend moving applications and devices to a supported modern authentication approach wherever possible."
+
+There is a short grace period. Microsoft added "a self-service option for any remaining customers to exempt up to 50 mailboxes to continue using basic authentication until March 31, 2027." Old switches do not help. The post says: "Settings such as SmtpClientAuthenticationDisabled = $false do not apply to this change and exempt your mailboxes."
+
+## What does it mean for small businesses and founders?
+
+In my view, this is the kind of change that breaks quietly. A scanner set up years ago by a technician who has since left will just stop emailing scans, and nobody will know why. Microsoft says customers "will not be able to raise an urgent escalation as this is a planned change to the service," so waiting for support to rescue you is not a plan. Small offices in the Philippines that run Microsoft 365 with a mix of old printers, accounting tools and WordPress sites are the most exposed.
+
+## What should you do now?
+
+1. Ask your Microsoft 365 admin to run the SMTP AUTH Clients Submission report in the Exchange Admin Center. It lists accounts still sending with Basic authentication.
+2. List every device and app on that report: scanners, printers, POS or billing tools, and website form plugins.
+3. Move each one to OAuth where it supports it, or ask the vendor or your developer for a supported way to send.
+4. For anything you can't fix before the rollout reaches you, use the self-service exemption for up to 50 mailboxes, which lasts until March 31, 2027.
+5. After the change, send a test email from each device so you know it still works.
