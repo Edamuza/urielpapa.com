@@ -95,3 +95,4 @@ A skipped or failed run commits only this line (no post), so the dashboard can s
 - 2026-12-29 | news | published | exchange-online-smtp-auth-basic-auth-off |
 - 2026-12-30 | news | published | sec-msme-registration-discount-2027 |
 - 2026-12-31 | news | skipped | - | Weekly cap reached: 3 takes already published this week (28 Dec to 3 Jan).
+- 2027-01-01 | news | skipped | - | Weekly cap reached: 3 takes already published this week (28 Dec to 3 Jan).
